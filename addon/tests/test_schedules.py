@@ -613,3 +613,17 @@ async def test_a_fraction_is_refused_where_the_wire_counts_whole_units(device_ty
         assert "feed_schedule" not in reg.get(1).config
     finally:
         await c.close()
+
+
+async def test_a_meal_id_always_follows_its_time():
+    """An edited time kept its old id (`n_57600` firing at 07:00); the cloud's
+    ids always encode `t`, so the id is rebuilt from it on every save."""
+    app, reg, _ = _panel("d3")
+    c = await _client(app)
+    try:
+        status, _ = await _save(c, "feed_schedule", {"schedule": [
+            {"re": "1", "it": [{"id": "n_57600", "t": 25200, "a1": 30, "a2": 0}]}]})
+        assert status == 200
+        assert reg.get(1).config["feed_schedule"]["schedule"][0]["it"][0]["id"] == "n_25200"
+    finally:
+        await c.close()

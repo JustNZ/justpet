@@ -181,9 +181,11 @@ def _clean_feed_schedule(value: Any, device_type: str = "") -> dict[str, Any] | 
                 return None
             if not (0 <= first * (1 / step) <= 255 and 0 <= second <= 255):
                 return None
-            raw_id = meal.get("id")
-            if not isinstance(raw_id, str) or not raw_id:
-                raw_id = f"n_{second_of_day}"
+            # Always the cloud's `n_<seconds>` scheme, derived from `t`: the
+            # panel keeps a meal's id when its time is edited, which produced
+            # `n_57600` firing at 07:00 (owner's D3, 2026-11-30). Every cloud
+            # capture has id and time agreeing, so never send them apart.
+            raw_id = f"n_{second_of_day}"
             meals.append(
                 {"id": raw_id, "t": second_of_day, "a1": first, "a2": second})
 

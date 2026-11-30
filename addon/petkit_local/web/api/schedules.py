@@ -9,19 +9,24 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import time
 from typing import Any
 
 from aiohttp import web
 
-from petkit_local.devices import defaults
+from petkit_local.devices import defaults, feed_plan
 from petkit_local.events import codes
 from petkit_local.devices.base import encode_multi_range
 from petkit_local.ha.commands import PROPERTY_SET_SUFFIX, make_mqtt_property_set
+from petkit_local.ha.commands import set_feed_paused as commands_set_feed_paused
 from petkit_local.http.handlers.feed import build_feed_payload
 from petkit_local.utils.coerce import to_float, to_int
+from petkit_local.utils.const import DEVICE_TYPES_FEEDER_DUAL
 from petkit_local.web.api._common import _deliver, _device_or_404, _json_body
 
+
+log = logging.getLogger(__name__)
 
 #: Minutes in a day. A schedule range runs 0..1440 inclusive — 1440 is the end
 #: of the day and appears in every "entire day" payload PetKit sends.
@@ -186,8 +191,13 @@ def _clean_feed_schedule(value: Any, device_type: str = "") -> dict[str, Any] | 
             # `n_57600` firing at 07:00 (owner's D3, 2026-11-30). Every cloud
             # capture has id and time agreeing, so never send them apart.
             raw_id = f"n_{second_of_day}"
-            meals.append(
-                {"id": raw_id, "t": second_of_day, "a1": first, "a2": second})
+            cleaned_meal = {"id": raw_id, "t": second_of_day, "a1": first, "a2": second}
+            # Switched off in the panel: stored, never served
+            # (`feed_plan.served_feed`). Absent rather than 0 when on, so a
+            # schedule saved before the switch existed stays byte-identical.
+            if meal.get("off"):
+                cleaned_meal["off"] = 1
+            meals.append(cleaned_meal)
 
         groups.append({
             "re": ",".join(str(d) for d in sorted(set(days))),
@@ -199,6 +209,10 @@ def _clean_feed_schedule(value: Any, device_type: str = "") -> dict[str, Any] | 
     cleaned = dict(value)
     cleaned["schedule"] = groups
     cleaned["v"] = 2
+    if cleaned.get("paused"):
+        cleaned["paused"] = True
+    else:
+        cleaned.pop("paused", None)
     # Display-only: the panel's "1 portion ≈ N g". Never served to the device.
     if "gramsPerPortion" in value:
         gpp = to_float(value.get("gramsPerPortion"), None)
@@ -264,13 +278,14 @@ async def api_save_schedule(request: web.Request) -> web.Response:
         feed = _clean_feed_schedule(raw, d.device_type)
         if feed is None:
             return web.json_response({"error": "not a valid feeding schedule"}, status=400)
+        # Deferred one-offs have their own endpoint; a schedule save from an
+        # editor that never saw them must not delete them.
+        old = d.config.get("feed_schedule")
+        if "deferred" not in feed and isinstance(old, dict) and old.get("deferred"):
+            feed["deferred"] = old["deferred"]
         d.config["feed_schedule"] = feed
         reg.save()
-        _push_feed_get(d, hub, bridge, feed)
-        wire = build_feed_payload(feed, time.time(), d.device_type, include_item_json=False)
-        mqtt_cmd = make_mqtt_property_set(
-            {"feed": json.dumps(wire, separators=(",", ":"))})
-        return await _deliver(hub, bridge, d, PROPERTY_SET_SUFFIX, mqtt_cmd)
+        return await push_feed_schedule(d, hub, bridge, "saved")
 
     cleaner = {"ranges": _clean_range_list, "weekly": _clean_weekly_list,
                "points": _clean_point_list}[kind]
@@ -321,14 +336,18 @@ async def api_deferred_feed(request: web.Request) -> web.Response:
             return web.json_response({"error": "missing feed_id"}, status=400)
         feed["deferred"] = [d2 for d2 in deferred if d2.get("id") != feed_id]
         reg.save()
-        _push_feed_get(d, hub, bridge, feed)
+        await push_feed_schedule(d, hub, bridge, "one-off feed removed")
         return web.json_response({"ok": True})
 
     body = await _json_body(request)
     date_str = body.get("date", "")
     time_str = body.get("time", "")
-    a1 = to_int(body.get("a1"), 0)
-    a2 = to_int(body.get("a2"), 0)
+    # Same grid as a scheduled meal: grams on a D3, tenths of a portion on a
+    # D4/D4H, whole portions per hopper on a Dual-Hopper.
+    a1 = _clean_amount(body.get("a1", 0), codes.feed_amount_step(d.device_type))
+    a2 = to_int(body.get("a2", 0), None)
+    if a1 is None or a2 is None or a1 < 0 or a2 < 0 or a1 + a2 <= 0:
+        return web.json_response({"error": "amount must be a positive number"}, status=400)
 
     try:
         dt = datetime.datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
@@ -344,12 +363,104 @@ async def api_deferred_feed(request: web.Request) -> web.Response:
     secs_since_midnight = dt.hour * 3600 + dt.minute * 60 + dt.second
     feed_id = f"d_{dt.strftime('%Y%m%d')}_{secs_since_midnight}"
 
+    if any(e.get("id") == feed_id for e in deferred):
+        return web.json_response({"error": "there is already a one-off feed at that time"},
+                                 status=400)
     entry = {"id": feed_id, "a1": a1, "a2": a2, "fire_at": fire_at}
     deferred.append(entry)
+    deferred.sort(key=lambda e: to_float(e.get("fire_at"), 0) or 0)
     reg.save()
 
-    _push_feed_get(d, hub, bridge, feed)
+    await push_feed_schedule(d, hub, bridge, "one-off feed added")
     return web.json_response({"ok": True, "feed": entry})
+
+
+async def api_feed_plan(request: web.Request) -> web.Response:
+    """GET the live plan (next meal, missed-meal state); POST ``{"paused": bool}``.
+
+    Pausing keeps every stored meal and serves the device none of them, so
+    switching back on restores the plan exactly. One-off feeds still fire.
+    """
+    d = _device_or_404(request)
+    if not d.is_feeder:
+        return web.json_response({"error": "not a feeder"}, status=400)
+    if request.method == "GET":
+        return web.json_response(feed_plan.plan_state(d))
+    body = await _json_body(request)
+    if not isinstance(body.get("paused"), bool):
+        return web.json_response({"error": "paused must be true or false"}, status=400)
+    await set_feed_paused(request.app, d, body["paused"])
+    return web.json_response({"ok": True, **feed_plan.plan_state(d)})
+
+
+async def set_feed_paused(app, d, paused: bool) -> None:
+    """Pause or resume a feeder's recurring meals; the HA switch does the same
+    through `ha/commands.py::set_feed_paused`."""
+    suffix, envelope = commands_set_feed_paused(d, paused)
+    app["registry"].save()
+    await _deliver(app["hub"], app["bridge"], d, suffix, envelope)
+    publisher = app.get("ha_publisher")
+    if publisher is not None:
+        await publisher.publish_state(d)
+
+
+async def api_copy_feed_schedule(request: web.Request) -> web.Response:
+    """POST ``{"to": <device id>}``: give another feeder this one's meals.
+
+    Only between feeders that count meals in the same unit -- grams on a D3
+    are not portions on a D4, and converting would rest on a guessed
+    grams-per-portion. A Dual-Hopper's second hopper has nowhere to go on a
+    single-hopper feeder, so that copy is refused too. The target keeps its
+    own one-off feeds and its own grams-per-portion.
+    """
+    reg = request.app["registry"]
+    src = _device_or_404(request)
+    body = await _json_body(request)
+    dst = reg.get(to_int(body.get("to"), 0) or 0)
+    if dst is None or not dst.is_feeder or not src.is_feeder or dst is src:
+        return web.json_response({"error": "pick another feeder"}, status=400)
+    if (codes.feed_amount_unit(src.device_type) != codes.feed_amount_unit(dst.device_type)
+            or (src.device_type in DEVICE_TYPES_FEEDER_DUAL)
+            != (dst.device_type in DEVICE_TYPES_FEEDER_DUAL)):
+        return web.json_response(
+            {"error": f"a {src.device_type.upper()} schedule cannot be copied to a "
+                      f"{dst.device_type.upper()} - they count meals differently"},
+            status=400)
+    feed = src.config.get("feed_schedule")
+    if not isinstance(feed, dict):
+        return web.json_response({"error": "this feeder has no schedule"}, status=400)
+    copied = {k: v for k, v in feed.items() if k not in ("deferred", "gramsPerPortion")}
+    cleaned = _clean_feed_schedule(json.loads(json.dumps(copied)), dst.device_type)
+    if cleaned is None:
+        return web.json_response({"error": "the schedule does not fit the target"},
+                                 status=400)
+    old = dst.config.get("feed_schedule") if isinstance(
+        dst.config.get("feed_schedule"), dict) else {}
+    for keep in ("deferred", "gramsPerPortion"):
+        if keep in old:
+            cleaned[keep] = old[keep]
+    dst.config["feed_schedule"] = cleaned
+    reg.save()
+    return await push_feed_schedule(
+        dst, request.app["hub"], request.app["bridge"],
+        f"copied from {feed_plan.device_name(src)}")
+
+
+async def push_feed_schedule(d, hub, bridge, why: str) -> web.Response:
+    """Tell the device its schedule changed, by every route it might listen on.
+
+    A `feed_get` heartbeat command makes an HTTP device re-fetch
+    `dev_feed_get`; a `property.set{feed}` reaches one on MQTT directly. Both,
+    always, because which one a model obeys is not settled for every feeder.
+    """
+    feed = d.config.get("feed_schedule") or {}
+    _push_feed_get(d, hub, bridge, feed)
+    wire = build_feed_payload(feed, time.time(), d.device_type, include_item_json=False)
+    log.info("Feeding schedule %s for %s: %s", why, feed_plan.device_name(d),
+             feed_plan.describe_schedule(d.device_type, feed))
+    mqtt_cmd = make_mqtt_property_set(
+        {"feed": json.dumps(wire, separators=(",", ":"))})
+    return await _deliver(hub, bridge, d, PROPERTY_SET_SUFFIX, mqtt_cmd)
 
 
 def _push_feed_get(d, hub, bridge, feed):

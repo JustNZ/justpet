@@ -142,6 +142,17 @@ async function loadSetup() {
       }</td><td class="mut">Whether entities are reaching Home Assistant right now.${help('This is the connection to HOME ASSISTANT\'s broker, not the one your devices talk to — a device can be perfectly healthy while this is down, and vice versa. "disabled" means publishing was switched off (no ha_mqtt_host, or --no-ha), which is a valid way to run.')}</td></tr>
     </tbody></table>
   </div>
+  <div class="card"><h3>Backup${help(
+    "Devices, their schedules, names and settings, and BLE accessories with their pairing secrets. Events, media and pets are not included — Home Assistant's own add-on backup covers those.",
+  )}</h3>
+    <p class="sub">The file contains each device\'s credentials — keep it private. Restoring merges: devices already here get the backup\'s schedules, names and settings but keep their current credentials; devices missing here are recreated in full.</p>
+    <div class="row" style="gap:8px;align-items:center">
+      <a class="act" href="api/backup" download>Download backup</a>
+      <label class="act" style="cursor:pointer">Restore from file…
+        <input type="file" accept="application/json,.json" style="display:none" data-change="restore-backup">
+      </label>
+    </div>
+  </div>
   <div class="card"><h3>Media Retention${help(
     'Over the size cap, the oldest files go first; past the age cap they go regardless of size. The sweep runs about every 10 minutes. Leave a field blank for no cap — 0 also means no cap, not "delete everything".',
   )}</h3>
@@ -276,3 +287,23 @@ async function loadBlocked(counts) {
 }
 
 export { loadSetup };
+
+onChange('restore-backup', async el => {
+  const file = el.files && el.files[0];
+  el.value = '';
+  if (!file) return;
+  if (
+    !confirm(
+      `Restore ${file.name}?\n\nSchedules, names and settings of the devices in it are replaced.`,
+    )
+  )
+    return;
+  const r = await api('backup', { method: 'POST', body: await file.text() });
+  if (r.error) return toast('Restore failed: ' + r.error);
+  const n = (r.updated || []).length + (r.added || []).length;
+  toast(
+    `Restored ${n} device${n === 1 ? '' : 's'}` +
+      ((r.ble_added || []).length ? `, ${r.ble_added.length} BLE accessory(ies)` : '') +
+      ((r.skipped || []).length ? ` — ${r.skipped.length} skipped` : ''),
+  );
+});

@@ -224,6 +224,29 @@ FEEDER_SENSORS = [
               value_path="state.lastFeed", device_class="timestamp", icon="mdi:food-fork-drink"),
 ]
 
+# The feeding PLAN, as opposed to the device's telemetry: derived by
+# `devices/feed_plan.py::plan_state` from the stored schedule and the dispense
+# reports, under the `plan` root of the state document. The missed-meal pair is
+# the only way to notice a meal that never happened -- the device dispenses on
+# its own clock and reports nothing when it does not.
+FEEDER_PLAN_SENSORS = [
+    EntityDef(component="sensor", key="next_meal", name="Next Meal",
+              value_path="plan.nextMeal", device_class="timestamp",
+              icon="mdi:clock-outline"),
+    # Grams: exact on a D3, the owner's portion estimate on the others.
+    EntityDef(component="sensor", key="next_meal_amount", name="Next Meal Amount",
+              value_path="plan.nextMealGrams", unit="g", icon="mdi:food-variant"),
+    EntityDef(component="sensor", key="last_missed_meal", name="Last Missed Meal",
+              value_path="plan.lastMissedMeal", device_class="timestamp",
+              icon="mdi:food-off", entity_category="diagnostic"),
+    EntityDef(component="sensor", key="last_schedule_fetch", name="Last Schedule Fetch",
+              value_path="plan.lastFeedFetch", device_class="timestamp",
+              icon="mdi:download", entity_category="diagnostic"),
+    EntityDef(component="binary_sensor", key="meal_missed", name="Meal Missed",
+              value_path="plan.mealMissed", device_class="problem",
+              icon="mdi:food-off"),
+]
+
 FEEDER_BINARY_SENSORS = [
     EntityDef(component="binary_sensor", key="food_low", name="Food Low",
               value_path="state.food", device_class="problem", icon="mdi:food-drumstick-off"),

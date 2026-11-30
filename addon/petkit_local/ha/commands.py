@@ -57,6 +57,11 @@ CAPABILITY_VALUE_PREFIX = "capabilities."
 # feeder never had and cannot be talked out of.
 LOCAL_VALUE_PREFIX = "local."
 
+# The feeding plan (`devices/feed_plan.py`): today only the pause switch. Its
+# write changes what `dev_feed_get` serves, so unlike `local.` it IS followed by
+# a schedule push.
+PLAN_VALUE_PREFIX = "plan."
+
 # `surplusControl` value -> the `surplusStandard` level it pairs with, from a
 # live D4SH capture of the app's own writes (2026-08-08). `0` (off) has no
 # entry: the app left `surplusStandard` untouched when switching off.
@@ -265,6 +270,33 @@ def _feed(device: Device, amount1: int, amount2: int = 0) -> Command:
         **params,
         "id": feed_id,
     }))
+
+
+def feed_schedule_push(device: Device) -> Command:
+    """Re-announce the stored schedule: a `feed_get` heartbeat for an HTTP
+    device, and the `property.set{feed}` an MQTT one reads directly."""
+    feed = device.config.get("feed_schedule") or {}
+    device.command_queue.append({"msgType": 1, "payload": {"feed_get": "1"},
+                                 "timestamp": int(time.time())})
+    wire = build_feed_payload(feed, time.time(), device.device_type,
+                              include_item_json=False)
+    return (PROPERTY_SET_SUFFIX, make_mqtt_property_set(
+        {"feed": json.dumps(wire, separators=(",", ":"))}))
+
+
+def set_feed_paused(device: Device, paused: bool) -> Command:
+    """Pause or resume every recurring meal; stored meals are kept."""
+    feed = device.config.setdefault("feed_schedule", {
+        "schedule": [{"re": "1,2,3,4,5,6,7", "it": [], "itemJsonString": "[]"}],
+        "v": 2,
+    })
+    if paused:
+        feed["paused"] = True
+    else:
+        feed.pop("paused", None)
+    log.info("Feeding schedule %s for device %d", "paused" if paused else "resumed",
+             device.petkit_id)
+    return feed_schedule_push(device)
 
 
 def _clamp_byte(value: int) -> int:
@@ -557,13 +589,7 @@ def handle_ha_command(device: Device, entity: EntityDef, payload: str) -> Comman
             # A raw save is current-format by definition — the stamp keeps the
             # one-time minute migration (feed.migrate_minute_schedule) off it.
             parsed["v"] = 2
-            device.command_queue.append({"msgType": 1,
-                                         "payload": {"feed_get": "1"},
-                                         "timestamp": int(time.time())})
-            wire = build_feed_payload(
-                parsed, time.time(), device.device_type, include_item_json=False)
-            return (PROPERTY_SET_SUFFIX, make_mqtt_property_set(
-                {"feed": json.dumps(wire, separators=(",", ":"))}))
+            return feed_schedule_push(device)
         if key == "schedule" and isinstance(parsed, (dict, list)):
             return (PROPERTY_SET_SUFFIX, make_mqtt_property_set(
                 {"schedule": json.dumps(parsed, separators=(",", ":"))}))
@@ -571,6 +597,9 @@ def handle_ha_command(device: Device, entity: EntityDef, payload: str) -> Comman
 
     if comp not in ("switch", "number", "select", "time"):
         return None
+
+    if comp == "switch" and entity.value_path == "plan.enabled":
+        return set_feed_paused(device, not _coerce_switch(payload))
 
     field = entity.setting_field
     if not field:

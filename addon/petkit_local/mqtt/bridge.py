@@ -37,7 +37,7 @@ from petkit_local.ha.categories import get_setting_fields
 from petkit_local.events import codes, ingest
 from petkit_local.events.ingest import (apply_derived_state, apply_state_snapshot,
                                         entity_for_event, telemetry_only)
-from petkit_local.http.handlers.feed import build_feed_payload
+from petkit_local.http.handlers.feed import build_feed_payload, note_feed_fetch
 from petkit_local.mqtt.ble_relay import BLERelay
 from petkit_local.mqtt.topics import (
     parse_topic, event_reply_topic, is_server_published, service_topic, user_get_topic,
@@ -641,8 +641,10 @@ class MQTTBridge:
             if isinstance(feed, dict):
                 # The same encoding the HTTP route serves: a single-hopper
                 # model reads `a`, never the stored `a1`.
-                return {"result": build_feed_payload(
-                    feed, time.time(), device.device_type)}
+                now = time.time()
+                payload = build_feed_payload(feed, now, device.device_type)
+                note_feed_fetch(device, payload, now, "MQTT")
+                return {"result": payload}
             return {"result": feed} if feed is not None else None
         if data_type == "dev_ble_device":
             # Deliberately identical to `http/handlers/ble_device.py` — the two

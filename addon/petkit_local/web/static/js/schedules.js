@@ -181,6 +181,48 @@ const AMOUNT_EPS = 1e-9;
 const feedStep = t => Number(t.step) || 1;
 const feedGpp = (t, value) => Number(value.gramsPerPortion) || Number(t.gramsPerPortion) || 10;
 const fmtNum = n => String(Math.round(n * 10) / 10);
+// What the plan is doing right now, above the meals: a missed meal first
+// (the one thing here that needs attention), then the next meal, the pause
+// switch, when the device last fetched the plan, and copying it elsewhere.
+function feedPlanHead(id, t) {
+  const d = DEV_DETAIL.get(Number(id));
+  const plan = (d && d.plan) || null;
+  if (!plan) return '';
+  const dat = ` data-id="${esc(id)}" data-target="${esc(t.target)}"`;
+  const when = iso =>
+    iso ? new Date(iso).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '';
+  const missed = plan.mealMissed
+    ? `<div class="sched-alert">⚠ Meal ${esc(plan.lastMissedMealText || when(plan.lastMissedMeal))} did not run — the feeder reported no dispense. ${
+        plan.lastFeedFetch
+          ? `It last fetched the plan ${esc(when(plan.lastFeedFetch))}.`
+          : 'It has not fetched the plan since the add-on started.'
+      } Feeding by hand clears this.</div>`
+    : '';
+  const next = !plan.enabled
+    ? '<b>Paused</b> — no scheduled meals are served to the feeder. One-off feeds still run.'
+    : plan.nextMealText
+      ? `Next meal <b>${esc(plan.nextMealText)}</b>${
+          plan.nextMeal && new Date(plan.nextMeal).toDateString() !== new Date().toDateString()
+            ? ` <span class="mut">(${esc(new Date(plan.nextMeal).toLocaleDateString([], { weekday: 'short' }))})</span>`
+            : ''
+        }`
+      : 'No meal in the next week.';
+  const targets = (d && d.feedCopyTargets) || [];
+  const copy = targets.length
+    ? `<span class="sw-inline"><span>Copy meals to</span><select class="sched-copy-to">${targets
+        .map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`)
+        .join('')}</select><button class="link"${dat} data-action="sched-copy">Copy</button></span>`
+    : '';
+  return `${missed}<div class="sched-row sched-status"><span class="sched-vals">
+      <label class="sw-inline"><input type="checkbox" ${plan.enabled ? 'checked' : ''} data-change="sched-plan-active"${dat}><span>Active</span></label>
+      <span>${next}</span></span></div>
+    <div class="sched-row"><span class="sched-vals"><span class="mut sched-note">${
+      plan.lastFeedFetch
+        ? `Feeder last fetched the plan ${esc(when(plan.lastFeedFetch))}.`
+        : 'Feeder has not fetched the plan since the add-on started.'
+    }${plan.lastMealOk ? ` Last scheduled meal ran ${esc(when(plan.lastMealOk))}.` : ''}</span>${copy}</span></div>`;
+}
+
 function renderFeedEditor(id, t, value) {
   const grams = t.unit === 'grams';
   const amountLabel = t.dual ? 'Hopper 1' : grams ? 'Grams' : 'Portions';
@@ -194,15 +236,23 @@ function renderFeedEditor(id, t, value) {
   const groups = Array.isArray(value.schedule) ? value.schedule : [];
   const dat = ` data-id="${esc(id)}" data-target="${esc(t.target)}"`;
   const add = `<button class="link"${dat} data-action="sched-add-feed-group">+ Add days</button>`;
+  // Measuring beats guessing: one press dispenses exactly one portion (the
+  // Feed button's amount on a single-hopper feeder), and its weight is the
+  // number this row wants.
   const calib = grams
     ? ''
     : `<div class="sched-row"><span class="sched-vals"><label class="sw-inline"><span>1 portion ≈</span>
         <input type="number" class="sched-portion" min="0.1" max="1000" step="0.1" value="${esc(gpp)}" data-change="sched-gpp"${dat}><span class="mut">g</span></label>
-        <span class="mut sched-note">estimate — this feeder has no scale; adjust to your food</span></span></div>`;
+        <span class="mut sched-note">estimate — this feeder has no scale. To measure: ${
+          t.dual
+            ? 'feed one portion, weigh it, and enter the grams.'
+            : `<button class="link"${dat} data-action="sched-calibrate">feed 1 portion now</button>, weigh it, enter the grams and save.`
+        }</span></span></div>`;
+  const head = feedPlanHead(id, t);
   if (!groups.length)
-    return `${calib}<p class="sub">No meals set — the feeder dispenses only when you press Feed.</p>${add}`;
+    return `${head}${calib}<p class="sub">No meals set — the feeder dispenses only when you press Feed.</p>${add}`;
 
-  return `${calib}${groups
+  return `${head}${calib}${groups
     .map(
       (group, gi) => `<div class="sched-entry">
       <div class="sched-row">
@@ -215,8 +265,9 @@ function renderFeedEditor(id, t, value) {
         (group.it || []).length
           ? (group.it || [])
               .map(
-                (meal, mi) => `<div class="sched-row">
+                (meal, mi) => `<div class="sched-row${meal.off ? ' sched-off' : ''}">
         <span class="sched-vals">
+          <label class="sw-inline" title="Switch this meal off without deleting it"><input type="checkbox" ${meal.off ? '' : 'checked'} data-change="sched-meal-on"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}"></label>
           <input type="time" value="${esc(secToClock(meal.t))}" data-change="sched-meal-time"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}">
           <label class="sw-inline"><span>${amountLabel}</span>
             <input type="number" class="sched-portion" min="0" max="${esc(max)}" step="${esc(step)}" value="${esc(meal.a1 ?? 0)}" data-change="sched-meal-a1"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}">${estimate(meal.a1)}</label>
@@ -513,6 +564,54 @@ onChange('sched-gpp', el =>
     if (Number.isFinite(n) && n > 0 && n <= 1000) v.gramsPerPortion = Math.round(n * 10) / 10;
   }),
 );
+onChange('sched-meal-on', el =>
+  schedEdit(el.dataset.id, el.dataset.target, v => {
+    const meal = feedGroup(v, el.dataset.path).it[Number(el.dataset.idx)];
+    if (el.checked) delete meal.off;
+    else meal.off = 1;
+  }),
+);
+// Immediate, not part of the Save: pausing is what you reach for when the cat
+// is at the vet, and it must not wait for — or discard — an unsaved edit.
+onChange('sched-plan-active', async el => {
+  const id = Number(el.dataset.id);
+  try {
+    const r = await api(`devices/${id}/feed-plan`, {
+      method: 'POST',
+      body: JSON.stringify({ paused: !el.checked }),
+    });
+    if (r && r.error) return toast(r.error);
+    toast(el.checked ? 'Schedule active again' : 'Schedule paused');
+    scheduleDetail(id);
+  } catch (e) {
+    toast('Failed: ' + e.message);
+  }
+});
+onAction('sched-copy', async el => {
+  const id = Number(el.dataset.id);
+  const sel = el.closest('.sched-vals').querySelector('.sched-copy-to');
+  const name = sel.options[sel.selectedIndex].text;
+  if (
+    !confirm(
+      `Replace the meals on ${name} with this schedule?\n\nIts one-off feeds and portion size are kept.`,
+    )
+  )
+    return;
+  const r = await api(`devices/${id}/feed-schedule/copy`, {
+    method: 'POST',
+    body: JSON.stringify({ to: Number(sel.value) }),
+  });
+  toast(r && r.error ? r.error : `Copied to ${name}`);
+  scheduleDetail(Number(sel.value));
+});
+onAction('sched-calibrate', async el => {
+  if (!confirm('Dispense one portion now?')) return;
+  const r = await api(`devices/${el.dataset.id}/command`, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'feed' }),
+  });
+  toast(r && r.error ? r.error : 'Feeding one portion — weigh it and enter the grams');
+});
 onChange('sched-meal-a1', el => mealAmount(el, 'a1'));
 onChange('sched-meal-a2', el => mealAmount(el, 'a2'));
 

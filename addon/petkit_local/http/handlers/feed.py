@@ -24,15 +24,18 @@ Everything below matches 21 real cloud responses captured from a D4SH on
 from __future__ import annotations
 
 import json
+import logging
 import time
 
 from aiohttp import web
 
+from petkit_local.devices import feed_plan
 from petkit_local.http.handlers._common import request_device
 from petkit_local.events.codes import (FEED_SCHEDULE_AMOUNT_ENCODING,
                                        FEED_SCHEDULE_ESP32_SHAPE)
 from petkit_local.utils.coerce import to_float
 
+log = logging.getLogger(__name__)
 #: What the cloud returns for ``nextTick`` when ``latest`` is empty — the
 #: constant 86340 (23h59m) in every such capture, never a computed value.
 _EMPTY_TICK = 86340
@@ -176,8 +179,31 @@ async def handle_feed_get(request: web.Request) -> web.Response:
     if migrate_minute_schedule(feed):
         request.app["registry"].save()
 
-    return web.json_response({"result": build_feed_payload(
-        feed, time.time(), device.device_type)})
+    now = time.time()
+    payload = build_feed_payload(feed, now, device.device_type)
+    note_feed_fetch(device, payload, now, "HTTP")
+    return web.json_response({"result": payload})
+
+
+def note_feed_fetch(device, payload: dict, now: float, transport: str) -> None:
+    """Remember and log that the device fetched its schedule.
+
+    The one moment we can prove the device holds the plan, so it is what a
+    missed-meal warning reports next to the miss: a plan never fetched and a
+    plan fetched and ignored are different faults.
+    """
+    meals = sum(len(g.get("it") or []) for g in payload.get("schedule") or [])
+    nxt = (payload.get("latest") or [None])[0]
+    when = feed_plan.clock(now + nxt["t"]) if nxt else "none today/tomorrow"
+    device.state["lastFeedFetch"] = feed_plan.iso(now)
+    device.state["lastFeedFetchText"] = (
+        f"{feed_plan.clock(now)} via {transport}, {meals} meal(s), next {when}")
+    log.info("Feeder %s fetched its schedule via %s: %d meal(s), next %s "
+             "(%d upcoming, nextTick %ss) - %s",
+             feed_plan.device_name(device), transport, meals, when,
+             len(payload.get("latest") or []), payload.get("nextTick"),
+             feed_plan.describe_schedule(device.device_type,
+                                         device.config.get("feed_schedule")))
 
 
 def build_feed_payload(feed: dict, now: float, device_type: str,
@@ -202,9 +228,12 @@ def build_feed_payload(feed: dict, now: float, device_type: str,
             out.pop("a2", None)
         return out
 
+    # Paused schedules and switched-off meals are panel intent, never fields
+    # on the wire: what is served is only what is meant to fire.
+    served = feed_plan.served_feed(feed)
     esp32 = (device_type or "").lower() in FEED_SCHEDULE_ESP32_SHAPE
     groups = []
-    for group in feed.get("schedule", [_EMPTY_GROUP]):
+    for group in served.get("schedule", [_EMPTY_GROUP]):
         items = [wire_item(item) for item in group.get("it", [])]
         if esp32:
             items.sort(key=lambda item: to_float(item.get("t"), 0.0), reverse=True)
@@ -217,6 +246,8 @@ def build_feed_payload(feed: dict, now: float, device_type: str,
     if include_item_json:
         for out in groups:
             out["itemJsonString"] = json.dumps(out["it"], **_ITEM_JSON)
-    latest = [wire_item(item) for item in _build_latest(feed, now)]
+    latest = [wire_item(item) for item in _build_latest(served, now)]
+    if "deferred" in served and served["deferred"] != feed.get("deferred"):
+        feed["deferred"] = served["deferred"]  # expired one-offs pruned
     return {"schedule": groups, "latest": latest,
             "nextTick": _compute_next_tick(latest)}

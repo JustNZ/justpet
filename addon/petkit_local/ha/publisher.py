@@ -26,7 +26,7 @@ import time
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from petkit_local.devices import defaults
+from petkit_local.devices import defaults, feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.devices.registry import DeviceRegistry
 from petkit_local.ha.categories import get_entities_for_device
@@ -549,7 +549,9 @@ class HAPublisher:
                     **(device.config.get("settings") or {})}
         # `schedule`/`feed_schedule` back the raw-JSON text entities.
         enabled = device.enabled_capabilities()
+        doc_extra = {"plan": feed_plan.plan_state(device)} if device.is_feeder else {}
         return {
+            **doc_extra,
             "state": state,
             "settings": settings,
             "schedule": json.dumps(device.config.get("schedule", [])),

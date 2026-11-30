@@ -61,11 +61,13 @@ EXPECTED_ENTITY_COUNTS = {
     # t6 +6 on 2026-08-12: the bagging mechanism it reports in every
     # property post and nothing here read. No other litter box has it.
     "t3": 46, "t4": 46, "t5": 82, "t6": 89, "t7": 82,
-    "feeder": 25, "feedermini": 25, "d3": 25, "d4": 25, "d4s": 25,
+    # Every feeder +6 in 2.1.5: the feeding plan (next meal and its amount,
+    # meal missed, last missed meal, last schedule fetch, and the pause switch).
+    "feeder": 31, "feedermini": 31, "d3": 31, "d4": 31, "d4s": 31,
     # 2026-08-12: replaced `enable_feed_video` button with individual switches
     # (feed_picture, eat_video, voice_prompt, voice_disturb_mode, disturb_mode)
     # and added selected_sound number + play_sound button. Net +6.
-    "d4h": 57, "d4sh": 61,
+    "d4h": 63, "d4sh": 67,
     "w4": 24, "w5": 24, "ctw2": 24, "ctw3": 24, "w7h": 84,
     "k2": 12, "k3": 12,
 }

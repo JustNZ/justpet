@@ -408,6 +408,38 @@ onAction('rename-device', async el => {
 
 // --- deferred feeds ---
 
+// The same units as the schedule editor: grams on a D3, tenths of a portion on
+// a D4/D4H, whole portions per hopper on a Dual-Hopper.
+const feedTarget = d => (d.schedules || []).find(s => s.kind === 'feed') || {};
+function deferredForm(d) {
+  const t = feedTarget(d);
+  const grams = t.unit === 'grams';
+  const step = Number(t.step) || 1;
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return `<div style="margin-top:10px" class="row" id="deferred-form-${esc(d.id)}">
+      <input type="date" data-field="date" value="${esc(iso)}" style="flex:1">
+      <input type="time" data-field="time" style="flex:1">
+      <input type="number" data-field="a1" min="0" step="${esc(step)}" value="${grams ? 10 : 1}" style="width:70px" title="${t.dual ? 'Hopper 1' : grams ? 'Grams' : 'Portions'}">
+      ${t.dual ? '<input type="number" data-field="a2" min="0" step="1" value="0" style="width:70px" title="Hopper 2">' : ''}
+      <button class="act" data-action="add-deferred" data-id="${esc(d.id)}">Add</button>
+    </div>
+    <p class="sub" style="margin-top:4px">A single extra feed on a date and time, without touching the schedule: ${
+      t.dual
+        ? 'portions from hopper 1 and hopper 2'
+        : grams
+          ? 'amount in grams'
+          : 'amount in portions (0.1 steps)'
+    }.</p>`;
+}
+function deferredAmount(d, entry) {
+  const t = feedTarget(d);
+  if (t.dual) return `H1: ${entry.a1}, H2: ${entry.a2}`;
+  return t.unit === 'grams'
+    ? `${entry.a1} g`
+    : `${entry.a1} portion${Number(entry.a1) === 1 ? '' : 's'}`;
+}
+
 async function loadDeferred(deviceId) {
   const el = document.getElementById('deferred-' + deviceId);
   if (!el) return;
@@ -425,7 +457,7 @@ async function loadDeferred(deviceId) {
         ' ' +
         dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       return `<div class="row" style="align-items:center;gap:8px;margin:4px 0">
-      <span style="flex:1">${esc(when)} — H1: ${d.a1}, H2: ${d.a2}</span>
+      <span style="flex:1">${esc(when)} — ${esc(deferredAmount(DEV_DETAIL.get(Number(deviceId)) || {}, d))}</span>
       <button class="act mini-ex danger" data-action="delete-deferred" data-id="${esc(String(deviceId))}" data-fid="${esc(d.id)}">Delete</button>
     </div>`;
     })
@@ -437,8 +469,9 @@ onAction('add-deferred', async el => {
   if (!form) return;
   const date = form.querySelector('[data-field="date"]').value;
   const time = form.querySelector('[data-field="time"]').value;
-  const a1 = parseInt(form.querySelector('[data-field="a1"]').value) || 0;
-  const a2 = parseInt(form.querySelector('[data-field="a2"]').value) || 0;
+  const a1 = Number(form.querySelector('[data-field="a1"]').value) || 0;
+  const a2El = form.querySelector('[data-field="a2"]');
+  const a2 = a2El ? parseInt(a2El.value) || 0 : 0;
   if (!date || !time) {
     toast('Pick a date and time');
     return;
@@ -847,16 +880,9 @@ function renderPanelBody(d) {
 
   ${
     d.is_feeder
-      ? `<div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="deferred" ${secOpen(d.id, 'deferred', false) ? 'open' : ''}><summary>Schedule a Feed</summary>
+      ? `<div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="deferred" ${secOpen(d.id, 'deferred', false) ? 'open' : ''}><summary>One-off Feed</summary>
     <div id="deferred-${esc(d.id)}"><p class="sub">Loading...</p></div>
-    <div style="margin-top:10px" class="row" id="deferred-form-${esc(d.id)}">
-      <input type="date" data-field="date" style="flex:1">
-      <input type="time" data-field="time" style="flex:1">
-      <input type="number" data-field="a1" min="0" max="20" value="1" style="width:60px" placeholder="H1">
-      <input type="number" data-field="a2" min="0" max="20" value="0" style="width:60px" placeholder="H2">
-      <button class="act" data-action="add-deferred" data-id="${esc(d.id)}">Add</button>
-    </div>
-    <p class="sub" style="margin-top:4px">Date, time, portions hopper 1, portions hopper 2.</p>
+    ${deferredForm(d)}
   </details></div>`
       : ''
   }

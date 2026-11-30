@@ -111,6 +111,13 @@ LITTER_CAMERA_SWITCHES = [
               entity_category="config"),
 ]
 
+#: Pauses every recurring meal without deleting one (`feed_plan.served_feed`).
+#: Local intent, handled in `ha/commands.py` under `PLAN_VALUE_PREFIX`.
+FEEDER_PLAN_SWITCHES = [
+    EntityDef(component="switch", key="feeding_schedule_active", name="Feeding Schedule Active",
+              value_path="plan.enabled", icon="mdi:calendar-clock"),
+]
+
 FEEDER_SWITCHES = [
     EntityDef(component="switch", key="child_lock", name="Child Lock",
               value_path="settings.manualLock", icon="mdi:lock"),

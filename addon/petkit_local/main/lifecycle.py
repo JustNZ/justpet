@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 
 from aiohttp import web
 
+from petkit_local.devices import feed_plan
 from petkit_local.events.ingest import _MODULE_TYPE_TO_CATEGORY, backfill_event_rows
 from petkit_local.http.bucket import create_bucket_app
 from petkit_local.http.handlers.upload_file_info import wait_for_pending as wait_for_media_tasks
@@ -219,6 +220,10 @@ async def start_background(services: Services, app_instance: web.Application) ->
         log.warning("Local bucket on port %d (plain HTTP - cloud may reject)",
                     config.bucket_port)
     app_instance["bucket_runner"] = bucket_runner
+
+    # Compares each feeder's plan with what it reported: the only way to
+    # notice a meal that never happened (devices/feed_plan.py).
+    _spawn(app_instance, "feed-watch", feed_plan.watch_loop(registry, ha_publisher, hub))
 
     if ha_publisher:
         _spawn(app_instance, "ha-publisher", ha_publisher.start())

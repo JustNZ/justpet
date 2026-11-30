@@ -700,6 +700,27 @@ a:hover {
   color: var(--mut);
   cursor: pointer;
 }
+/* A meal switched off stays visible, just quieter, so it is not mistaken
+   for deleted. */
+.sched-off input[type='time'],
+.sched-off .sched-portion {
+  opacity: 0.45;
+}
+.sched-alert {
+  border: 1px solid var(--bad);
+  color: var(--bad);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.sched-status {
+  font-size: 13px;
+}
+.sched-copy-to {
+  width: auto;
+  padding: 3px 6px;
+}
 .sched-entry {
   border-left: 2px solid var(--line);
   padding-left: 10px;

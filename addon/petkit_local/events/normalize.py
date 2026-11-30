@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Any
 from petkit_local.devices.state_parsers import (apply_consumable_state,
                                                 normalize_property_params,
                                                 parse_state_report)
+from petkit_local.devices import feed_plan
 from petkit_local.events import codes, decode
 from petkit_local.utils.coerce import to_float, to_int
 from petkit_local.utils.dicts import first_of
@@ -470,6 +471,14 @@ def apply_derived_state(device: Device, event_type: str, content: dict) -> None:
     elif code.kind == codes.KIND_FEEDING and code.role == codes.ROLE_DONE:
         device.state["lastFeed"] = _now_iso()
         _accumulate_feed_totals(device, content)
+
+    # Start AND done both count: a device that reports only one of the pair
+    # still proves the meal ran, and the missed-meal watch needs that proof.
+    if feed_plan.is_dispense(code):
+        feed_plan.note_dispense(device)
+        log.info("Feeder %s reported %s (%s)%s", feed_plan.device_name(device),
+                 code.label, event_type,
+                 " - manual" if to_int(content.get("manual"), 0) else "")
 
 
 def _accumulate_feed_totals(device: Device, content: dict) -> None:

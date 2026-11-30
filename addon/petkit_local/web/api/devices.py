@@ -15,9 +15,10 @@ from typing import TYPE_CHECKING, Any
 
 from aiohttp import web
 
-from petkit_local.devices import defaults
+from petkit_local.devices import defaults, feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.devices.state_parsers import apply_consumable_state
+from petkit_local.events import codes
 from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.commands import (
     ALL_ACTIONS, PROPERTY_SET_SUFFIX, Refused, handle_ha_command,
@@ -27,7 +28,7 @@ from petkit_local.media.go2rtc import stream_urls_with_rtsp
 from petkit_local.mqtt.broker import delivery_view
 from petkit_local.utils.coerce import to_float
 from petkit_local.utils.timeutil import offset_hours_for_locale
-from petkit_local.utils.const import device_display_name
+from petkit_local.utils.const import DEVICE_TYPES_FEEDER_DUAL, device_display_name
 from petkit_local.utils.dicts import dig_path
 from petkit_local.web.api._common import (
     _deliver, _device_log_reason, _device_or_404, _json_body,
@@ -76,7 +77,22 @@ def _state_doc(d: Device) -> dict[str, Any]:
         "schedule": d.config.get("schedule", []),
         "feed_schedule": d.config.get("feed_schedule", {}),
         "capabilities": {ct: (ct in enabled) for ct in d.CAPABILITY_TYPES},
+        **({"plan": feed_plan.plan_state(d)} if d.is_feeder else {}),
     }
+
+
+def _feed_copy_targets(reg: Any, d: Device) -> list[dict[str, Any]]:
+    """Other feeders a schedule can be copied to without converting it."""
+    if not d.is_feeder:
+        return []
+    unit = codes.feed_amount_unit(d.device_type)
+    dual = d.device_type in DEVICE_TYPES_FEEDER_DUAL
+    return [{"id": o.petkit_id,
+             "name": o.label or f"{device_display_name(o.device_type)} {o.serial_number}"}
+            for o in reg.all()
+            if o is not d and o.is_feeder
+            and codes.feed_amount_unit(o.device_type) == unit
+            and (o.device_type in DEVICE_TYPES_FEEDER_DUAL) == dual]
 
 
 def _delivery_view(broker: Any, d: Device) -> dict | None:
@@ -233,6 +249,11 @@ async def api_device_detail(request: web.Request) -> web.Response:
         # device would otherwise be served, so the panel's editor and
         # `dev_multi_config` cannot show different things.
         "schedules": defaults.schedule_targets(d),
+        # The feeding plan as it stands now -- next meal, a missed one, the
+        # last time the device fetched it -- and the feeders this one's meals
+        # can be copied to (same unit, same hopper count).
+        "plan": feed_plan.plan_state(d) if d.is_feeder else None,
+        "feedCopyTargets": _feed_copy_targets(request.app["registry"], d),
         "entities": [{
             "component": e.component, "key": e.key, "name": e.name,
             "value_path": e.value_path, "unit": e.unit, "device_class": e.device_class,

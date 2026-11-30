@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.1.5 — 2026-11-30 — JustNZ experimental fork
+
+- **Missed-meal alert.** Every scheduled meal is checked against the feeder's
+  dispense reports; when none arrives within 10 minutes, the add-on log gets a
+  warning, the panel shows it above the schedule and Home Assistant gets
+  `binary_sensor … Meal Missed` plus `Last Missed Meal`. Feeding by hand, or
+  the next meal running, clears it.
+- **Schedule logging.** Saving a plan, every schedule fetch by the device
+  (HTTP or MQTT, with the next meal it was given) and every dispense report
+  are logged, and `Last Schedule Fetch` is a diagnostic sensor.
+- **New feeder sensors:** `Next Meal` (timestamp) and `Next Meal Amount` (g —
+  exact on a D3, estimated from "1 portion ≈ N g" on the others).
+- **Pause the schedule** without deleting it — switch `Feeding Schedule
+  Active` in HA or "Active" in the panel. One-off feeds still run.
+- **Switch single meals off** with the checkbox in front of each meal.
+- **Copy a schedule** to another feeder of the same kind.
+- **One-off feeds** use the feeder's unit (grams on a D3, 0.1 portions on a
+  D4/D4H), default to today and no longer get lost when the schedule is saved.
+- **Measure "1 portion ≈ N g"**: "feed 1 portion now" next to the estimate.
+- **Backup & restore** under Setup → Settings: devices, schedules, names,
+  settings and BLE accessories in one JSON file. Restoring merges and never
+  replaces the credentials of a device that is already here.
+
 ## 2.1.4 — 2026-11-30 — JustNZ experimental fork
 
 - D3/D4 feeding schedules: send meals sorted by time, newest first, and cover

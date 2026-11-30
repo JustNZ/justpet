@@ -366,8 +366,9 @@ def test_every_settable_control_has_settings_path():
             if e.component in ("switch", "number", "select"):
                 # `local.` is the same kind of exemption for the same kind of
                 # reason: the per-hopper portion counts are our intent, not a
-                # device setting, and nothing pushes them anywhere.
-                if e.value_path.startswith(("capabilities.", "local.")):
+                # device setting, and nothing pushes them anywhere. `plan.` is
+                # the feeding plan's pause, handled by its own branch.
+                if e.value_path.startswith(("capabilities.", "local.", "plan.")):
                     continue
                 assert e.value_path.startswith("settings."), \
                     f"{dtype}: {e.component} '{e.key}' value_path={e.value_path!r}"

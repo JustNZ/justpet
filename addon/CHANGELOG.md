@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — JustNZ experimental fork
+## 2.1.3 — 2026-11-30 — JustNZ experimental fork
 
 - Schedule the D3 (which has a scale) in grams, as PetKit's app does: the
   editor shows grams and `a` carries them 1:1. Re-enter existing D3 meals —

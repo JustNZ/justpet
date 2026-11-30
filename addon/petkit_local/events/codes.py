@@ -959,6 +959,18 @@ SCHEDULE_TYPES: dict[int, str] = {
 #:     a shape narrower than the one it knows.
 FEED_SCHEDULE_ITEM_KEYS = ("id", "t", "a1", "a2")
 
+#: Single-hopper schedule amount encoding: (field, units per portion, grade,
+#: provenance). D4H cloud GET and property.set captures in upstream issue #36
+#: confirm `a=10` for one portion. D3/D4 are a hardware-test hypothesis, not a
+#: confirmed capture: both accept single-amount manual feeds, and the owner's
+#: 2026-11-30 captures show a1/a2 schedules fetched but never executed.
+#: Keep persisted/editor values in portions; convert only device-facing data.
+FEED_SCHEDULE_AMOUNT_ENCODING = {
+    "d4h": ("a", 10, CONFIRMED, "Cloud capture: alex-so-3/petkit-local#36"),
+    "d3": ("a", 10, INFERRED, "Single-hopper hypothesis; hardware verification pending"),
+    "d4": ("a", 10, INFERRED, "Single-hopper hypothesis; hardware verification pending"),
+}
+
 #: The weekday numbering PetKit uses everywhere a schedule names days:
 #: `schedule[].repeats`, `cameraMultiRange[].rpt` and their siblings.
 #:

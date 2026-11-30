@@ -12,6 +12,22 @@ from petkit_local.ha.commands import (
 )
 
 
+@pytest.mark.parametrize("device_type", ["d3", "d4", "d4h"])
+def test_single_hopper_ha_schedule_write_encodes_portions_only_on_wire(device_type):
+    import json
+
+    device = Device(device_type=device_type, petkit_id=1, serial_number="SN")
+    entity = next(e for e in get_entities_for_device(device)
+                  if e.component == "text" and e.value_path == "feed_schedule")
+    feed = {"schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+        {"id": "n_51300", "t": 51300, "a1": 2, "a2": 0}]}]}
+    suffix, envelope = handle_ha_command(device, entity, json.dumps(feed))
+    assert suffix == "property/set"
+    wire = json.loads(envelope["params"]["feed"])
+    assert wire["schedule"][0]["it"] == [{"id": "n_51300", "t": 51300, "a": 20}]
+    assert device.config["feed_schedule"]["schedule"][0]["it"][0]["a1"] == 2
+
+
 def _settable_index(device):
     return {e.unique_id_suffix: e for e in get_entities_for_device(device) if e.is_settable}
 

@@ -221,6 +221,24 @@ async def _save(c, target, value):
     return r.status, await r.json()
 
 
+@pytest.mark.parametrize("device_type", ["d3", "d4", "d4h"])
+async def test_single_hopper_panel_save_pushes_wire_amount_but_stores_portions(device_type):
+    app, reg, bridge = _panel(device_type)
+    c = await _client(app)
+    try:
+        status, result = await _save(c, "feed_schedule", {"schedule": [
+            {"re": "1,2,3,4,5,6,7", "it": [
+                {"id": "n_51300", "t": 51300, "a1": 1, "a2": 0}]}]})
+        assert status == 200, result
+        wire = json.loads(bridge.sent[-1][2]["params"]["feed"])
+        assert wire["schedule"][0]["it"] == [{"id": "n_51300", "t": 51300, "a": 10}]
+        assert "itemJsonString" not in wire["schedule"][0]
+        assert all(entry["a"] == 10 and "a1" not in entry for entry in wire["latest"])
+        assert reg.get(1).config["feed_schedule"]["schedule"][0]["it"][0]["a1"] == 1
+    finally:
+        await c.close()
+
+
 async def test_saving_a_range_stores_it_and_pushes_the_doubled_encoding():
     app, reg, bridge = _panel()
     c = await _client(app)

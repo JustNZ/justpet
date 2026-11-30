@@ -12,6 +12,7 @@ from petkit_local.devices.registry import DeviceRegistry
 from petkit_local.http.handlers.feed import (
     _build_latest,
     _compute_next_tick,
+    build_feed_payload,
     migrate_minute_schedule,
 )
 from petkit_local.http.server import create_app
@@ -65,6 +66,47 @@ CLOUD_LATEST = [
     {"id": "d_20260813_61500", "t": 83001, "a1": 0, "a2": 1},
 ]
 CLOUD_NEXT_TICK = 83001
+
+
+@pytest.mark.parametrize("device_type", ["d3", "d4", "d4h"])
+async def test_single_hopper_poll_encodes_amount_without_changing_saved_portions(
+        device_type, warsaw_tz, monkeypatch):
+    """D4H issue #36 wire regression; D3/D4 exercise the experimental mapping.
+
+    Covers the schedule, its JSON copy, recurring countdowns and a deferred
+    meal. Polling twice must not scale the persisted values a second time.
+    """
+    app, reg = _app(device_type)
+    feed = {"schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+        {"id": "n_65000", "t": 65000, "a1": 2, "a2": 0}]}],
+        "deferred": [{"id": "d_test", "a1": 3, "a2": 0,
+                      "fire_at": CAPTURE_TS + 600}], "v": 2}
+    reg.get(1).config["feed_schedule"] = feed
+    original = json.loads(json.dumps(feed))
+    monkeypatch.setattr("petkit_local.http.handlers.feed.time.time", lambda: CAPTURE_TS)
+    async with TestClient(TestServer(app)) as client:
+        results = []
+        for _ in range(2):
+            response = await client.get(f"/6/{device_type}/dev_feed_get",
+                                        headers={"X-Device": f"id=1&type={device_type}"})
+            results.append((await response.json())["result"])
+    assert results[0] == results[1]
+    group = results[0]["schedule"][0]
+    assert group["it"] == [{"id": "n_65000", "t": 65000, "a": 20}]
+    assert json.loads(group["itemJsonString"]) == group["it"]
+    assert {entry["a"] for entry in results[0]["latest"]} == {20, 30}
+    assert all("a1" not in entry and "a2" not in entry
+               for entry in results[0]["latest"])
+    assert feed == original
+
+
+def test_dual_hopper_amounts_stay_independent_in_live_payload(warsaw_tz):
+    feed = {"schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+        {"id": "n_65000", "t": 65000, "a1": 2, "a2": 3}]}]}
+    wire = build_feed_payload(feed, CAPTURE_TS, "d4sh", include_item_json=False)
+    assert wire["schedule"][0]["it"][0] == feed["schedule"][0]["it"][0]
+    assert "itemJsonString" not in wire["schedule"][0]
+    assert all(entry["a1"] == 2 and entry["a2"] == 3 for entry in wire["latest"])
 
 
 def test_replay_matches_cloud_exactly(warsaw_tz):

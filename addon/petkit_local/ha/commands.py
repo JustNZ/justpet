@@ -29,8 +29,7 @@ from petkit_local.events import codes
 from petkit_local.ha.discovery import EntityDef
 from petkit_local.utils.coerce import to_bool, to_float, to_int
 from petkit_local.utils.const import DEVICE_TYPES_FEEDER_DUAL, DEVICE_TYPES_FEEDER_NEXT_GEN
-from petkit_local.http.handlers.feed import _build_latest as _feed_latest
-from petkit_local.http.handlers.feed import _compute_next_tick as _feed_next_tick
+from petkit_local.http.handlers.feed import build_feed_payload
 from petkit_local.utils.timeutil import local_day_start
 
 log = logging.getLogger(__name__)
@@ -561,14 +560,8 @@ def handle_ha_command(device: Device, entity: EntityDef, payload: str) -> Comman
             device.command_queue.append({"msgType": 1,
                                          "payload": {"feed_get": "1"},
                                          "timestamp": int(time.time())})
-            latest = _feed_latest(parsed, time.time())
-            wire_groups = [{"re": g.get("re", ""), "it": g.get("it", [])}
-                           for g in parsed.get("schedule", [])]
-            wire = {
-                "schedule": wire_groups,
-                "nextTick": _feed_next_tick(latest),
-                "latest": latest,
-            }
+            wire = build_feed_payload(
+                parsed, time.time(), device.device_type, include_item_json=False)
             return (PROPERTY_SET_SUFFIX, make_mqtt_property_set(
                 {"feed": json.dumps(wire, separators=(",", ":"))}))
         if key == "schedule" and isinstance(parsed, (dict, list)):

@@ -29,6 +29,7 @@ import time
 from aiohttp import web
 
 from petkit_local.http.handlers._common import request_device
+from petkit_local.events.codes import FEED_SCHEDULE_AMOUNT_ENCODING
 
 #: What the cloud returns for ``nextTick`` when ``latest`` is empty — the
 #: constant 86340 (23h59m) in every such capture, never a computed value.
@@ -173,18 +174,34 @@ async def handle_feed_get(request: web.Request) -> web.Response:
     if migrate_minute_schedule(feed):
         request.app["registry"].save()
 
-    now = time.time()
-    latest = _build_latest(feed, now)
-    next_tick = _compute_next_tick(latest)
+    return web.json_response({"result": build_feed_payload(
+        feed, time.time(), device.device_type)})
 
-    for group in feed.get("schedule", []):
-        if "it" in group:
-            group["itemJsonString"] = json.dumps(group["it"], **_ITEM_JSON)
 
-    return web.json_response({
-        "result": {
-            "schedule": feed.get("schedule", [_EMPTY_GROUP]),
-            "nextTick": next_tick,
-            "latest": latest,
-        }
-    })
+def build_feed_payload(feed: dict, now: float, device_type: str,
+                       *, include_item_json: bool = True) -> dict:
+    """Encode stored portions for the device, shared by GET and live SET.
+
+    Never scale the stored schedule: repeated polls/saves must not multiply
+    amounts again. Deferred and recurring instances use the same encoding.
+    """
+    encoding = FEED_SCHEDULE_AMOUNT_ENCODING.get(device_type.lower())
+
+    def wire_item(item: dict) -> dict:
+        out = dict(item)
+        if encoding:
+            field, scale, _, _ = encoding
+            out[field] = out.pop("a1", 0) * scale
+            out.pop("a2", None)
+        return out
+
+    groups = []
+    for group in feed.get("schedule", [_EMPTY_GROUP]):
+        out = {"re": group.get("re", ""),
+               "it": [wire_item(item) for item in group.get("it", [])]}
+        if include_item_json:
+            out["itemJsonString"] = json.dumps(out["it"], **_ITEM_JSON)
+        groups.append(out)
+    latest = [wire_item(item) for item in _build_latest(feed, now)]
+    return {"schedule": groups, "latest": latest,
+            "nextTick": _compute_next_tick(latest)}

@@ -100,7 +100,11 @@ def _device_summary(d: Device, ble_registry: BLERegistry | None, hub: EventHub,
     return {
         "id": d.petkit_id,
         "type": d.device_type,
-        "name": device_display_name(d.device_type),
+        # The owner's name when there is one; `model` keeps the product name
+        # visible either way.
+        "name": d.label or device_display_name(d.device_type),
+        "label": d.label,
+        "model": device_display_name(d.device_type),
         "sn": d.serial_number,
         "mac": d.mac,
         "firmware": d.firmware,
@@ -493,13 +497,38 @@ async def api_device_log_settings(request: web.Request) -> web.Response:
     return web.json_response(_log_settings_view(d, request))
 
 
+async def api_device_rename(request: web.Request) -> web.Response:
+    """Give a device the owner's own name, or clear it with an empty one.
+
+    Body: `{"name": str}`. Panel-only state: the device never sees it. HA gets
+    it as the device name through a fresh discovery; entity ids are built from
+    `petkit_{id}` and do not move, so nothing in HA is orphaned.
+    """
+    reg = request.app["registry"]
+    d = _device_or_404(request)
+    body = await _json_body(request)
+    name = body.get("name")
+    if not isinstance(name, str):
+        return web.json_response({"error": "name must be a string"}, status=400)
+    d.set_label(name)
+    reg.save()
+
+    publisher = request.app.get("ha_publisher")
+    if publisher is not None:
+        await publisher.publish_discovery(d)
+    return web.json_response({"ok": True, "label": d.label,
+                              "name": d.label or device_display_name(d.device_type)})
+
+
 async def api_device_delete(request: web.Request) -> web.Response:
     """Remove a device from the registry and clean up its HA entities."""
     reg = request.app["registry"]
     d = _device_or_404(request)
     did = d.petkit_id
 
-    publisher = request.app.get("publisher")
+    # These read "publisher" and "event_hub" once — keys nothing sets — so a
+    # deleted device kept every HA entity and its live counters.
+    publisher = request.app.get("ha_publisher")
     if publisher:
         await publisher.unpublish_discovery(d)
 
@@ -511,7 +540,7 @@ async def api_device_delete(request: web.Request) -> web.Response:
 
     reg.remove(did)
 
-    hub = request.app.get("event_hub")
+    hub = request.app.get("hub")
     if hub:
         hub.forget_device(did)
 

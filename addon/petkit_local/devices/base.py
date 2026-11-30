@@ -369,6 +369,28 @@ class Device:
         """
         return real_host or self.aliyun_mqtt_host
 
+    #: Longest name the panel accepts. HA shows it as the device's name, and
+    #: a label that wraps three lines in a sidebar helps nobody.
+    LABEL_MAX = 64
+
+    @property
+    def label(self) -> str:
+        """The owner's own name for this device, or "" if never renamed.
+
+        Kept in `config["local"]`, which is never served to the device —
+        `config["settings"]` would echo it back to hardware as a setting.
+        """
+        return str((self.config.get("local") or {}).get("name") or "")
+
+    def set_label(self, name: str) -> None:
+        """Rename, or clear back to the model name with an empty string."""
+        name = " ".join(str(name or "").split())[: self.LABEL_MAX]
+        local = self.config.setdefault("local", {})
+        if name:
+            local["name"] = name
+        else:
+            local.pop("name", None)
+
     def pop_commands(self) -> list[Any]:
         """Drain the queue and return everything in it, oldest first.
 

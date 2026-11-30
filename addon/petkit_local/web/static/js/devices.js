@@ -240,8 +240,8 @@ function accBody(a) {
 // card and would otherwise have been lost with it.
 function panelSummary(d) {
   return `<span class="dot ${d.online ? 'on' : 'off'}"></span>
-    <b class="dp-name" title="${esc(d.name)}">${esc(d.name)}</b>
-    <span class="chip">${esc(d.type.toUpperCase())} · #${esc(d.id)}</span>
+    <b class="dp-name" title="${esc(d.label ? d.label + ' — ' + d.model : d.name)}">${esc(d.name)}</b>
+    <span class="chip">${esc(d.label ? d.model + ' · ' : '')}${esc(d.type.toUpperCase())} · #${esc(d.id)}</span>
     ${linkBadge(d)}
     ${d.ble.length ? `<span class="badge">+${esc(d.ble.length)} BLE: ${d.ble.map(b => esc(b.type.toUpperCase())).join(', ')}</span>` : ''}
     <span class="grow"></span>
@@ -391,6 +391,18 @@ onAction('delete-device', async el => {
     return;
   const r = await api('devices/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
   toast(r.ok ? 'Device removed' : 'Error: ' + (r.error || 'failed'));
+  loadDevices();
+});
+
+onAction('rename-device', async el => {
+  const input = el.closest('.row').querySelector('.dev-name-input');
+  const r = await api('devices/' + encodeURIComponent(el.dataset.id) + '/name', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: input.value }),
+  });
+  if (r.error) return toast('Error: ' + r.error);
+  toast(r.label ? 'Renamed to ' + r.label : 'Name reset');
   loadDevices();
 });
 
@@ -870,9 +882,17 @@ function renderPanelBody(d) {
     <b>MQTT connection</b><pre>${esc(JSON.stringify(d.diag.last_connect || { note: 'no MQTT connect seen — device is on HTTP heartbeat' }, null, 2))}</pre>
   </details></div>
 
+  <div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="name" ${secOpen(d.id, 'name', false) ? 'open' : ''}><summary>Rename device</summary>
+    <p class="sub">Your own name for this device, shown here, in the timeline and as the device name in Home Assistant. Entity ids do not change. Leave empty to go back to the model name.</p>
+    <div class="row">
+      <input type="text" class="dev-name-input" maxlength="64" value="${esc(d.label || '')}" placeholder="${esc(d.model || d.name)}">
+      <button class="act" data-action="rename-device" data-id="${esc(d.id)}">Save name</button>
+    </div>
+  </details></div>
+
   <div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="danger" ${secOpen(d.id, 'danger', false) ? 'open' : ''}><summary>Remove device</summary>
     <p class="sub">Permanently delete this device from the registry and remove all its Home Assistant entities. Events and media are kept.</p>
-    <button class="act danger" data-action="delete-device" data-id="${esc(d.id)}" data-name="${esc((d.type || '').toUpperCase() + ' ' + (d.serial_number || d.id))}">Delete device</button>
+    <button class="act danger" data-action="delete-device" data-id="${esc(d.id)}" data-name="${esc(d.label || (d.type || '').toUpperCase() + ' ' + (d.serial_number || d.id))}">Delete device</button>
   </details></div>
 
   <div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="raw" ${secOpen(d.id, 'raw', false) ? 'open' : ''}><summary>Advanced: send raw command</summary>

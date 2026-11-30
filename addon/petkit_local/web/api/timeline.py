@@ -95,7 +95,7 @@ async def api_timeline(request: web.Request) -> web.Response:
         payload.append({
             "kind": s["kind"], "id": s["id"], "related_event": s.get("related_event"),
             "device_id": s.get("device_id"),
-            "device_name": device_display_name(dev.device_type) if dev else "",
+            "device_name": (dev.label or device_display_name(dev.device_type)) if dev else "",
             "ts": s.get("ts"),
             # What to SHOW. For a visit this is when the pet entered; `ts` is
             # when the closing report reached us, several seconds later.

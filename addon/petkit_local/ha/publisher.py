@@ -240,7 +240,11 @@ class HAPublisher:
 
         entities = get_entities_for_device(device)
         state_topic = f"petkit-local/{device.petkit_id}/state"
-        device_name = f"PetKit {device.device_type.upper()} {device.serial_number}"
+        # The owner's name from the panel when there is one. Entity ids are
+        # built from `petkit_{id}`, so a rename changes what HA shows, never
+        # which entities exist.
+        device_name = (device.label
+                       or f"PetKit {device.device_type.upper()} {device.serial_number}")
 
         # Rebuild the command-routing index for this device.
         self._commands.set_entities(device.petkit_id, entities)

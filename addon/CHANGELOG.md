@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — JustNZ experimental fork
+
+- Rename devices from the panel (device panel → "Rename device"). The name is
+  shown in the panel and timeline and becomes the device name in Home
+  Assistant; entity ids stay the same. It is never sent to the device.
+- Deleting a device now really removes its Home Assistant entities: the
+  delete route looked up app keys that nothing set.
+
 ## 2.1.3 — 2026-11-30 — JustNZ experimental fork
 
 - Schedule the D3 (which has a scale) in grams, as PetKit's app does: the

@@ -1,4 +1,4 @@
-name: "PetKit Local (JustNZ test build)"
+name: "PetKit Local (JustNZ)"
 description: "Local cloud replacement for PetKit litter boxes, feeders, fountains and accessories"
 version: "2.1.2"
 slug: "petkitlocal"

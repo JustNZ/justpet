@@ -979,6 +979,18 @@ FEED_SCHEDULE_AMOUNT_ENCODING = {
 }
 
 
+#: The ESP32 feeders whose schedule items must arrive SORTED BY TIME,
+#: DESCENDING, with every weekday covered by some group (days without meals as
+#: an empty `it`). Not from our own captures: dwyschka/localkit drives D3 and D4
+#: on live hardware and does both ("the device requires it" for the sort, in
+#: its FreshElement3/FreshElementSolo UI.php; the empty group in
+#: HandlesFeederSchedule::toFeedGet). The owner's D3 and D4s fetched our
+#: ascending, uncovered schedule and fired nothing (2026-11-30). Graded
+#: INFERRED until a meal fires here. The Linux feeders (D4H, D4SH) are
+#: confirmed working without either and are deliberately left alone.
+FEED_SCHEDULE_ESP32_SHAPE = frozenset({"d3", "d4"})
+
+
 def feed_amount_unit(device_type: str) -> str:
     """What a stored meal amount (`a1`/`a2`) counts on this model."""
     enc = FEED_SCHEDULE_AMOUNT_ENCODING.get((device_type or "").lower())

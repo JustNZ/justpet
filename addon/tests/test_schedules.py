@@ -596,7 +596,7 @@ async def test_a_portion_feeder_takes_tenths_and_sends_them_as_wire_units(device
         assert [m["a1"] for m in stored["schedule"][0]["it"]] == [0.3, 1.5]
         assert stored["gramsPerPortion"] == 12.5
         wire = json.loads(bridge.sent[-1][2]["params"]["feed"])
-        assert [m["a"] for m in wire["schedule"][0]["it"]] == [3, 15]
+        assert sorted(m["a"] for m in wire["schedule"][0]["it"]) == [3, 15]
         assert "gramsPerPortion" not in wire
     finally:
         await c.close()

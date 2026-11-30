@@ -300,3 +300,25 @@ def test_mqtt_dev_feed_get_serves_the_same_wire_encoding_as_http():
     body = MQTTBridge(reg, None, BLERegistry())._user_get_payload(d, "dev_feed_get")
     assert body["result"]["schedule"][0]["it"] == [{"id": "n_60", "t": 60, "a": 2}]
     assert "gramsPerPortion" not in body["result"]
+
+
+@pytest.mark.parametrize("device_type,esp32", [("d3", True), ("d4", True),
+                                               ("d4h", False), ("d4sh", False)])
+def test_esp32_feeders_get_meals_descending_and_every_day_covered(device_type, esp32):
+    """localkit's live-tested D3/D4 shape: items newest-first and an empty group
+    for the weekdays without meals. The Linux feeders keep what works."""
+    from petkit_local.http.handlers.feed import build_feed_payload
+
+    feed = {"schedule": [{"re": "2,3", "it": [
+        {"id": "n_25200", "t": 25200, "a1": 1, "a2": 0},
+        {"id": "n_58500", "t": 58500, "a1": 2, "a2": 0}]}]}
+    out = build_feed_payload(feed, CAPTURE_TS, device_type)
+    times = [m["t"] for m in out["schedule"][0]["it"]]
+    if esp32:
+        assert times == [58500, 25200]
+        assert out["schedule"][1] == {"re": "1,4,5,6,7", "it": [], "itemJsonString": "[]"}
+        assert json.loads(out["schedule"][0]["itemJsonString"]) == out["schedule"][0]["it"]
+    else:
+        assert times == [25200, 58500]
+        assert len(out["schedule"]) == 1
+    assert feed["schedule"][0]["it"][0]["t"] == 25200  # stored order untouched

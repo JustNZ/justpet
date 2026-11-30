@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased — JustNZ experimental fork
+## 2.1.4 — 2026-11-30 — JustNZ experimental fork
 
+- D3/D4 feeding schedules: send meals sorted by time, newest first, and cover
+  every weekday (empty group for days without meals) — the shape
+  dwyschka/localkit found these ESP32 feeders require on live hardware. The
+  D4H/D4SH payload is unchanged.
+- A meal's id is always derived from its time (`n_<seconds>`); an edited time
+  used to keep its old id.
 - Rename devices from the panel (device panel → "Rename device"). The name is
   shown in the panel and timeline and becomes the device name in Home
   Assistant; entity ids stay the same. It is never sent to the device.

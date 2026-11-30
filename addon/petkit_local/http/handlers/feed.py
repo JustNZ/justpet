@@ -29,7 +29,8 @@ import time
 from aiohttp import web
 
 from petkit_local.http.handlers._common import request_device
-from petkit_local.events.codes import FEED_SCHEDULE_AMOUNT_ENCODING
+from petkit_local.events.codes import (FEED_SCHEDULE_AMOUNT_ENCODING,
+                                       FEED_SCHEDULE_ESP32_SHAPE)
 from petkit_local.utils.coerce import to_float
 
 #: What the cloud returns for ``nextTick`` when ``latest`` is empty — the
@@ -201,13 +202,21 @@ def build_feed_payload(feed: dict, now: float, device_type: str,
             out.pop("a2", None)
         return out
 
+    esp32 = (device_type or "").lower() in FEED_SCHEDULE_ESP32_SHAPE
     groups = []
     for group in feed.get("schedule", [_EMPTY_GROUP]):
-        out = {"re": group.get("re", ""),
-               "it": [wire_item(item) for item in group.get("it", [])]}
-        if include_item_json:
+        items = [wire_item(item) for item in group.get("it", [])]
+        if esp32:
+            items.sort(key=lambda item: to_float(item.get("t"), 0.0), reverse=True)
+        groups.append({"re": group.get("re", ""), "it": items})
+    if esp32:
+        covered = {d.strip() for g in groups for d in str(g["re"]).split(",")}
+        rest = [str(d) for d in range(1, 8) if str(d) not in covered]
+        if rest:
+            groups.append({"re": ",".join(rest), "it": []})
+    if include_item_json:
+        for out in groups:
             out["itemJsonString"] = json.dumps(out["it"], **_ITEM_JSON)
-        groups.append(out)
     latest = [wire_item(item) for item in _build_latest(feed, now)]
     return {"schedule": groups, "latest": latest,
             "nextTick": _compute_next_tick(latest)}

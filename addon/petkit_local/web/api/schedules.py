@@ -19,6 +19,7 @@ from petkit_local.devices import defaults, feed_plan
 from petkit_local.events import codes
 from petkit_local.devices.base import encode_multi_range
 from petkit_local.ha.commands import PROPERTY_SET_SUFFIX, make_mqtt_property_set
+from petkit_local.ha.commands import apply_feed_profile as commands_apply_feed_profile
 from petkit_local.ha.commands import set_feed_paused as commands_set_feed_paused
 from petkit_local.http.handlers.feed import build_feed_payload
 from petkit_local.utils.coerce import to_float, to_int
@@ -467,3 +468,67 @@ def _push_feed_get(d, hub, bridge, feed):
     """Queue feed_get:1 heartbeat + MQTT property.set{feed}."""
     d.command_queue.append({"msgType": 1, "payload": {"feed_get": "1"},
                             "timestamp": int(time.time())})
+
+
+async def api_feed_profiles(request: web.Request) -> web.Response:
+    """Saved feeding plans ("Normal", "Diet", "Holiday").
+
+    POST ``{"action": "save"|"apply"|"delete", "name": str}``. Saving copies
+    the live meals (pause and one-off feeds are not part of a profile); applying
+    replaces the live meals and pushes them; HA's `Feeding Profile` select is
+    re-announced whenever the list changes, because its options ARE the list.
+    """
+    reg = request.app["registry"]
+    d = _device_or_404(request)
+    if not d.is_feeder:
+        return web.json_response({"error": "not a feeder"}, status=400)
+    if request.method == "GET":
+        return web.json_response({"profiles": sorted(feed_plan.profiles(d)),
+                                  "active": feed_plan.active_profile(d)})
+    body = await _json_body(request)
+    action = body.get("action")
+    name = feed_plan.clean_profile_name(body.get("name"))
+    if not name:
+        return web.json_response({"error": "give the profile a name"}, status=400)
+    saved = d.config.setdefault("feed_profiles", {})
+    publisher = request.app.get("ha_publisher")
+
+    if action == "save":
+        if name not in saved and len(saved) >= feed_plan.PROFILES_MAX:
+            return web.json_response(
+                {"error": f"at most {feed_plan.PROFILES_MAX} profiles"}, status=400)
+        feed = d.config.get("feed_schedule") or {}
+        saved[name] = {"schedule": [
+            {"re": g.get("re", ""), "it": json.loads(json.dumps(g.get("it") or []))}
+            for g in feed.get("schedule") or [] if isinstance(g, dict)]}
+        feed["profile"] = name
+        d.config["feed_schedule"] = feed
+        reg.save()
+        log.info("Feeding profile %r saved for %s", name, feed_plan.device_name(d))
+        if publisher is not None:
+            await publisher.publish_discovery(d)
+            await publisher.publish_state(d)
+        return web.json_response({"ok": True, "profiles": sorted(saved)})
+
+    if name not in saved:
+        return web.json_response({"error": f"no profile named {name!r}"}, status=400)
+
+    if action == "delete":
+        del saved[name]
+        reg.save()
+        if publisher is not None:
+            if not saved:
+                # The select goes away with its last option; retract it in HA.
+                await publisher.unpublish_entity(d, "select", "feeding_profile")
+            await publisher.publish_discovery(d)
+            await publisher.publish_state(d)
+        return web.json_response({"ok": True, "profiles": sorted(saved)})
+
+    if action == "apply":
+        suffix, envelope = commands_apply_feed_profile(d, name)
+        reg.save()
+        if publisher is not None:
+            await publisher.publish_state(d)
+        return await _deliver(request.app["hub"], request.app["bridge"], d, suffix, envelope)
+
+    return web.json_response({"error": "action must be save, apply or delete"}, status=400)

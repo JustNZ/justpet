@@ -27,8 +27,8 @@ the requested quantity to compensate.
 
 ## Packaging
 
-The fork's add-on version is `2.1.6`, published as
-`ghcr.io/justnz/petkit-local:2.1.6` by the existing multi-architecture release
+The fork's add-on version is `2.1.7`, published as
+`ghcr.io/justnz/petkit-local:2.1.7` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.
@@ -38,3 +38,8 @@ Back up the original add-on's data/options before migrating, and stop the
 original before starting the fork: both use the same device-facing ports.
 Installing this repository does not automatically migrate device secrets,
 schedules or history. Keep the original installed for rollback.
+
+## Notification blueprint
+
+Import in Home Assistant (Settings → Automations → Blueprints → Import):
+`https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/meal_missed_notify.yaml`

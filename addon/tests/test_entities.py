@@ -60,15 +60,18 @@ EXPECTED_ENTITY_COUNTS = {
     # their two times, volume, voice language, and the same two power buttons.
     # t6 +6 on 2026-08-12: the bagging mechanism it reports in every
     # property post and nothing here read. No other litter box has it.
-    "t3": 46, "t4": 46, "t5": 82, "t6": 89, "t7": 82,
+    # +2 on every WiFi device in 2.1.7: Last Seen and Firmware (diagnostic).
+    "t3": 48, "t4": 48, "t5": 84, "t6": 91, "t7": 84,
     # Every feeder +6 in 2.1.5: the feeding plan (next meal and its amount,
     # meal missed, last missed meal, last schedule fetch, and the pause switch).
-    "feeder": 31, "feedermini": 31, "d3": 31, "d4": 31, "d4s": 31,
+    # +5 more in 2.1.7: Last Seen, Firmware, Food Remaining, Food Lasts Until,
+    # Planned per Day; d3/d4/d4h +1 Manual Feed Amount.
+    "feeder": 36, "feedermini": 36, "d3": 37, "d4": 37, "d4s": 36,
     # 2026-08-12: replaced `enable_feed_video` button with individual switches
     # (feed_picture, eat_video, voice_prompt, voice_disturb_mode, disturb_mode)
     # and added selected_sound number + play_sound button. Net +6.
-    "d4h": 63, "d4sh": 67,
-    "w4": 24, "w5": 24, "ctw2": 24, "ctw3": 24, "w7h": 84,
+    "d4h": 69, "d4sh": 72,
+    "w4": 26, "w5": 26, "ctw2": 26, "ctw3": 26, "w7h": 86,
     "k2": 12, "k3": 12,
 }
 

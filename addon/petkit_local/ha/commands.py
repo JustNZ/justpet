@@ -18,11 +18,13 @@ and localkit `ServiceStart/End/FeedRealtime/PropertySet`.
 """
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import time
 from typing import Any
 
+from petkit_local.devices import feed_plan
 from petkit_local.devices.base import Device, Refused
 from petkit_local.devices.state_parsers import record_consumable_reset
 from petkit_local.events import codes
@@ -284,6 +286,21 @@ def feed_schedule_push(device: Device) -> Command:
         {"feed": json.dumps(wire, separators=(",", ":"))}))
 
 
+def apply_feed_profile(device: Device, name: str) -> Command:
+    """Replace the live meals with a saved profile's; pause and one-off feeds
+    stay as they are."""
+    saved = feed_plan.profiles(device)[name]
+    feed = device.config.setdefault("feed_schedule", {"v": 2})
+    feed["schedule"] = copy.deepcopy(saved.get("schedule") or [])
+    for group in feed["schedule"]:
+        group["itemJsonString"] = json.dumps(
+            group.get("it") or [], separators=(",", ":"), sort_keys=True)
+    feed["profile"] = name
+    feed["v"] = 2
+    log.info("Feeding profile %r applied to device %d", name, device.petkit_id)
+    return feed_schedule_push(device)
+
+
 def set_feed_paused(device: Device, paused: bool) -> Command:
     """Pause or resume every recurring meal; stored meals are kept."""
     feed = device.config.setdefault("feed_schedule", {
@@ -356,12 +373,50 @@ def _cancel_feed(device: Device) -> Command:
 SINGLE_HOPPER_AMOUNT = 10
 
 
+def manual_feed_default(device: Device) -> float | None:
+    """What `Manual Feed Amount` starts at, in the schedule's unit -- exactly
+    what the Feed button always sent (10 g on a D3, one portion on a D4/D4H),
+    so nobody's button changes until they change the number. None on a model
+    whose wire unit is unknown, which keeps the fixed amount."""
+    enc = codes.FEED_SCHEDULE_AMOUNT_ENCODING.get(device.device_type.lower())
+    if not enc or device.device_type.lower() in DEVICE_TYPES_FEEDER_DUAL:
+        return None
+    return SINGLE_HOPPER_AMOUNT / enc[1] if enc[1] > 1 else float(SINGLE_HOPPER_AMOUNT)
+
+
+def local_defaults(device: Device) -> dict[str, Any]:
+    """`LOCAL_DEFAULTS` plus the per-model ones, for HA and the panel."""
+    out = dict(LOCAL_DEFAULTS)
+    default = manual_feed_default(device)
+    if default is not None:
+        out["manualFeedAmount"] = int(default) if float(default).is_integer() else default
+    return out
+
+
 def _feed_both(device: Device) -> Command:
     """The plain Feed button: every hopper this feeder has."""
     if device.device_type.lower() in DEVICE_TYPES_FEEDER_DUAL:
         n1, n2 = _feed_amounts(device)
+        _note_manual_feed(device, n1 + n2)
         return _feed(device, n1, n2)
-    return _feed(device, SINGLE_HOPPER_AMOUNT)
+    enc = codes.FEED_SCHEDULE_AMOUNT_ENCODING.get(device.device_type.lower())
+    if enc is None:
+        return _feed(device, SINGLE_HOPPER_AMOUNT)
+    amount = to_float((device.config.get("local") or {}).get("manualFeedAmount"), None)
+    if amount is None or amount <= 0:
+        amount = manual_feed_default(device) or 0
+    _note_manual_feed(device, amount)
+    return _feed(device, round(amount * enc[1]))
+
+
+def _note_manual_feed(device: Device, amount: float) -> None:
+    """Remember a manual feed's size, in grams, for the hopper estimate
+    (`feed_plan.dispensed_grams`) when the device's report carries none."""
+    feed = device.config.get("feed_schedule")
+    device.config.setdefault("local", {})["lastManualFeed"] = {
+        "at": time.time(),
+        "grams": feed_plan.amount_grams(device.device_type, feed, float(amount)),
+    }
 
 
 def _feed_hopper(device: Device, which: int) -> Command:
@@ -601,6 +656,22 @@ def handle_ha_command(device: Device, entity: EntityDef, payload: str) -> Comman
     if comp == "switch" and entity.value_path == "plan.enabled":
         return set_feed_paused(device, not _coerce_switch(payload))
 
+    if comp == "number" and entity.value_path == "plan.foodLeft":
+        value = _coerce_number(payload)
+        if value is None:
+            return None
+        if not _within_bounds(entity, value):
+            raise Refused(f"{entity.name} must be {_bounds_text(entity)}")
+        feed_plan.set_food_left(device, value)
+        log.info("Food remaining set to %s g for device %d", value, device.petkit_id)
+        return None
+
+    if comp == "select" and entity.value_path == "plan.profile":
+        name = str(payload).strip()
+        if name not in feed_plan.profiles(device):
+            raise Refused(f"No feeding profile named {name!r}")
+        return apply_feed_profile(device, name)
+
     field = entity.setting_field
     if not field:
         log.warning("Entity '%s' has no settings field (value_path=%r)", entity.key, entity.value_path)
@@ -613,6 +684,9 @@ def handle_ha_command(device: Device, entity: EntityDef, payload: str) -> Comman
             return None
         if comp == "number" and not _within_bounds(entity, value):
             raise Refused(f"{entity.name} must be {_bounds_text(entity)}")
+        if comp == "number" and entity.step and entity.step < 1:
+            # 0.30000000000000004 from a slider is 0.3.
+            value = round(round(value / entity.step) * entity.step, 3)
         device.config.setdefault("local", {})[field] = value
         log.info("Local %s=%s for device %d (no device command)",
                  field, value, device.petkit_id)

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from petkit_local.devices import feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.ha.discovery import EntityDef
 from petkit_local.ha.entities.buttons import (
@@ -33,7 +34,8 @@ from petkit_local.ha.entities.events import (
     FEEDER_EVENTS, FOUNTAIN_W7H_EVENTS, LITTER_EVENTS,
 )
 from petkit_local.ha.entities.numbers import (
-    FEEDER_CAMERA_NUMBERS, FEEDER_DUAL_NUMBERS, FEEDER_NUMBERS,
+    FEEDER_CAMERA_NUMBERS, FEEDER_DUAL_NUMBERS, FEEDER_MANUAL_GRAMS,
+    FEEDER_MANUAL_PORTIONS, FEEDER_NUMBERS, FEEDER_PLAN_NUMBERS,
     FOUNTAIN_NUMBERS, FOUNTAIN_W7H_NUMBERS,
     LITTER_CAMERA_NUMBERS, LITTER_NUMBERS,
 )
@@ -42,7 +44,7 @@ from petkit_local.ha.entities.selects import (
 )
 from petkit_local.ha.entities.sensors import (
     FEEDER_BINARY_SENSORS, FEEDER_DUAL_HOPPER_SENSORS, FEEDER_NEXT_GEN_HALL_SENSORS,
-    FEEDER_NEXT_GEN_SENSORS, FEEDER_PLAN_SENSORS, FEEDER_SINGLE_HOPPER_SENSORS,
+    DEVICE_INFO_SENSORS, FEEDER_NEXT_GEN_SENSORS, FEEDER_PLAN_SENSORS, FEEDER_SINGLE_HOPPER_SENSORS,
     FEEDER_SENSORS,
     FOUNTAIN_BINARY_SENSORS, FOUNTAIN_SENSORS,
     FOUNTAIN_W7H_BINARY_SENSORS, FOUNTAIN_W7H_HALL_SENSORS, FOUNTAIN_W7H_SENSORS,
@@ -171,6 +173,7 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
             *LITTER_SELECTS,
             *LITTER_EVENTS,
             *LITTER_SCHEDULE_TEXT,
+            *DEVICE_INFO_SENSORS,
         ),
         # The halls go LAST, after the common bundle: appending is the only
         # change to this tuple that cannot move an existing entity.
@@ -212,9 +215,11 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
             *FEEDER_PLAN_SWITCHES,
             *FEEDER_BUTTONS,
             *FEEDER_NUMBERS,
+            *FEEDER_PLAN_NUMBERS,
             *FEEDER_SELECTS,
             *FEEDER_EVENTS,
             *FEEDER_SCHEDULE_TEXT,
+            *DEVICE_INFO_SENSORS,
         ),
         camera_entities=(*FEEDER_CAMERA_SWITCHES, *FEEDER_CAMERA_NUMBERS,
                          *FEEDER_CAMERA_BUTTONS,
@@ -238,7 +243,9 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
             # side is GUESSED — no D4H has been captured; it bets on singular
             # `food`, not the D4SH's `food1`. See FEEDER_SINGLE_HOPPER_SENSORS.
             ("d4h", (*FEEDER_NEXT_GEN_SENSORS, *FEEDER_SINGLE_HOPPER_SENSORS,
-                     *FEEDER_NEXT_GEN_HALL_SENSORS)),
+                     *FEEDER_NEXT_GEN_HALL_SENSORS, *FEEDER_MANUAL_PORTIONS)),
+            ("d4", FEEDER_MANUAL_PORTIONS),
+            ("d3", FEEDER_MANUAL_GRAMS),
             ("d4sh", (*FEEDER_NEXT_GEN_SENSORS, *FEEDER_DUAL_HOPPER_SENSORS,
                       *FEEDER_NEXT_GEN_HALL_SENSORS,
                       *FEEDER_DUAL_BUTTONS, *FEEDER_DUAL_NUMBERS)),
@@ -292,6 +299,7 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
             *FOUNTAIN_BUTTONS,
             *FOUNTAIN_NUMBERS,
             *FOUNTAIN_SELECTS,
+            *DEVICE_INFO_SENSORS,
         ),
         # No fountain-specific camera switches exist; the W7H publishes only
         # the common bundle.
@@ -397,8 +405,20 @@ def get_entities_for_device(device: Device) -> list[EntityDef]:
     spec = spec_for_device(device)
     if spec is None:
         return []
-    return spec.entities_for(has_camera=device.is_camera,
-                             device_type=device.device_type)
+    entities = spec.entities_for(has_camera=device.is_camera,
+                                 device_type=device.device_type)
+    # The one entity whose OPTIONS are the owner's data: a feeder's saved
+    # feeding profiles. Only once there is one -- an empty select is an entity
+    # HA cannot render -- and re-announced whenever they change
+    # (`web/api/schedules.py`).
+    if device.is_feeder:
+        names = sorted(feed_plan.profiles(device))
+        if names:
+            entities.append(EntityDef(
+                component="select", key="feeding_profile", name="Feeding Profile",
+                value_path="plan.profile", icon="mdi:format-list-bulleted",
+                options=names, option_values=names))
+    return entities
 
 
 def get_setting_fields(device: Device) -> set[str]:

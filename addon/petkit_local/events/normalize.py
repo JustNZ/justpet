@@ -471,6 +471,8 @@ def apply_derived_state(device: Device, event_type: str, content: dict) -> None:
     elif code.kind == codes.KIND_FEEDING and code.role == codes.ROLE_DONE:
         device.state["lastFeed"] = _now_iso()
         _accumulate_feed_totals(device, content)
+        if code.done_word == "feeding":
+            feed_plan.consume(device, content)
 
     # Start AND done both count: a device that reports only one of the pair
     # still proves the meal ran, and the missed-meal watch needs that proof.

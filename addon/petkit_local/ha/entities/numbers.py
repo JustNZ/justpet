@@ -111,3 +111,27 @@ FOUNTAIN_W7H_NUMBERS = [
               value_path="settings.volume", icon="mdi:volume-high",
               min_value=0, max_value=9, step=1),
 ]
+
+
+#: How much food is in the hopper: set it after filling, every dispense is
+#: subtracted (`devices/feed_plan.py::consume`). A running estimate, handled by
+#: `ha/commands.py` under `plan.foodLeft`.
+FEEDER_PLAN_NUMBERS = [
+    EntityDef(component="number", key="food_remaining", name="Food Remaining",
+              value_path="plan.foodLeft", unit="g", icon="mdi:silo",
+              min_value=0, max_value=20000, step=1),
+]
+
+#: What the Feed button dispenses on a single-hopper feeder, in the unit its
+#: schedule counts. Defaults (`commands.manual_feed_default`) are what the
+#: button always sent, so nothing changes until the number does.
+FEEDER_MANUAL_GRAMS = [
+    EntityDef(component="number", key="manual_feed_amount", name="Manual Feed Amount",
+              value_path="local.manualFeedAmount", unit="g",
+              icon="mdi:silverware-fork-knife", min_value=1, max_value=255, step=1),
+]
+FEEDER_MANUAL_PORTIONS = [
+    EntityDef(component="number", key="manual_feed_amount", name="Manual Feed Amount",
+              value_path="local.manualFeedAmount", unit="portions",
+              icon="mdi:silverware-fork-knife", min_value=0.1, max_value=25.5, step=0.1),
+]

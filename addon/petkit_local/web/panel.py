@@ -70,8 +70,10 @@ from petkit_local.web.api.pets import (
 )
 from petkit_local.web.api.backup import api_backup_download, api_backup_restore
 from petkit_local.web.api.schedules import (
-    api_copy_feed_schedule, api_deferred_feed, api_feed_plan, api_save_schedule,
+    api_copy_feed_schedule, api_deferred_feed, api_feed_plan, api_feed_profiles,
+    api_save_schedule,
 )
+from petkit_local.web.api.feed_stats import api_feed_history_csv, api_feed_stats
 from petkit_local.web.api.settings import api_blocked, api_info, api_retention, api_settings
 from petkit_local.web.api.sounds import (
     api_sounds_delete, api_sounds_list, api_sounds_play,
@@ -211,6 +213,10 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     app.router.add_get("/api/devices/{id}/feed-plan", api_feed_plan)
     app.router.add_post("/api/devices/{id}/feed-plan", api_feed_plan)
     app.router.add_post("/api/devices/{id}/feed-schedule/copy", api_copy_feed_schedule)
+    app.router.add_get("/api/devices/{id}/feed-profiles", api_feed_profiles)
+    app.router.add_post("/api/devices/{id}/feed-profiles", api_feed_profiles)
+    app.router.add_get("/api/devices/{id}/feed-stats", api_feed_stats)
+    app.router.add_get("/api/devices/{id}/feed-history.csv", api_feed_history_csv)
     app.router.add_get("/api/backup", api_backup_download)
     app.router.add_post("/api/backup", api_backup_restore)
 

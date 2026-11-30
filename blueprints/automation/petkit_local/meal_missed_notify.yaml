@@ -1,0 +1,77 @@
+blueprint:
+  name: PetKit Local – missed meal notification
+  description: >
+    Sends a push notification when a feeder's scheduled meal did not run
+    (the "Meal Missed" sensor of petkit-local turns on), and optionally when
+    its estimated food runs out within a few days.
+  domain: automation
+  source_url: https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/meal_missed_notify.yaml
+  input:
+    meal_missed:
+      name: Meal Missed sensor
+      description: The feeder's "Meal Missed" binary sensor.
+      selector:
+        entity:
+          filter:
+            - integration: mqtt
+              domain: binary_sensor
+    notify_device:
+      name: Phone
+      description: Device with the Home Assistant companion app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    food_lasts_until:
+      name: Food Lasts Until sensor (optional)
+      description: The feeder's "Food Lasts Until" sensor, for a low-food warning.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - integration: mqtt
+              domain: sensor
+    low_food_days:
+      name: Warn when food lasts less than (days)
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 14
+          unit_of_measurement: days
+
+mode: queued
+
+trigger:
+  - platform: state
+    entity_id: !input meal_missed
+    to: "on"
+    id: missed
+  - platform: time
+    at: "09:00:00"
+    id: daily
+
+variables:
+  food_entity: !input food_lasts_until
+  low_days: !input low_food_days
+  feeder: "{{ device_attr(device_id(trigger.entity_id if trigger.id == 'missed' else food_entity), 'name') if (trigger.id == 'missed' or food_entity) else '' }}"
+
+action:
+  - choose:
+      - conditions: "{{ trigger.id == 'missed' }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "🍽️ Meal missed"
+            message: "{{ feeder }}: a scheduled meal did not run. Check the feeder."
+      - conditions: >
+          {{ trigger.id == 'daily' and food_entity != ''
+             and states(food_entity) not in ['unknown', 'unavailable', '']
+             and (as_datetime(states(food_entity)) - now()).total_seconds() < low_days * 86400 }}
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "🥣 Food running low"
+            message: "{{ feeder }}: food lasts until {{ as_timestamp(states(food_entity)) | timestamp_custom('%a %d.%m. %H:%M') }}. Time to refill."

@@ -33,9 +33,9 @@ from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.command_router import CommandRouter
 from petkit_local.ha.entities.ble import get_ble_entities
 from petkit_local.ha.entities.pet import PET_SENSORS
-from petkit_local.ha.discovery import build_discovery_payload, discovery_topic
+from petkit_local.ha.discovery import EntityDef, build_discovery_payload, discovery_topic
 from petkit_local.devices.state_parsers import apply_consumable_state
-from petkit_local.ha.commands import LOCAL_DEFAULTS
+from petkit_local.ha.commands import local_defaults
 from petkit_local.utils.jsonio import read_bytes
 
 if TYPE_CHECKING:
@@ -285,6 +285,14 @@ class HAPublisher:
 
         log.info("Unpublished %d discovery configs for %s (id=%d)",
                  len(entities), device.device_type, device.petkit_id)
+
+    async def unpublish_entity(self, device: Device, component: str, key: str) -> None:
+        """Retract one entity a device no longer publishes (empty retained config)."""
+        if not self._client or not self._connected:
+            return
+        entity = EntityDef(component=component, key=key, name=key)
+        await self._emit(discovery_topic(entity, device.petkit_id, self._prefix), "",
+                         retain=True)
 
     async def _emit(self, topic: str, payload: Any, *, retain: bool = True) -> bool:
         """Publish one message, never raising. Returns whether it went out.
@@ -566,10 +574,11 @@ class HAPublisher:
         doc_extra = {"plan": feed_plan.plan_state(device)} if device.is_feeder else {}
         return {
             **doc_extra,
+            "device": device.info_block(),
             "state": state,
             "settings": settings,
             "schedule": json.dumps(device.config.get("schedule", [])),
             "feed_schedule": json.dumps(device.config.get("feed_schedule", {})),
             "capabilities": {ct: (ct in enabled) for ct in Device.CAPABILITY_TYPES},
-            "local": {**LOCAL_DEFAULTS, **(device.config.get("local") or {})},
+            "local": {**local_defaults(device), **(device.config.get("local") or {})},
         }

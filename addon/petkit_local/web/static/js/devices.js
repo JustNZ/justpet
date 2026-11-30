@@ -265,6 +265,7 @@ onToggle('dev-sec', el => {
   setSecOpen(Number(el.dataset.id), el.dataset.sec, el.open);
   if (el.dataset.sec === 'sounds' && el.open) loadSounds(el.dataset.id);
   if (el.dataset.sec === 'deferred' && el.open) loadDeferred(el.dataset.id);
+  if (el.dataset.sec === 'feedstats' && el.open) loadFeedStats(el.dataset.id);
 });
 
 // One request per device: the sidecars the detail view needs are folded into
@@ -405,6 +406,56 @@ onAction('rename-device', async el => {
   toast(r.label ? 'Renamed to ' + r.label : 'Name reset');
   loadDevices();
 });
+
+// --- feeding history ---
+// One bar per local day; the dashed line is what the plan dispenses on an
+// average day, so a short day stands out. Drawn as inline SVG: a chart
+// library for thirty bars is not worth a dependency.
+async function loadFeedStats(deviceId, days) {
+  const el = document.getElementById('feedstats-' + deviceId);
+  if (!el) return;
+  const sel = el.parentElement.querySelector('.feedstats-days');
+  const n = days || (sel ? Number(sel.value) : 30);
+  const r = await api(`devices/${encodeURIComponent(deviceId)}/feed-stats?days=${n}`);
+  if (r.error) {
+    el.innerHTML = `<p class="sub">${esc(r.error)}</p>`;
+    return;
+  }
+  const rows = r.days || [];
+  const total = rows.reduce((a, x) => a + x.grams, 0);
+  const feeds = rows.reduce((a, x) => a + x.feeds, 0);
+  if (!feeds) {
+    el.innerHTML = '<p class="sub">No finished feeds recorded in this period.</p>';
+    return;
+  }
+  const W = 600,
+    H = 160,
+    pad = 24;
+  const max = Math.max(r.planned || 0, ...rows.map(x => x.grams), 1);
+  const bw = (W - pad) / rows.length;
+  const y = g => H - pad - (g / max) * (H - pad - 8);
+  const bars = rows
+    .map((x, i) => {
+      const top = y(x.grams);
+      return `<rect x="${pad + i * bw + 1}" y="${top}" width="${Math.max(1, bw - 2)}" height="${H - pad - top}" rx="2" fill="var(--accent, #3b82f6)"><title>${esc(x.date)}: ${esc(x.grams)} g in ${esc(x.feeds)} feed(s)${x.manual ? `, ${esc(x.manual)} manual` : ''}</title></rect>`;
+    })
+    .join('');
+  const plan = r.planned
+    ? `<line x1="${pad}" x2="${W}" y1="${y(r.planned)}" y2="${y(r.planned)}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${W - 4}" y="${y(r.planned) - 4}" text-anchor="end" font-size="11" fill="var(--mut)">plan ${esc(r.planned)} g</text>`
+    : '';
+  const labels = [0, rows.length - 1]
+    .map(
+      i =>
+        `<text x="${pad + i * bw + bw / 2}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}" font-size="11" fill="var(--mut)">${esc(rows[i].date.slice(5))}</text>`,
+    )
+    .join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Grams dispensed per day">
+      <text x="2" y="12" font-size="11" fill="var(--mut)">${esc(Math.round(max))} g</text>${bars}${plan}${labels}</svg>
+    <p class="sub">${esc(feeds)} feeds, ${esc(Math.round(total))} g in ${esc(rows.length)} days — ⌀ ${esc(Math.round(total / rows.length))} g/day${
+      r.estimated ? ' (grams estimated from “1 portion ≈ N g”)' : ''
+    }.</p>`;
+}
+onChange('feedstats-days', el => loadFeedStats(el.dataset.id, Number(el.value)));
 
 // --- deferred feeds ---
 
@@ -883,6 +934,20 @@ function renderPanelBody(d) {
       ? `<div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="deferred" ${secOpen(d.id, 'deferred', false) ? 'open' : ''}><summary>One-off Feed</summary>
     <div id="deferred-${esc(d.id)}"><p class="sub">Loading...</p></div>
     ${deferredForm(d)}
+  </details></div>`
+      : ''
+  }
+
+  ${
+    d.is_feeder
+      ? `<div class="card"><details class="adv" data-toggle="dev-sec" data-id="${esc(d.id)}" data-sec="feedstats" ${secOpen(d.id, 'feedstats', false) ? 'open' : ''}><summary>Feeding History</summary>
+    <div class="row" style="gap:8px;align-items:center;margin:6px 0">
+      <select class="feedstats-days" data-change="feedstats-days" data-id="${esc(d.id)}" style="width:auto">
+        <option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option>
+      </select>
+      <a class="act" href="api/devices/${esc(d.id)}/feed-history.csv?days=365" download>Export CSV</a>
+    </div>
+    <div id="feedstats-${esc(d.id)}"><p class="sub">Loading...</p></div>
   </details></div>`
       : ''
   }

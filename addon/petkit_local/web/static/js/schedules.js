@@ -213,9 +213,34 @@ function feedPlanHead(id, t) {
         .map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`)
         .join('')}</select><button class="link"${dat} data-action="sched-copy">Copy</button></span>`
     : '';
+  // Named plans: the select applies one at once (like HA's Feeding Profile),
+  // "Save as…" stores the meals as they are now.
+  const names = plan.profiles || [];
+  const profileRow = `<div class="sched-row"><span class="sched-vals"><span class="sw-inline"><span>Profile</span>${
+    names.length
+      ? `<select class="sched-profile">${['', ...names]
+          .map(
+            n =>
+              `<option value="${esc(n)}" ${n === (plan.profile || '') ? 'selected' : ''}>${esc(n || (plan.profile ? '' : '— custom —'))}</option>`,
+          )
+          .join('')}</select>
+         <button class="link"${dat} data-action="sched-profile-apply">Apply</button>
+         <button class="link danger"${dat} data-action="sched-profile-delete">Delete</button>`
+      : '<span class="mut">none saved</span>'
+  }<button class="link"${dat} data-action="sched-profile-save">Save meals as…</button></span></span></div>`;
+  // The hopper estimate: what the owner said they filled, minus every feed.
+  const food = `<div class="sched-row"><span class="sched-vals"><label class="sw-inline"><span>Food in hopper ≈</span>
+      <input type="number" class="sched-portion" min="0" max="20000" step="1" value="${esc(plan.foodLeft ?? '')}" placeholder="?" data-change="sched-food-left"${dat}><span class="mut">g</span></label>
+      <span class="mut sched-note">${
+        plan.foodLeft == null
+          ? 'enter how much you filled in — every feed is subtracted'
+          : plan.foodLastsUntil
+            ? `lasts until ${esc(when(plan.foodLastsUntil))} at ${esc(plan.dailyGrams)} g/day`
+            : 'no scheduled meals to estimate a date from'
+      }</span></span></div>`;
   return `${missed}<div class="sched-row sched-status"><span class="sched-vals">
       <label class="sw-inline"><input type="checkbox" ${plan.enabled ? 'checked' : ''} data-change="sched-plan-active"${dat}><span>Active</span></label>
-      <span>${next}</span></span></div>
+      <span>${next}</span></span></div>${profileRow}${food}
     <div class="sched-row"><span class="sched-vals"><span class="mut sched-note">${
       plan.lastFeedFetch
         ? `Feeder last fetched the plan ${esc(when(plan.lastFeedFetch))}.`
@@ -586,6 +611,49 @@ onChange('sched-plan-active', async el => {
   } catch (e) {
     toast('Failed: ' + e.message);
   }
+});
+const profileCall = async (el, action, name) => {
+  const id = Number(el.dataset.id);
+  const r = await api(`devices/${id}/feed-profiles`, {
+    method: 'POST',
+    body: JSON.stringify({ action, name }),
+  });
+  if (r && r.error) return toast(r.error);
+  toast(
+    action === 'save' ? `Saved as “${name}”` : action === 'apply' ? `“${name}” applied` : 'Deleted',
+  );
+  SCHEDULE_EDITS.delete(schedKey(id, el.dataset.target));
+  scheduleDetail(id);
+};
+const selectedProfile = el => {
+  const sel = el.closest('.sched-vals').querySelector('.sched-profile');
+  return sel ? sel.value : '';
+};
+onAction('sched-profile-save', el => {
+  const name = prompt('Name for these meals (e.g. Normal, Diet, Holiday):');
+  if (name && name.trim()) profileCall(el, 'save', name.trim());
+});
+onAction('sched-profile-apply', el => {
+  const name = selectedProfile(el);
+  if (!name) return toast('Pick a profile');
+  if (confirm(`Replace the current meals with “${name}”?`)) profileCall(el, 'apply', name);
+});
+onAction('sched-profile-delete', el => {
+  const name = selectedProfile(el);
+  if (!name) return toast('Pick a profile');
+  if (confirm(`Delete the profile “${name}”? The current meals stay.`))
+    profileCall(el, 'delete', name);
+});
+onChange('sched-food-left', async el => {
+  const id = Number(el.dataset.id);
+  const n = Number(el.value);
+  if (el.value === '' || !Number.isFinite(n) || n < 0) return;
+  const r = await api(`devices/${id}/command`, {
+    method: 'POST',
+    body: JSON.stringify({ entity: 'food_remaining', value: String(Math.round(n)) }),
+  });
+  toast(r && r.error ? r.error : `Hopper set to ${Math.round(n)} g`);
+  scheduleDetail(id);
 });
 onAction('sched-copy', async el => {
   const id = Number(el.dataset.id);

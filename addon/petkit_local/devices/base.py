@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -390,6 +391,17 @@ class Device:
             local["name"] = name
         else:
             local.pop("name", None)
+
+    def info_block(self) -> dict[str, Any]:
+        """The ``device`` block of the HA state document: when we last heard
+        from it on ANY transport, and the firmware it reported at signup."""
+        last = max(self.last_heartbeat, self.last_state_report, self.last_seen,
+                   self.last_mqtt)
+        return {
+            "lastSeen": (datetime.fromtimestamp(last, timezone.utc).isoformat()
+                         if last > 0 else None),
+            "firmware": str(self.firmware or ""),
+        }
 
     def pop_commands(self) -> list[Any]:
         """Drain the queue and return everything in it, oldest first.

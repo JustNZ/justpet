@@ -9,7 +9,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from petkit_local.devices import feed_plan
-from petkit_local.devices.base import Device
+from petkit_local.devices.base import Device, Refused
 from petkit_local.devices.ble import BLERegistry
 from petkit_local.devices.registry import DeviceRegistry
 from petkit_local.events import codes
@@ -335,3 +335,174 @@ def test_the_panel_state_doc_carries_the_plan(dtype):
     from petkit_local.web.api.devices import _state_doc
     assert "plan" in _state_doc(_feeder(dtype, _feed((25200, 1, False))))
     assert "plan" not in _state_doc(Device(device_type="t5", petkit_id=2, serial_number="X"))
+
+
+# --- 2.1.7: manual amount, hopper estimate, profiles, history, diagnostics ---
+
+def _entity(device, key):
+    return next(e for e in get_entities_for_device(device) if e.key == key)
+
+
+@pytest.mark.parametrize("dtype,value,wire", [("d3", "15", 15), ("d4", "0.3", 3),
+                                             ("d4h", "2", 20)])
+def test_the_feed_button_dispenses_the_manual_amount(dtype, value, wire):
+    d = _feeder(dtype)
+    _, env = handle_ha_command(d, _entity(d, "feed"), "PRESS")
+    assert env["params"]["amount"] == 10  # unchanged default: 10 g / 1 portion
+    handle_ha_command(d, _entity(d, "manual_feed_amount"), value)
+    _, env = handle_ha_command(d, _entity(d, "feed"), "PRESS")
+    assert env["params"]["amount"] == wire
+
+
+def test_a_dual_hopper_has_no_manual_amount_number():
+    keys = {e.key for e in get_entities_for_device(_feeder("d4sh"))}
+    assert "manual_feed_amount" not in keys
+
+
+def test_the_hopper_estimate_counts_down_and_predicts_a_date():
+    now = _at(6)
+    d = _feeder("d3", _feed((25200, 20, False), (64800, 20, False)))  # 40 g/day
+    handle_ha_command(d, _entity(d, "food_remaining"), "200")
+    plan = feed_plan.plan_state(d, now)
+    assert plan["foodLeft"] == 200 and plan["dailyGrams"] == 40
+    assert plan["foodLastsUntil"] == feed_plan.iso(now + 5 * 86400)
+    # A D3 report carries grams; a report without amount falls back to the meal.
+    feed_plan.consume(d, {"real_amount": 18}, _at(7))
+    assert feed_plan.food_left(d) == 182
+    feed_plan.consume(d, {}, _at(18, 1))
+    assert feed_plan.food_left(d) == 162
+
+
+def test_a_d4_report_is_read_in_tenths_of_a_portion():
+    d = _feeder("d4", _feed(gramsPerPortion=12))
+    feed_plan.set_food_left(d, 100)
+    feed_plan.consume(d, {"real_amount": 20}, _at(9))  # 2 portions
+    assert feed_plan.food_left(d) == 76
+
+
+def test_a_manual_feed_without_amount_uses_what_we_sent():
+    d = _feeder("d4", _feed(gramsPerPortion=10))
+    feed_plan.set_food_left(d, 100)
+    handle_ha_command(d, _entity(d, "manual_feed_amount"), "0.5")
+    handle_ha_command(d, _entity(d, "feed"), "PRESS")
+    feed_plan.consume(d, {})
+    assert feed_plan.food_left(d) == 95
+
+
+def test_feed_done_events_consume_but_starts_do_not():
+    d = _feeder("d3", _feed())
+    feed_plan.set_food_left(d, 50)
+    apply_derived_state(d, "feed_start", {"real_amount": 10})
+    assert feed_plan.food_left(d) == 50
+    apply_derived_state(d, "feed_over", {"real_amount": 10})
+    assert feed_plan.food_left(d) == 40
+
+
+async def test_profiles_save_apply_delete_and_become_an_ha_select():
+    app, reg, _ = _panel("d4")
+    d = reg.get(1)
+    d.config["feed_schedule"] = _feed((25200, 2, False))
+    c = await _client(app)
+    try:
+        assert "feeding_profile" not in {e.key for e in get_entities_for_device(d)}
+        r = await c.post("/api/devices/1/feed-profiles",
+                         data=json.dumps({"action": "save", "name": " Normal "}))
+        assert (await r.json())["profiles"] == ["Normal"]
+        d.config["feed_schedule"] = _feed((43200, 1, False))
+        await c.post("/api/devices/1/feed-profiles",
+                     data=json.dumps({"action": "save", "name": "Diät"}))
+        select = _entity(d, "feeding_profile")
+        assert select.options == ["Diät", "Normal"]
+        assert feed_plan.plan_state(d)["profile"] == "Diät"
+
+        r = await c.post("/api/devices/1/feed-profiles",
+                         data=json.dumps({"action": "apply", "name": "Normal"}))
+        assert r.status == 200
+        assert d.config["feed_schedule"]["schedule"][0]["it"][0]["t"] == 25200
+        assert feed_plan.active_profile(d) == "Normal"
+        # Editing the meals afterwards makes it custom again.
+        d.config["feed_schedule"]["schedule"][0]["it"][0]["a1"] = 5
+        assert feed_plan.active_profile(d) == ""
+
+        # HA's select applies the same way.
+        handle_ha_command(d, select, "Diät")
+        assert d.config["feed_schedule"]["schedule"][0]["it"][0]["t"] == 43200
+        with pytest.raises(Refused):
+            handle_ha_command(d, select, "Nope")
+
+        r = await c.post("/api/devices/1/feed-profiles",
+                         data=json.dumps({"action": "delete", "name": "Diät"}))
+        assert (await r.json())["profiles"] == ["Normal"]
+        r = await c.post("/api/devices/1/feed-profiles",
+                         data=json.dumps({"action": "apply", "name": "Diät"}))
+        assert r.status == 400
+    finally:
+        await c.close()
+
+
+async def test_feeding_history_totals_and_csv():
+    from petkit_local.events.store import EventStore
+
+    app, reg, _ = _panel("d3")
+    store = EventStore(":memory:")
+    await store.connect()
+    app["event_store"] = store
+    now = time.time()
+    for i, (ts, amount, manual) in enumerate([(now - 60, 20, 0), (now - 120, 15, 1),
+                                               (now - 86400, 30, 0)]):
+        await store.upsert_event({
+            "event_uid": f"e{i}", "device_id": 1, "device_type": "d3",
+            "event_type": "feed_over", "event_kind": "feeding", "ts": ts,
+            "content_json": json.dumps({"real_amount": amount, "manual": manual}),
+            "created_at": ts})
+    await store.upsert_event({
+        "event_uid": "s", "device_id": 1, "device_type": "d3", "event_type": "feed_start",
+        "event_kind": "feeding", "ts": now - 59, "content_json": "{}", "created_at": now})
+    c = await _client(app)
+    try:
+        body = await (await c.get("/api/devices/1/feed-stats?days=7")).json()
+        assert len(body["days"]) == 7
+        assert sum(x["feeds"] for x in body["days"]) == 3
+        assert sum(x["grams"] for x in body["days"]) == 65
+        assert body["estimated"] is False
+        r = await c.get("/api/devices/1/feed-history.csv?days=7")
+        text = await r.text()
+        assert r.headers["Content-Type"].startswith("text/csv")
+        lines = text.strip().splitlines()
+        assert lines[0].startswith("date,time,kind,grams")
+        assert len(lines) == 4 and any(",manual,15" in line for line in lines)
+    finally:
+        await c.close()
+        await store.close()
+
+
+def test_every_wifi_device_reports_last_seen_and_firmware():
+    from petkit_local.ha.publisher import HAPublisher
+
+    for dtype in ("t5", "d4", "w7h"):
+        d = Device(device_type=dtype, petkit_id=1, serial_number="SN", firmware="1.2.3")
+        keys = {e.key for e in get_entities_for_device(d)}
+        assert {"last_seen", "firmware"} <= keys
+        doc = HAPublisher(DeviceRegistry(), {})._build_state(d)
+        assert doc["device"] == {"lastSeen": None, "firmware": "1.2.3"}
+        d.last_seen = 1_800_000_000
+        assert HAPublisher(DeviceRegistry(), {})._build_state(d)["device"]["lastSeen"]
+
+
+async def test_the_watcher_refreshes_last_seen_on_any_device():
+    class Pub:
+        def __init__(self):
+            self.n = 0
+
+        async def publish_state(self, device):
+            self.n += 1
+
+    reg = DeviceRegistry()
+    d = reg.get_or_create(petkit_id=1, device_type="t5", serial_number="SN")
+    pub, last = Pub(), {}
+    await feed_plan.watch_once(reg, pub, None, last)
+    await feed_plan.watch_once(reg, pub, None, last)
+    assert pub.n == 1
+    d.last_seen = time.time() + 600
+    await feed_plan.watch_once(reg, pub, None, last)
+    assert pub.n == 2

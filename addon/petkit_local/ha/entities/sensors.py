@@ -242,6 +242,11 @@ FEEDER_PLAN_SENSORS = [
     EntityDef(component="sensor", key="last_schedule_fetch", name="Last Schedule Fetch",
               value_path="plan.lastFeedFetch", device_class="timestamp",
               icon="mdi:download", entity_category="diagnostic"),
+    EntityDef(component="sensor", key="food_lasts_until", name="Food Lasts Until",
+              value_path="plan.foodLastsUntil", device_class="timestamp",
+              icon="mdi:calendar-end"),
+    EntityDef(component="sensor", key="daily_plan_amount", name="Planned per Day",
+              value_path="plan.dailyGrams", unit="g", icon="mdi:food-variant"),
     EntityDef(component="binary_sensor", key="meal_missed", name="Meal Missed",
               value_path="plan.mealMissed", device_class="problem",
               icon="mdi:food-off"),
@@ -581,4 +586,17 @@ PURIFIER_BINARY_SENSORS = [
               value_path="state.refreshing", device_class="running", icon="mdi:spray"),
     EntityDef(component="binary_sensor", key="liquid_lack", name="Liquid Lack",
               value_path="state.liquidLack", device_class="problem", icon="mdi:water-off"),
+]
+
+
+#: Every WiFi device: when we last heard from it (any transport) and its
+#: firmware, from `Device.info_block` under the `device` root. "Unavailable"
+#: says nothing about WHY; a Last Seen hours old does.
+DEVICE_INFO_SENSORS = [
+    EntityDef(component="sensor", key="last_seen", name="Last Seen",
+              value_path="device.lastSeen", device_class="timestamp",
+              icon="mdi:clock-check-outline", entity_category="diagnostic"),
+    EntityDef(component="sensor", key="firmware", name="Firmware",
+              value_path="device.firmware", icon="mdi:chip",
+              entity_category="diagnostic"),
 ]

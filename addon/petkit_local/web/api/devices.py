@@ -21,7 +21,7 @@ from petkit_local.devices.state_parsers import apply_consumable_state
 from petkit_local.events import codes
 from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.commands import (
-    ALL_ACTIONS, PROPERTY_SET_SUFFIX, Refused, handle_ha_command,
+    ALL_ACTIONS, PROPERTY_SET_SUFFIX, Refused, handle_ha_command, local_defaults,
     make_mqtt_property_set,
 )
 from petkit_local.media.go2rtc import stream_urls_with_rtsp
@@ -78,6 +78,10 @@ def _state_doc(d: Device) -> dict[str, Any]:
         "feed_schedule": d.config.get("feed_schedule", {}),
         "capabilities": {ct: (ct in enabled) for ct in d.CAPABILITY_TYPES},
         **({"plan": feed_plan.plan_state(d)} if d.is_feeder else {}),
+        # The panel's controls read these too; without them a `local.` number
+        # (hopper portions, manual feed amount) rendered empty in the panel.
+        "local": {**local_defaults(d), **(d.config.get("local") or {})},
+        "device": d.info_block(),
     }
 
 

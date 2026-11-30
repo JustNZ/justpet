@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import json
 import logging
 import time
 from datetime import datetime, timezone
@@ -212,6 +213,7 @@ def note_dispense(device: Any, now: float | None = None) -> None:
               if isinstance(t, (int, float)) and now - t < 2 * 86400]
     recent.append(round(now, 1))
     device.state["recentFeeds"] = recent[-RECENT_FEEDS_KEEP:]
+    device.state["lastDispense"] = iso(now)
     if device.state.get("mealMissed"):
         device.state["mealMissed"] = False
 
@@ -289,7 +291,131 @@ def plan_state(device: Any, now: float | None = None) -> dict[str, Any]:
         out["nextMealGrams"] = amount_grams(device.device_type, feed, nxt["a1"], nxt["a2"])
         out["nextMealText"] = (f"{clock(nxt['fire'])} · "
                                f"{describe_amount(device.device_type, feed, nxt['a1'], nxt['a2'])}")
+    left = food_left(device)
+    out["foodLeft"] = None if left is None else round(left)
+    out["dailyGrams"] = daily_grams(device.device_type, feed)
+    out["foodLastsUntil"] = None
+    if left is not None and out["dailyGrams"]:
+        out["foodLastsUntil"] = iso(now + left / out["dailyGrams"] * 86400)
+    out["profile"] = active_profile(device)
+    out["profiles"] = sorted(profiles(device))
     return out
+
+
+# --- what is left in the hopper ----------------------------------------------
+#
+# No feeder reports how much food is in its hopper -- `food` is a low/not-low
+# flag at best. So the owner says how much they put in (the `Food Remaining`
+# number), and every dispense is subtracted. It is a running ESTIMATE, honest
+# only as long as each dispense's amount is known; on a feeder without a scale
+# it rests on the owner's grams-per-portion.
+
+def food_left(device: Any) -> float | None:
+    value = (device.config.get("local") or {}).get("foodLeft")
+    return to_float(value, None)
+
+
+def set_food_left(device: Any, grams: float, now: float | None = None) -> None:
+    local = device.config.setdefault("local", {})
+    local["foodLeft"] = max(0.0, round(float(grams), 1))
+    local["foodLeftAt"] = time.time() if now is None else now
+
+
+def daily_grams(device_type: str, feed: Any) -> float:
+    """Grams the plan dispenses on an average day (all seven weekdays)."""
+    if not isinstance(feed, dict) or is_paused(feed):
+        return 0.0
+    total = 0.0
+    for group in feed.get("schedule") or []:
+        if not isinstance(group, dict):
+            continue
+        days = {to_int(d, 0) for d in str(group.get("re", "")).split(",")} & set(range(1, 8))
+        for meal in group.get("it") or []:
+            if meal_enabled(meal):
+                total += len(days) * amount_grams(
+                    device_type, feed, to_float(meal.get("a1"), 0) or 0,
+                    to_float(meal.get("a2"), 0) or 0)
+    return round(total / 7, 1)
+
+
+#: Content keys a feed-done report carries the dispensed amount in.
+_REAL_AMOUNT_KEYS = ("real_amount", "real_amount1", "real_amount2",
+                     "realAmount", "realAmount1", "realAmount2")
+
+
+def dispensed_grams(device: Any, content: dict | None, now: float) -> float | None:
+    """How many grams one finished feed took out of the hopper.
+
+    The device's own figure first, read in the model's wire unit (grams on a
+    D3, tenths of a portion on a D4/D4H, portions per hopper on a D4SH). Without
+    one, the scheduled meal it belongs to, then the last manual feed we sent.
+    None when nothing tells -- better to leave the estimate alone than to guess.
+    """
+    feed = device.config.get("feed_schedule")
+    content = content or {}
+    raw = [to_float(content.get(k), None) for k in _REAL_AMOUNT_KEYS if k in content]
+    raw = [r for r in raw if r is not None]
+    if raw:
+        amount = sum(raw)
+        enc = codes.FEED_SCHEDULE_AMOUNT_ENCODING.get(device.device_type.lower())
+        if enc and enc[2] == "grams":
+            return amount
+        if enc:
+            amount = amount / enc[1]
+        return round(amount * grams_per_portion(feed), 1)
+    for meal in occurrences(feed, now - MISSED_GRACE, now + EARLY_TOLERANCE):
+        return amount_grams(device.device_type, feed, meal["a1"], meal["a2"])
+    manual = (device.config.get("local") or {}).get("lastManualFeed") or {}
+    if isinstance(manual, dict) and now - (to_float(manual.get("at"), 0) or 0) < 600:
+        return to_float(manual.get("grams"), None)
+    return None
+
+
+def consume(device: Any, content: dict | None, now: float | None = None) -> float | None:
+    """Subtract one finished feed from the hopper estimate; returns grams."""
+    now = time.time() if now is None else now
+    left = food_left(device)
+    if left is None:
+        return None
+    grams = dispensed_grams(device, content, now)
+    if grams:
+        device.config.setdefault("local", {})["foodLeft"] = max(0.0, round(left - grams, 1))
+    return grams
+
+
+# --- named plans ----------------------------------------------------------------
+#
+# A profile is a saved copy of the meal groups ("Normal", "Diet", "Holiday"),
+# applied by replacing the live schedule's groups with it. Stored next to the
+# schedule, in `config["feed_profiles"]`, never served to the device.
+
+PROFILE_NAME_MAX = 40
+PROFILES_MAX = 10
+
+
+def profiles(device: Any) -> dict[str, Any]:
+    value = device.config.get("feed_profiles")
+    return value if isinstance(value, dict) else {}
+
+
+def active_profile(device: Any) -> str:
+    feed = device.config.get("feed_schedule")
+    name = feed.get("profile") if isinstance(feed, dict) else ""
+    if not name or name not in profiles(device):
+        return ""
+    # Still the profile only while the meals are unchanged since applying it.
+    return name if _groups_key(feed) == _groups_key(profiles(device)[name]) else ""
+
+
+def _groups_key(feed: Any) -> str:
+    groups = feed.get("schedule") if isinstance(feed, dict) else None
+    return json.dumps([{"re": g.get("re"), "it": [
+        {k: m.get(k) for k in ("t", "a1", "a2", "off")} for m in g.get("it") or []]}
+        for g in groups or [] if isinstance(g, dict)], sort_keys=True)
+
+
+def clean_profile_name(name: Any) -> str:
+    return " ".join(str(name or "").split())[:PROFILE_NAME_MAX]
 
 
 def describe_schedule(device_type: str, feed: Any) -> str:
@@ -356,15 +482,28 @@ async def watch_once(registry: Any, publisher: Any, hub: Any,
                      last: dict[int, dict], now: float | None = None) -> None:
     now = time.time() if now is None else now
     for device in registry.all():
-        if not device.is_feeder:
-            continue
-        missed = check_missed(device, now)
-        if hub is not None:
-            for meal in missed:
-                hub.publish("feed", device.petkit_id,
-                            f"missed meal {clock(meal['fire'])} - no dispense reported")
-        snapshot = plan_state(device, now)
-        if missed or snapshot != last.get(device.petkit_id):
+        # Last Seen is in every device's state document, but nothing else
+        # republishes a device that only heartbeats -- so it is refreshed here,
+        # in five-minute steps rather than on every poll.
+        seen = int(max(device.last_heartbeat, device.last_state_report,
+                       device.last_seen, device.last_mqtt) // 300)
+        snapshot: dict[str, Any] = {"seen": seen}
+        missed: list[dict[str, Any]] = []
+        if device.is_feeder:
+            missed = check_missed(device, now)
+            if hub is not None:
+                for meal in missed:
+                    hub.publish("feed", device.petkit_id,
+                                f"missed meal {clock(meal['fire'])} - no dispense reported")
+            snapshot["plan"] = plan_state(device, now)
+        previous = last.get(device.petkit_id)
+        if previous is not None and (previous.get("plan") or {}).get("foodLeft") != (
+                snapshot.get("plan") or {}).get("foodLeft"):
+            # The hopper estimate lives in `config`, which only a save persists.
+            mark = getattr(registry, "mark_dirty", None)
+            if mark is not None:
+                mark()
+        if missed or snapshot != previous:
             last[device.petkit_id] = snapshot
             if publisher is not None:
                 await publisher.publish_state(device)

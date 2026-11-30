@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.7 — 2026-11-30 — JustNZ experimental fork
+
+- **Manual Feed Amount** (D3 in grams, D4/D4H in 0.1 portions): what the Feed
+  button dispenses. Starts at what the button always sent (10 g / 1 portion).
+- **Hopper estimate:** set `Food Remaining` after filling; every finished feed
+  is subtracted. `Food Lasts Until` predicts when it runs out from the plan's
+  `Planned per Day`. An estimate — exact grams only where the device reports
+  them (D3), otherwise from "1 portion ≈ N g".
+- **Feeding profiles:** save the current meals under a name ("Normal",
+  "Diet", "Holiday") and switch between them in the panel or with HA's
+  `Feeding Profile` select (appears once a profile exists).
+- **Feeding History** card: grams per day for 7/30/90 days against the plan,
+  and a CSV export of every feed.
+- **Last Seen** and **Firmware** diagnostic sensors on every WiFi device;
+  Last Seen refreshes every 5 minutes even for devices that only heartbeat.
+- Panel controls for `local.` values (hopper portions, manual amount) now show
+  their value; they rendered empty before.
+- Blueprint `blueprints/automation/petkit_local/meal_missed_notify.yaml`:
+  push notification on a missed meal and when food runs low.
+
 ## 2.1.6 — 2026-11-30 — JustNZ experimental fork
 
 - Fix every Home Assistant entity staying "unavailable" after an add-on

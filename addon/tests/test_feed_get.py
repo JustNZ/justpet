@@ -68,9 +68,9 @@ CLOUD_LATEST = [
 CLOUD_NEXT_TICK = 83001
 
 
-@pytest.mark.parametrize("device_type", ["d3", "d4", "d4h"])
+@pytest.mark.parametrize("device_type,scale", [("d3", 1), ("d4", 10), ("d4h", 10)])
 async def test_single_hopper_poll_encodes_amount_without_changing_saved_portions(
-        device_type, warsaw_tz, monkeypatch):
+        device_type, scale, warsaw_tz, monkeypatch):
     """D4H issue #36 wire regression; D3/D4 exercise the experimental mapping.
 
     Covers the schedule, its JSON copy, recurring countdowns and a deferred
@@ -92,9 +92,9 @@ async def test_single_hopper_poll_encodes_amount_without_changing_saved_portions
             results.append((await response.json())["result"])
     assert results[0] == results[1]
     group = results[0]["schedule"][0]
-    assert group["it"] == [{"id": "n_65000", "t": 65000, "a": 20}]
+    assert group["it"] == [{"id": "n_65000", "t": 65000, "a": 2 * scale}]
     assert json.loads(group["itemJsonString"]) == group["it"]
-    assert {entry["a"] for entry in results[0]["latest"]} == {20, 30}
+    assert {entry["a"] for entry in results[0]["latest"]} == {2 * scale, 3 * scale}
     assert all("a1" not in entry and "a2" not in entry
                for entry in results[0]["latest"])
     assert feed == original
@@ -285,3 +285,18 @@ def test_seconds_schedule_without_stamp_is_left_alone():
     assert migrate_minute_schedule(feed) is False
     assert feed["schedule"][0]["it"][0]["t"] == 46560
     assert feed["v"] == 2
+
+
+def test_mqtt_dev_feed_get_serves_the_same_wire_encoding_as_http():
+    """A single-hopper model reads `a`, never the stored `a1`, whichever
+    transport it asks over — the MQTT branch once returned the stored dict."""
+    from petkit_local.devices.ble import BLERegistry
+    from petkit_local.mqtt.bridge import MQTTBridge
+
+    reg = DeviceRegistry()
+    d = reg.get_or_create(petkit_id=1, device_type="d4", serial_number="SN")
+    d.config["feed_schedule"] = {"v": 2, "gramsPerPortion": 10, "schedule": [
+        {"re": "1,2,3,4,5,6,7", "it": [{"id": "n_60", "t": 60, "a1": 0.2, "a2": 0}]}]}
+    body = MQTTBridge(reg, None, BLERegistry())._user_get_payload(d, "dev_feed_get")
+    assert body["result"]["schedule"][0]["it"] == [{"id": "n_60", "t": 60, "a": 2}]
+    assert "gramsPerPortion" not in body["result"]

@@ -12,8 +12,9 @@ from petkit_local.ha.commands import (
 )
 
 
-@pytest.mark.parametrize("device_type", ["d3", "d4", "d4h"])
-def test_single_hopper_ha_schedule_write_encodes_portions_only_on_wire(device_type):
+@pytest.mark.parametrize("device_type,scale", [("d3", 1), ("d4", 10), ("d4h", 10)])
+def test_single_hopper_ha_schedule_write_encodes_portions_only_on_wire(
+        device_type, scale):
     import json
 
     device = Device(device_type=device_type, petkit_id=1, serial_number="SN")
@@ -24,7 +25,7 @@ def test_single_hopper_ha_schedule_write_encodes_portions_only_on_wire(device_ty
     suffix, envelope = handle_ha_command(device, entity, json.dumps(feed))
     assert suffix == "property/set"
     wire = json.loads(envelope["params"]["feed"])
-    assert wire["schedule"][0]["it"] == [{"id": "n_51300", "t": 51300, "a": 20}]
+    assert wire["schedule"][0]["it"] == [{"id": "n_51300", "t": 51300, "a": 2 * scale}]
     assert device.config["feed_schedule"]["schedule"][0]["it"][0]["a1"] == 2
 
 

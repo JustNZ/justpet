@@ -15,10 +15,11 @@ from typing import Any
 from aiohttp import web
 
 from petkit_local.devices import defaults
+from petkit_local.events import codes
 from petkit_local.devices.base import encode_multi_range
 from petkit_local.ha.commands import PROPERTY_SET_SUFFIX, make_mqtt_property_set
 from petkit_local.http.handlers.feed import build_feed_payload
-from petkit_local.utils.coerce import to_int
+from petkit_local.utils.coerce import to_float, to_int
 from petkit_local.web.api._common import _deliver, _device_or_404, _json_body
 
 
@@ -128,7 +129,7 @@ def _clean_point_list(value: Any) -> list[dict[str, Any]] | None:
     return cleaned
 
 
-def _clean_feed_schedule(value: Any) -> dict[str, Any] | None:
+def _clean_feed_schedule(value: Any, device_type: str = "") -> dict[str, Any] | None:
     """`{schedule: [{re, it, itemJsonString}], nextTick, latest}` — the feeder's.
 
     The shape comes from a D4SH 867 `ctrl` (`pk_schmg_parse_schedule`), which
@@ -147,6 +148,9 @@ def _clean_feed_schedule(value: Any) -> dict[str, Any] | None:
     """
     if not isinstance(value, dict):
         return None
+    # Tenths of a portion where the wire can carry them (`codes.feed_amount_step`);
+    # whole units everywhere else, as before.
+    step = codes.feed_amount_step(device_type)
     groups_in = value.get("schedule")
     if not isinstance(groups_in, list):
         return None
@@ -169,13 +173,13 @@ def _clean_feed_schedule(value: Any) -> dict[str, Any] | None:
             if not isinstance(meal, dict):
                 return None
             second_of_day = to_int(meal.get("t"), None)
-            first = to_int(meal.get("a1"), None)
+            first = _clean_amount(meal.get("a1"), step)
             second = to_int(meal.get("a2"), 0)
             if second_of_day is None or first is None or second is None:
                 return None
             if not 0 <= second_of_day < DAY_SECONDS:
                 return None
-            if not (0 <= first <= 255 and 0 <= second <= 255):
+            if not (0 <= first * (1 / step) <= 255 and 0 <= second <= 255):
                 return None
             raw_id = meal.get("id")
             if not isinstance(raw_id, str) or not raw_id:
@@ -193,7 +197,31 @@ def _clean_feed_schedule(value: Any) -> dict[str, Any] | None:
     cleaned = dict(value)
     cleaned["schedule"] = groups
     cleaned["v"] = 2
+    # Display-only: the panel's "1 portion ≈ N g". Never served to the device.
+    if "gramsPerPortion" in value:
+        gpp = to_float(value.get("gramsPerPortion"), None)
+        if gpp is None or not 0 < gpp <= 1000:
+            return None
+        cleaned["gramsPerPortion"] = round(gpp, 1)
     return cleaned
+
+
+def _clean_amount(value: Any, step: float) -> int | float | None:
+    """A meal amount on the model's grid, or None if it is not a number.
+
+    Whole units stay ints, so a schedule saved before fractions existed comes
+    back byte-identical. A fraction is snapped to the step (0.1 portion) rather
+    than refused: 0.30000000000000004 from a browser is 0.3, not an error.
+    """
+    if step >= 1:
+        if isinstance(value, float) and not value.is_integer():
+            return None
+        return to_int(value, None)
+    amount = to_float(value, None)
+    if amount is None:
+        return None
+    amount = round(round(amount / step) * step, 3)
+    return int(amount) if float(amount).is_integer() else amount
 
 
 async def api_save_schedule(request: web.Request) -> web.Response:
@@ -231,7 +259,7 @@ async def api_save_schedule(request: web.Request) -> web.Response:
     raw = body.get("value")
 
     if kind == "feed":
-        feed = _clean_feed_schedule(raw)
+        feed = _clean_feed_schedule(raw, d.device_type)
         if feed is None:
             return web.json_response({"error": "not a valid feeding schedule"}, status=400)
         d.config["feed_schedule"] = feed

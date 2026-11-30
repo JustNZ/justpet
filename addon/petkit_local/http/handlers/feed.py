@@ -30,6 +30,7 @@ from aiohttp import web
 
 from petkit_local.http.handlers._common import request_device
 from petkit_local.events.codes import FEED_SCHEDULE_AMOUNT_ENCODING
+from petkit_local.utils.coerce import to_float
 
 #: What the cloud returns for ``nextTick`` when ``latest`` is empty — the
 #: constant 86340 (23h59m) in every such capture, never a computed value.
@@ -190,8 +191,13 @@ def build_feed_payload(feed: dict, now: float, device_type: str,
     def wire_item(item: dict) -> dict:
         out = dict(item)
         if encoding:
-            field, scale, _, _ = encoding
-            out[field] = out.pop("a1", 0) * scale
+            field, scale, _, _, _ = encoding
+            if "a1" not in out and field in out:
+                return out  # already wire-shaped, e.g. posted by the device
+            # Stored amounts may be fractional (0.2 portion is `a=2`); the wire
+            # holds a single byte, so round and clamp rather than wrap.
+            amount = to_float(out.pop("a1", 0), 0.0)
+            out[field] = max(0, min(255, round(amount * scale)))
             out.pop("a2", None)
         return out
 

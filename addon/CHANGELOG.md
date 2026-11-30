@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — JustNZ experimental fork
+
+- Schedule the D3 (which has a scale) in grams, as PetKit's app does: the
+  editor shows grams and `a` carries them 1:1. Re-enter existing D3 meals —
+  a stored `1` now means 1 g.
+- D4/D4H meals accept tenths of a portion (e.g. 0.2 = 1/5, sent as `a=2`), and
+  every portion count shows an approximate gram figure from a per-feeder
+  "1 portion ≈ N g" (default 10 g, display-only, never sent to the device).
+- MQTT `dev_feed_get` now serves the same wire encoding as HTTP instead of
+  the stored schedule; a device-posted `a` is no longer overwritten with 0.
+
 ## 2.1.2 — 2026-11-30 — JustNZ experimental fork
 
 - Fix the TLS broker startup with amqtt 0.12, whose SSL-context factory is an

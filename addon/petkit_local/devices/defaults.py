@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from petkit_local.events import codes
 from petkit_local.utils.const import DEVICE_TYPES_FEEDER_DUAL
 
 if TYPE_CHECKING:  # `devices.ble` imports `devices.registry`, which imports `devices.base`.
@@ -312,5 +313,11 @@ def schedule_targets(device: Device) -> list[dict[str, Any]]:
             # Decided here rather than in the browser, next to the set that
             # already answers this question for `feed_realtime`.
             "dual": device.device_type in DEVICE_TYPES_FEEDER_DUAL,
+            # The D3 weighs its food and PetKit's app schedules it in grams;
+            # every other feeder counts portions (`codes.feed_amount_unit`).
+            "unit": codes.feed_amount_unit(device.device_type),
+            # 0.1 where the wire counts tenths of a portion (D4/D4H), else 1.
+            "step": codes.feed_amount_step(device.device_type),
+            "gramsPerPortion": codes.DEFAULT_GRAMS_PER_PORTION,
         })
     return targets

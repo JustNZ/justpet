@@ -959,17 +959,49 @@ SCHEDULE_TYPES: dict[int, str] = {
 #:     a shape narrower than the one it knows.
 FEED_SCHEDULE_ITEM_KEYS = ("id", "t", "a1", "a2")
 
-#: Single-hopper schedule amount encoding: (field, units per portion, grade,
-#: provenance). D4H cloud GET and property.set captures in upstream issue #36
-#: confirm `a=10` for one portion. D3/D4 are a hardware-test hypothesis, not a
-#: confirmed capture: both accept single-amount manual feeds, and the owner's
-#: 2026-11-30 captures show a1/a2 schedules fetched but never executed.
-#: Keep persisted/editor values in portions; convert only device-facing data.
+#: Single-hopper schedule amount encoding: (field, wire units per stored unit,
+#: stored unit, grade, provenance). D4H cloud GET and property.set captures in
+#: upstream issue #36 confirm `a=10` for one portion. D4 is a hardware-test
+#: hypothesis, not a confirmed capture.
+#:
+#: The D3 is different: it has a scale, and PetKit's app schedules it in GRAMS,
+#: not portions — so the panel stores and edits grams and `a` carries them 1:1.
+#: That is still inferred (the earlier "1 portion = a 10" reading for the D3 is
+#: the same number for 10 g); the owner's 2026-11-30 captures show a1/a2
+#: schedules fetched but never executed, so the `a` field itself is pending.
+#: Persisted/editor values are in the stored unit; convert only device-facing data.
 FEED_SCHEDULE_AMOUNT_ENCODING = {
-    "d4h": ("a", 10, CONFIRMED, "Cloud capture: alex-so-3/petkit-local#36"),
-    "d3": ("a", 10, INFERRED, "Single-hopper hypothesis; hardware verification pending"),
-    "d4": ("a", 10, INFERRED, "Single-hopper hypothesis; hardware verification pending"),
+    "d4h": ("a", 10, "portions", CONFIRMED, "Cloud capture: alex-so-3/petkit-local#36"),
+    "d3": ("a", 1, "grams", INFERRED,
+           "App schedules the D3 in grams; hardware verification pending"),
+    "d4": ("a", 10, "portions", INFERRED,
+           "Single-hopper hypothesis; hardware verification pending"),
 }
+
+
+def feed_amount_unit(device_type: str) -> str:
+    """What a stored meal amount (`a1`/`a2`) counts on this model."""
+    enc = FEED_SCHEDULE_AMOUNT_ENCODING.get((device_type or "").lower())
+    return enc[2] if enc else "portions"
+
+
+def feed_amount_step(device_type: str) -> float:
+    """The smallest stored amount the wire can express on this model.
+
+    A model that scales `a` by 10 per portion counts TENTHS of a portion on the
+    wire, which is what lets PetKit's app offer 1/5 or 1/2 a portion: 0.2 is
+    `a=2`. Everything else carries the stored number verbatim, so whole units.
+    """
+    enc = FEED_SCHEDULE_AMOUNT_ENCODING.get((device_type or "").lower())
+    return 1 / enc[1] if enc and enc[1] > 1 else 1
+
+
+#: The panel's default for "1 portion is about N grams" on a feeder without a
+#: scale. An ESTIMATE, shown only as `≈`: PetKit support gives the Solo's
+#: smallest dispense as 10 g, and the real figure depends on the kibble, which
+#: is why the owner can change it per feeder (`feed_schedule.gramsPerPortion`).
+#: It never reaches the device.
+DEFAULT_GRAMS_PER_PORTION = 10
 
 #: The weekday numbering PetKit uses everywhere a schedule names days:
 #: `schedule[].repeats`, `cameraMultiRange[].rpt` and their siblings.

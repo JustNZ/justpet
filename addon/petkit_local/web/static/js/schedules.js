@@ -169,14 +169,40 @@ function renderWeeklyEditor(id, t, value) {
 // group and `it` is the meals inside it; each meal is `{id, t, a1, a2}`, read
 // out of a D4SH `ctrl` (see events/codes.py::FEED_SCHEDULE_ITEM_KEYS). `a2` is
 // the second hopper and only a Dual-Hopper has one.
+//
+// What a meal amount counts is per model (`unit` from schedule_targets): a D3
+// has a scale and PetKit's app schedules it in GRAMS, every other feeder in
+// portions. The stored number is in that unit; the server converts for the wire.
+// `step` is 0.1 where the wire counts tenths of a portion (D4/D4H), which is
+// what makes 1/5 of a portion possible. A feeder without a scale cannot know
+// grams, so next to each portion count goes an ESTIMATE from a per-feeder
+// "1 portion ≈ N g" the owner can correct for their kibble.
+const AMOUNT_EPS = 1e-9;
+const feedStep = t => Number(t.step) || 1;
+const feedGpp = (t, value) => Number(value.gramsPerPortion) || Number(t.gramsPerPortion) || 10;
+const fmtNum = n => String(Math.round(n * 10) / 10);
 function renderFeedEditor(id, t, value) {
+  const grams = t.unit === 'grams';
+  const amountLabel = t.dual ? 'Hopper 1' : grams ? 'Grams' : 'Portions';
+  const step = feedStep(t);
+  const max = Math.round(255 * step * 10) / 10;
+  const gpp = feedGpp(t, value);
+  const estimate = n =>
+    grams
+      ? '<span class="mut">g</span>'
+      : `<span class="mut">≈ ${esc(fmtNum(Number(n || 0) * gpp))} g</span>`;
   const groups = Array.isArray(value.schedule) ? value.schedule : [];
   const dat = ` data-id="${esc(id)}" data-target="${esc(t.target)}"`;
   const add = `<button class="link"${dat} data-action="sched-add-feed-group">+ Add days</button>`;
+  const calib = grams
+    ? ''
+    : `<div class="sched-row"><span class="sched-vals"><label class="sw-inline"><span>1 portion ≈</span>
+        <input type="number" class="sched-portion" min="0.1" max="1000" step="0.1" value="${esc(gpp)}" data-change="sched-gpp"${dat}><span class="mut">g</span></label>
+        <span class="mut sched-note">estimate — this feeder has no scale; adjust to your food</span></span></div>`;
   if (!groups.length)
-    return `<p class="sub">No meals set — the feeder dispenses only when you press Feed.</p>${add}`;
+    return `${calib}<p class="sub">No meals set — the feeder dispenses only when you press Feed.</p>${add}`;
 
-  return `${groups
+  return `${calib}${groups
     .map(
       (group, gi) => `<div class="sched-entry">
       <div class="sched-row">
@@ -192,12 +218,12 @@ function renderFeedEditor(id, t, value) {
                 (meal, mi) => `<div class="sched-row">
         <span class="sched-vals">
           <input type="time" value="${esc(secToClock(meal.t))}" data-change="sched-meal-time"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}">
-          <label class="sw-inline"><span>${t.dual ? 'Hopper 1' : 'Portions'}</span>
-            <input type="number" class="sched-portion" min="0" max="255" step="1" value="${esc(meal.a1 ?? 0)}" data-change="sched-meal-a1"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}"></label>
+          <label class="sw-inline"><span>${amountLabel}</span>
+            <input type="number" class="sched-portion" min="0" max="${esc(max)}" step="${esc(step)}" value="${esc(meal.a1 ?? 0)}" data-change="sched-meal-a1"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}">${estimate(meal.a1)}</label>
           ${
             t.dual
               ? `<label class="sw-inline"><span>Hopper 2</span>
-            <input type="number" class="sched-portion" min="0" max="255" step="1" value="${esc(meal.a2 ?? 0)}" data-change="sched-meal-a2"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}"></label>`
+            <input type="number" class="sched-portion" min="0" max="255" step="1" value="${esc(meal.a2 ?? 0)}" data-change="sched-meal-a2"${dat} data-path="${esc(gi)}" data-idx="${esc(mi)}">${estimate(meal.a2)}</label>`
               : ''
           }
         </span>
@@ -452,7 +478,11 @@ onAction('sched-add-meal', el =>
         (max, g) => (g.it || []).reduce((m, meal) => Math.max(m, Number(meal.id) || 0), max),
         0,
       ) + 1;
-    group.it.push({ id: next, t: 0, a1: 1, a2: 0 });
+    // A new meal starts at what one portion has always meant on the wire, so
+    // a D3 (grams) gets 10 g rather than a 1 g meal nobody would choose.
+    const d = DEV_DETAIL.get(Number(el.dataset.id));
+    const t = ((d && d.schedules) || []).find(s => s.target === el.dataset.target);
+    group.it.push({ id: next, t: 0, a1: t && t.unit === 'grams' ? 10 : 1, a2: 0 });
   }),
 );
 onAction('sched-drop-meal', el =>
@@ -466,12 +496,23 @@ onChange('sched-meal-time', el =>
     if (s !== null) feedGroup(v, el.dataset.path).it[Number(el.dataset.idx)].t = s;
   }),
 );
+// `a2` only exists on a Dual-Hopper, which counts whole portions; `a1` follows
+// the model's step, snapped to it so 0.30000000000000004 is stored as 0.3.
 const mealAmount = (el, field) =>
   schedEdit(el.dataset.id, el.dataset.target, v => {
-    const n = Number(el.value);
-    if (Number.isInteger(n) && n >= 0 && n <= 255)
+    const d = DEV_DETAIL.get(Number(el.dataset.id));
+    const t = ((d && d.schedules) || []).find(s => s.target === el.dataset.target);
+    const step = field === 'a1' && t ? feedStep(t) : 1;
+    const n = Math.round(Math.round(Number(el.value) / step) * step * 1000) / 1000;
+    if (Number.isFinite(n) && n >= 0 && n / step <= 255 + AMOUNT_EPS)
       feedGroup(v, el.dataset.path).it[Number(el.dataset.idx)][field] = n;
   });
+onChange('sched-gpp', el =>
+  schedEdit(el.dataset.id, el.dataset.target, v => {
+    const n = Number(el.value);
+    if (Number.isFinite(n) && n > 0 && n <= 1000) v.gramsPerPortion = Math.round(n * 10) / 10;
+  }),
+);
 onChange('sched-meal-a1', el => mealAmount(el, 'a1'));
 onChange('sched-meal-a2', el => mealAmount(el, 'a2'));
 

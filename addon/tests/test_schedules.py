@@ -221,8 +221,9 @@ async def _save(c, target, value):
     return r.status, await r.json()
 
 
-@pytest.mark.parametrize("device_type", ["d3", "d4", "d4h"])
-async def test_single_hopper_panel_save_pushes_wire_amount_but_stores_portions(device_type):
+@pytest.mark.parametrize("device_type,scale", [("d3", 1), ("d4", 10), ("d4h", 10)])
+async def test_single_hopper_panel_save_pushes_wire_amount_but_stores_portions(
+        device_type, scale):
     app, reg, bridge = _panel(device_type)
     c = await _client(app)
     try:
@@ -231,9 +232,9 @@ async def test_single_hopper_panel_save_pushes_wire_amount_but_stores_portions(d
                 {"id": "n_51300", "t": 51300, "a1": 1, "a2": 0}]}]})
         assert status == 200, result
         wire = json.loads(bridge.sent[-1][2]["params"]["feed"])
-        assert wire["schedule"][0]["it"] == [{"id": "n_51300", "t": 51300, "a": 10}]
+        assert wire["schedule"][0]["it"] == [{"id": "n_51300", "t": 51300, "a": scale}]
         assert "itemJsonString" not in wire["schedule"][0]
-        assert all(entry["a"] == 10 and "a1" not in entry for entry in wire["latest"])
+        assert all(entry["a"] == scale and "a1" not in entry for entry in wire["latest"])
         assert reg.get(1).config["feed_schedule"]["schedule"][0]["it"][0]["a1"] == 1
     finally:
         await c.close()
@@ -566,3 +567,49 @@ def test_only_a_dual_hopper_is_offered_two_portions():
         # And every feeder gets the object shape, so the editor has something
         # to render before any meal exists.
         assert target["value"] == {"schedule": []}
+
+
+def test_a_d3_schedules_grams_and_every_other_feeder_portions():
+    """The D3 weighs its food and PetKit's app schedules it in grams; the panel
+    labels the amount from this, so a D3 meal is never shown as portions."""
+    for device_type, unit in (("d3", "grams"), ("d4", "portions"),
+                              ("d4h", "portions"), ("d4sh", "portions")):
+        device = Device(device_type=device_type, petkit_id=1, serial_number="SN")
+        target = next(t for t in defaults.schedule_targets(device) if t["kind"] == "feed")
+        assert target["unit"] == unit, device_type
+
+
+@pytest.mark.parametrize("device_type", ["d4", "d4h"])
+async def test_a_portion_feeder_takes_tenths_and_sends_them_as_wire_units(device_type):
+    """PetKit's app offers 1/5 of a portion on a Solo; with `a = portions * 10`
+    that is `a=2`, so a stored 0.2 must reach the wire as 2, not as 0."""
+    app, reg, bridge = _panel(device_type)
+    c = await _client(app)
+    try:
+        status, result = await _save(c, "feed_schedule", {
+            "gramsPerPortion": 12.5,
+            "schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+                {"id": "n_51300", "t": 51300, "a1": 0.30000000000000004, "a2": 0},
+                {"id": "n_61300", "t": 61300, "a1": 1.5, "a2": 0}]}]})
+        assert status == 200, result
+        stored = reg.get(1).config["feed_schedule"]
+        assert [m["a1"] for m in stored["schedule"][0]["it"]] == [0.3, 1.5]
+        assert stored["gramsPerPortion"] == 12.5
+        wire = json.loads(bridge.sent[-1][2]["params"]["feed"])
+        assert [m["a"] for m in wire["schedule"][0]["it"]] == [3, 15]
+        assert "gramsPerPortion" not in wire
+    finally:
+        await c.close()
+
+
+@pytest.mark.parametrize("device_type", ["d3", "d4sh"])
+async def test_a_fraction_is_refused_where_the_wire_counts_whole_units(device_type):
+    app, reg, _ = _panel(device_type)
+    c = await _client(app)
+    try:
+        status, _ = await _save(c, "feed_schedule", {"schedule": [
+            {"re": "1", "it": [{"id": "n_60", "t": 60, "a1": 0.5, "a2": 0}]}]})
+        assert status == 400
+        assert "feed_schedule" not in reg.get(1).config
+    finally:
+        await c.close()

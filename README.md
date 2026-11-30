@@ -1,4 +1,12 @@
-# PetKit Local
+# JustPet (PetKit Local)
+
+JustPet is an independently maintained fork of
+[PetKit Local by alex-so-3](https://github.com/alex-so-3/petkit-local),
+modified by JustNZ from 2026-11-30. It retains the upstream project's
+GPL-3.0-or-later licence, copyright notices and third-party credits.
+Fork changes and hardware-verification limits are documented in
+[FORK_NOTES.md](FORK_NOTES.md) and [the changelog](addon/CHANGELOG.md).
+This fork is not an official PETKIT product.
 
 PetKit's devices route everything through PetKit's servers: the app, the history, the notifications,
 and the video from inside your home. This is a stand-in for those servers that runs on your own

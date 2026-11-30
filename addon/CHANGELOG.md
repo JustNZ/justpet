@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.1 — 2026-11-30 — JustNZ experimental fork
+
+- Use single-hopper schedule amounts (`a`, ten units per portion) for D4H,
+  based on the cloud capture and hardware report in upstream issue #36.
+- Apply the same encoding experimentally to D3 and D4. Hardware validation
+  is still pending; verify a single portion before relying on daily meals.
+- Share encoding across HTTP polls, live schedule writes and deferred feeds;
+  keep stored/editor quantities in portions and preserve D4SH's dual amounts.
+- Publish this fork's add-on under `ghcr.io/justnz/petkit-local`.
+
 ## 2.1.0 — 2026-08-12
 
 The YumShare Dual-Hopper (D4SH) camera feeder is now confirmed working, and most

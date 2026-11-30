@@ -27,8 +27,14 @@ the requested quantity to compensate.
 
 ## Packaging
 
-The existing add-on manifest still points at the upstream prebuilt image.
-Adding this fork as an HA repository alone therefore does **not** run this fix.
-Build an image from this checkout (for example using the existing Dockerfile
-and compose file) or prepare a separate source-built add-on before hardware
-testing. No running Home Assistant installation is changed by this branch.
+The fork's add-on version is `2.1.1`, published as
+`ghcr.io/justnz/petkit-local:2.1.1` by the existing multi-architecture release
+workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
+Only install after the release build has succeeded and the image is publicly
+pullable. No running Home Assistant installation is changed by publishing it.
+
+Home Assistant treats this fork as a separate add-on with separate `/data`.
+Back up the original add-on's data/options before migrating, and stop the
+original before starting the fork: both use the same device-facing ports.
+Installing this repository does not automatically migrate device secrets,
+schedules or history. Keep the original installed for rollback.

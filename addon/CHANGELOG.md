@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.2 — 2026-11-30 — JustNZ experimental fork
+
+- Fix the TLS broker startup with amqtt 0.12, whose SSL-context factory is an
+  instance method. Preserve the bound factory so its SNI callback receives
+  the broker instance. Older static-method implementations remain compatible.
+- Add a real TLS listener/handshake and MQTT CONNECT regression test.
+
 ## 2.1.1 — 2026-11-30 — JustNZ experimental fork
 
 - Use single-hopper schedule amounts (`a`, ten units per portion) for D4H,

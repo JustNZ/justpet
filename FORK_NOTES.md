@@ -27,8 +27,8 @@ the requested quantity to compensate.
 
 ## Packaging
 
-The fork's add-on version is `2.1.1`, published as
-`ghcr.io/justnz/petkit-local:2.1.1` by the existing multi-architecture release
+The fork's add-on version is `2.1.2`, published as
+`ghcr.io/justnz/petkit-local:2.1.2` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

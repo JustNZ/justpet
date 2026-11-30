@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.6 — 2026-11-30 — JustNZ experimental fork
+
+- Fix every Home Assistant entity staying "unavailable" after an add-on
+  restart or update. The device was announced offline at startup, and its
+  first heartbeat never announced it online again: the heartbeat handler
+  marked it online before the check that publishes the change could see it.
+  Availability is now sent on any contact, and only when it changes.
+
 ## 2.1.5 — 2026-11-30 — JustNZ experimental fork
 
 - **Missed-meal alert.** Every scheduled meal is checked against the feeder's

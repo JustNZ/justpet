@@ -110,6 +110,8 @@ class HAPublisher:
         self._prefix = config.get("ha_discovery_prefix", "homeassistant")
         self._media_root = config.get("media_root", "/media/petkit")
         self._client = None
+        #: Last availability payload that reached HA, per device id.
+        self._availability_sent: dict[int, str] = {}
         self._connected = False
         self._commands = CommandRouter(self, registry, ble_registry)
 
@@ -165,6 +167,9 @@ class HAPublisher:
                 ) as client:
                     self._client = client
                     self._connected = True
+                    # A new session: HA may have lost the retained state, so
+                    # every availability is sent again.
+                    self._availability_sent.clear()
                     fails = 0
                     log.info("Connected to HA MQTT broker at %s:%d", self._host, self._port)
 
@@ -325,7 +330,16 @@ class HAPublisher:
 
         topic = f"petkit-local/{device.petkit_id}/availability"
         payload = "online" if device.online else "offline"
-        await self._emit(topic, payload, retain=True)
+        # Called on EVERY HTTP contact (`main/wiring.py::_on_device_seen`), so
+        # only a change goes out. It used to be called only when the middleware
+        # saw `online` flip -- but the heartbeat and state-report handlers set
+        # `online` themselves before the middleware looks, so after a restart a
+        # device that only heartbeats was announced "offline" once and never
+        # "online" again: every entity unavailable while the device worked.
+        if self._availability_sent.get(device.petkit_id) == payload:
+            return
+        if await self._emit(topic, payload, retain=True):
+            self._availability_sent[device.petkit_id] = payload
 
     async def publish_event(self, device: Device, entity_suffix: str, event_type: str,
                             attrs: dict | None = None) -> None:

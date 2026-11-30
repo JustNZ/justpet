@@ -127,9 +127,12 @@ async def logging_middleware(request: web.Request, handler: Handler) -> web.Stre
             wire_type = (request.get("x_device") or {}).get("type") or ""
             if wire_type and device.wire_type != wire_type:
                 device.wire_type = wire_type
-            if not device.online:
-                device.online = True
-                cb = request.app.get("on_device_seen")
-                if cb is not None:
-                    await cb(device)
+            # Every contact, not only when `online` flips here: the heartbeat
+            # and state-report handlers set it themselves before this runs, so
+            # the flip was never seen and HA kept the device "offline" after a
+            # restart. The publisher sends only an actual change.
+            device.online = True
+            cb = request.app.get("on_device_seen")
+            if cb is not None:
+                await cb(device)
     return resp

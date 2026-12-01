@@ -1573,6 +1573,31 @@ async def test_an_accessory_write_says_why_it_cannot_be_delivered():
         await c.close()
 
 
+async def test_read_now_through_an_http_parent_queues_a_heartbeat_connect():
+    """A plain-HTTP feeder has no MQTT session, but the real cloud hands one a
+    `connect` service invoke in its heartbeat. Read now does the same, rather
+    than refusing."""
+    import json
+
+    from petkit_local.http.handlers.heartbeat import _to_heartbeat_content
+
+    app, reg, ble = _paired_ctw3_app()
+    parent = reg.get(10)
+    parent.mqtt_connected = False
+    c = await _mk_client(app)
+    try:
+        r = await c.post("/api/ble/700/poll")
+        assert r.status == 200, await r.text()
+        assert (await r.json())["delivered"] == "heartbeat-queue"
+        cmd = json.loads(_to_heartbeat_content(parent.pop_commands()[-1]))
+        assert cmd["msgType"] == 2 and cmd["type"] == "connect"
+        assert cmd["payload"]["connect_action"] == 1
+        assert cmd["payload"]["device"] == {"type": ble.get(700).ble_type_int,
+                                            "mac": ble.get(700).wire_mac}
+    finally:
+        await c.close()
+
+
 async def test_an_accessory_write_is_refused_before_the_first_reading():
     from petkit_local.devices.ble import BLERegistry
 
@@ -1637,10 +1662,11 @@ async def test_the_panel_can_ask_for_a_reading_now():
         r = await c.post("/api/ble/700/poll")
         assert r.status == 200
         assert _Bridge.asked == (10, 700)
-        # And it refuses in the same words the write path does.
+        # Off MQTT it goes through the heartbeat instead (experimental).
         reg.get(10).mqtt_connected = False
         r = await c.post("/api/ble/700/poll")
-        assert r.status == 409
+        assert r.status == 200
+        assert (await r.json())["delivered"] == "heartbeat-queue"
     finally:
         await c.close()
 

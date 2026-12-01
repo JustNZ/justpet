@@ -47,6 +47,15 @@ def _short(text: str | None, limit: int = 4000) -> str | None:
     return text if len(text) <= limit else text[:limit] + f"\n... (+{len(text) - limit} bytes truncated)"
 
 
+def _resp_text(resp: web.StreamResponse) -> str | None:
+    """A response's body as text, or None when it has none we can read."""
+    try:
+        body = getattr(resp, "body", None)
+        return None if body is None else bytes(body).decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
 @web.middleware
 async def logging_middleware(request: web.Request, handler: Handler) -> web.StreamResponse:
     """Log, mirror and capture a device request, and refresh device liveness.
@@ -111,6 +120,11 @@ async def logging_middleware(request: web.Request, handler: Handler) -> web.Stre
                 "xdevice": request.headers.get("X-Device", ""),
                 "xsession": request.headers.get("X-Session", ""),
                 "query": dict(request.query),
+                # Bodies too: a plain-HTTP parent's BLE relay answer has never
+                # been seen, and it may ride on any request -- the heartbeat
+                # included. Capped like the panel's copy.
+                "req_body": _short(req_body),
+                "resp_body": _short(_resp_text(resp)),
             })
 
         # Any HTTP contact keeps the device online (HTTP is a valid transport,

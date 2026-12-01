@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.8 — 2026-12-01 — JustNZ experimental fork
+
+- **Bluetooth accessories behind a plain-HTTP parent (experimental).** A
+  D3/D4/T4 has no MQTT session, so "Read now" on an accessory it relays was
+  refused. It now queues the same `connect` service invoke through the
+  heartbeat (`msgType` 2), the shape the real cloud was captured sending a D4.
+  Pairing nudges such a parent with `ble_relay_update` the same way. What the
+  parent sends back has never been captured; settings writes still need an
+  MQTT parent.
+- **Capture records request and response bodies** in `requests.jsonl`, and the
+  "Unhandled" log line now carries the body, so an unknown endpoint shows what
+  it said.
+
 ## 2.1.7 — 2026-11-30 — JustNZ experimental fork
 
 - **Manual Feed Amount** (D3 in grams, D4/D4H in 0.1 portions): what the Feed

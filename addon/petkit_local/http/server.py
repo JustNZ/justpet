@@ -203,5 +203,14 @@ async def handle_catchall(request: web.Request) -> web.Response:
         ``{"result": {}}`` — an empty success, because a 404 would put the
         firmware into an endless retry loop.
     """
-    log.warning("Unhandled: %s %s", request.method, request.path)
+    body = ""
+    if request.can_read_body:
+        try:
+            body = (await request.read()).decode("utf-8", "replace")
+        except Exception:
+            body = ""
+    # The body is logged because this line is how a new endpoint is found, and
+    # the endpoint alone does not say what to answer it with.
+    log.warning("Unhandled: %s %s %s%s", request.method, request.path,
+                dict(request.query) or "", f" body={body[:800]}" if body else "")
     return web.json_response({"result": {}})

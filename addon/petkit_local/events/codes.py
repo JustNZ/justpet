@@ -501,6 +501,39 @@ FEEDER_HTTP_CODES: dict[str, EventCode] = {
              "the RE's. Code 8 is `err_over`-adjacent on other categories — "
              "these numbers are per-category.",
     ),
+    "51": EventCode(
+        kind=KIND_SYSTEM, label="BLE relay started", detail=True,
+        families=frozenset({"d3"}),
+        note="Confirmed on a D3 (fw 1.462, HTTP capture 2026-12-01) relaying a "
+             "CTW3: sent right after a heartbeat delivered `connect`. Same "
+             "content as the litter box's 51.",
+    ),
+    "52": EventCode(
+        kind=KIND_SYSTEM, label="BLE relay finished", detail=True,
+        families=frozenset({"d3"}),
+        note="Confirmed on a D3 (fw 1.462, HTTP capture 2026-12-01). Content "
+             "{start_time, start_reason, result, action, device}. Sent twice "
+             "per session: action=1 result=0 when the link is up (BEFORE the "
+             "data, as ble_relay_over is on MQTT), and action=0 result=1 when "
+             "the hold expires ~30 s later.",
+    ),
+    "53": EventCode(
+        kind=KIND_SYSTEM, label="BLE relay data", detail=True,
+        families=frozenset({"d3"}),
+        note="Confirmed on a D3 (fw 1.462, HTTP capture 2026-12-01). Content "
+             "{payload: [{cmd, data(base64)}], device: {type, mac}} -- a CTW3 "
+             "answered with 251/252 first and its cmd 230 status ~40 s later.",
+    ),
+}
+
+#: HTTP `dev_event_report` codes that are the BLE relay's plumbing, mapped to
+#: their MQTT topic names (`MQTT_TRANSPORT_TOPICS`). Same numbers on a litter
+#: box (T5) and a plain-HTTP feeder (D3). Like their MQTT twins they are not
+#: Timeline events: 53 carries an accessory's frames and is decoded, not stored.
+HTTP_BLE_RELAY_CODES: dict[str, str] = {
+    "51": "ble_relay_start",
+    "52": "ble_relay_over",
+    "53": "ble_response",
 }
 
 #: Fountain HTTP codes. Sparse until more families have HTTP captures: the W7H

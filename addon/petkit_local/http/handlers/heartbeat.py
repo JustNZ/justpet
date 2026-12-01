@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any
 from aiohttp import web
 
 from petkit_local.http.handlers._common import request_device
+from petkit_local.mqtt.ble_relay import queue_http_ble_polls
 from petkit_local.utils.coerce import to_bool
 
 if TYPE_CHECKING:
@@ -239,6 +240,9 @@ async def handle_heartbeat(request: web.Request) -> web.Response:
         device.online = True
         note_iot_status(device, request)
 
+        # Before the drain, and synchronous: an accessory this device relays
+        # gets its periodic `connect` in this very answer.
+        queue_http_ble_polls(device, request.app.get("ble_registry"))
         cmds = device.pop_commands()
         if cmds:
             ts = int(time.time())

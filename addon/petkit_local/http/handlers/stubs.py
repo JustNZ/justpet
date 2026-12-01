@@ -19,12 +19,14 @@ PetKit cloud (see the CHANGELOG's "Fidelity" entry); do not simplify them to
 """
 from __future__ import annotations
 
+import logging
 import time
 
 from aiohttp import web
 
 from petkit_local.devices import payloads
 from petkit_local.devices.base import Device
+from petkit_local.events import codes
 from petkit_local.events.ingest import (
     apply_derived_state, apply_state_snapshot, entity_for_event, from_event_report,
     parse_event_report_form,
@@ -35,6 +37,8 @@ from petkit_local.http.handlers._common import (
 from petkit_local.media.crypto import resolve_key_string as _get_aes_key
 from petkit_local.utils.capture import capture_record
 from petkit_local.web.api.sounds import sound_list_for_device
+
+log = logging.getLogger(__name__)
 
 
 async def handle_sync_time(request: web.Request) -> web.Response:
@@ -191,6 +195,22 @@ async def handle_event_report(request: web.Request) -> web.Response:
     if config.get("capture"):
         capture_record(config.get("capture_dir", "/data/capture"), "event_report",
                         {"id": petkit_id, "form": form})
+
+    # BLE relay plumbing (51/52/53): not Timeline events, exactly as their MQTT
+    # twins are not. 53 carries an accessory's frames and is decoded.
+    relay = codes.HTTP_BLE_RELAY_CODES.get(str(form.get("event_type", "")))
+    if relay is not None:
+        relay_content = form.get("content") if isinstance(form.get("content"), dict) else {}
+        if relay == "ble_response":
+            bridge = request.app.get("bridge")
+            if bridge is not None:
+                await bridge.handle_ble_response(device, {"content": relay_content})
+        else:
+            log.info("%s (id=%d): %s result=%s action=%s mac=%s", relay,
+                     petkit_id, device.device_type, relay_content.get("result", "-"),
+                     relay_content.get("action", "-"),
+                     (relay_content.get("device") or {}).get("mac", "?"))
+        return web.json_response({"result": "success"})
 
     pet_registry = request.app.get("pet_registry")
     ha_publisher = request.app.get("ha_publisher")

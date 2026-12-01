@@ -557,6 +557,11 @@ class MQTTBridge:
         (`mqtt/ble_relay.py`)."""
         return await self._ble_relay.publish_ble_command(device, ble, cmd, payload)
 
+    async def handle_ble_response(self, device: Device, params: dict) -> None:
+        """Apply a relayed BLE frame that arrived some other way than MQTT --
+        an HTTP parent's `dev_event_report` code 53 (`mqtt/ble_relay.py`)."""
+        await self._ble_relay._handle_ble_response(device, params)
+
     async def request_ble_reading(self, device: Device, ble: BLEDevice) -> bool:
         """Ask the parent for a reading from this accessory, right now
         (`mqtt/ble_relay.py`)."""

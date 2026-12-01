@@ -40,6 +40,54 @@ log = logging.getLogger(__name__)
 BLE_SESSION_HOLD_SECONDS = 30
 
 
+# --- Plain-HTTP parents -------------------------------------------------------
+# A D3/D4 has no MQTT session, but it takes the same `connect` as a heartbeat
+# service invoke (`msgType` 2) and answers through `dev_event_report` codes
+# 51/52/53 (`codes.HTTP_BLE_RELAY_CODES`). Confirmed on a D3 (fw 1.462) relaying
+# a CTW3, 2026-12-01: 51 and 52 within a second, 251/252 at once, and the
+# cmd 230 status ~40 s later. The session closes itself when `time` runs out.
+
+#: Last heartbeat-queued `connect`, per accessory id. In memory on purpose: a
+#: restart just polls once early.
+_http_poll_ts: dict[int, float] = {}
+
+
+def http_service_command(service: str, payload: dict) -> dict:
+    """A service invoke in the heartbeat queue's own shape."""
+    now = int(time.time())
+    return {"msgType": 2, "type": service, "payload": {**payload, "timestamp": now},
+            "timestamp": now}
+
+
+def http_connect_command(ble: BLEDevice) -> dict:
+    """`connect` for one accessory, the twin of `BLERelay._ble_connect(action=1)`."""
+    return http_service_command("connect", {
+        "connect_action": 1,
+        "time": BLE_SESSION_HOLD_SECONDS,
+        "device": {"type": ble.ble_type_int, "mac": ble.wire_mac},
+    })
+
+
+def queue_http_ble_polls(device: Device, ble_registry: BLERegistry | None,
+                         now: float | None = None) -> int:
+    """Queue a `connect` for each accessory an HTTP parent relays, once per
+    accessory `interval`. Synchronous, so the heartbeat can call it before it
+    drains the queue without breaking the no-await-after-pop rule. Returns how
+    many were queued."""
+    if ble_registry is None or device.mqtt_connected:
+        return 0
+    now = time.time() if now is None else now
+    queued = 0
+    for ble in ble_registry.non_k3_for_parent(device.petkit_id):
+        interval = getattr(ble, "interval", 240) or 240
+        if now - _http_poll_ts.get(ble.petkit_id, 0) < interval:
+            continue
+        _http_poll_ts[ble.petkit_id] = now
+        device.command_queue.append(http_connect_command(ble))
+        queued += 1
+    return queued
+
+
 class BLERelay:
     """Reads and writes BLE accessories through their parent's MQTT session.
 

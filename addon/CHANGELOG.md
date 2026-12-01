@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.9 — 2026-12-01 — JustNZ experimental fork
+
+- **A fountain behind a D3/D4 now reports.** Captured on a D3 (fw 1.462)
+  relaying an EverSweet Max Cordless: the heartbeat's `connect` opens the
+  session, and the D3 answers with `dev_event_report` 51 (relay started),
+  52 (link up / session over) and 53 (the accessory's frames, base64). 53 is
+  now decoded exactly like MQTT `ble_response` — water, battery, filter,
+  pump, light and the rest. 51/52/53 stay off the Timeline, like their MQTT
+  twins.
+- **Automatic readings:** an HTTP parent gets a `connect` in its heartbeat
+  once per accessory `interval` (4 min by default), so the values stay
+  current without pressing Read now.
+- Changing the fountain's settings still needs an MQTT parent; the write path
+  over HTTP has not been captured.
+
 ## 2.1.8 — 2026-12-01 — JustNZ experimental fork
 
 - **Bluetooth accessories behind a plain-HTTP parent (experimental).** A

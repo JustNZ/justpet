@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from typing import TYPE_CHECKING, Any
 
 import aiohttp
@@ -22,7 +21,7 @@ from petkit_local.devices.ble import (
 from petkit_local.ha.commands import PROPERTY_SET_SUFFIX, Refused, make_mqtt_property_set
 from petkit_local.ha.entities.ble import get_ble_entities
 from petkit_local.http.cloud_fetch import CLOUD_TIMEOUT, CloudRefused, fetch_as_device
-from petkit_local.mqtt.ble_relay import BLE_SESSION_HOLD_SECONDS
+from petkit_local.mqtt.ble_relay import http_connect_command, http_service_command
 from petkit_local.utils.coerce import to_int
 from petkit_local.utils.const import device_display_name
 from petkit_local.utils.dicts import dig_path
@@ -152,32 +151,10 @@ async def _send_k3_link(request: web.Request, parent_id: int, k3_id: int) -> str
     return "heartbeat-queue"
 
 
-def _queue_http_service(parent: Any, service: str, payload: dict[str, Any]) -> None:
-    """Queue a service invoke for a parent that is on HTTP, not MQTT.
-
-    The heartbeat twin of `bridge.publish_service`: `msgType` 2 is
-    `on_web_recv_service_invoke`, `type` the service name, `payload` its
-    params. The real cloud sends a D4 exactly this shape for `connect`
-    (`{"msgType":2,"payload":{"connect_action":0,...},"type":"connect"}`,
-    captured 2026-11-30), which is the only evidence the plain-HTTP feeders
-    take a BLE session command at all. EXPERIMENTAL: what such a parent sends
-    back once a session is open has never been captured.
-    """
-    now = int(time.time())
-    parent.command_queue.append({"msgType": 2, "type": service,
-                                 "payload": {**payload, "timestamp": now},
-                                 "timestamp": now})
-    log.info("BLE %s queued for HTTP parent %d (experimental): %s",
-             service, parent.petkit_id, payload)
-
-
-def _queue_http_connect(parent: Any, dev: BLEDevice) -> None:
-    """Ask an HTTP parent to open a BLE session, mirroring `BLERelay._ble_connect`."""
-    _queue_http_service(parent, "connect", {
-        "connect_action": 1,
-        "time": BLE_SESSION_HOLD_SECONDS,
-        "device": {"type": dev.ble_type_int, "mac": dev.wire_mac},
-    })
+def _queue_http(parent: Any, cmd: dict[str, Any]) -> None:
+    """Queue a service invoke for a parent on HTTP rather than MQTT."""
+    parent.command_queue.append(cmd)
+    log.info("BLE %s queued for HTTP parent %d", cmd.get("type"), parent.petkit_id)
 
 
 async def _nudge_relay_list(request: web.Request, parent_id: int) -> None:
@@ -198,7 +175,7 @@ async def _nudge_relay_list(request: web.Request, parent_id: int) -> None:
     if parent is None:
         return
     if not parent.mqtt_connected:
-        _queue_http_service(parent, "ble_relay_update", {"update_action": 1})
+        _queue_http(parent, http_service_command("ble_relay_update", {"update_action": 1}))
         return
     if bridge is None:
         return
@@ -470,7 +447,7 @@ async def api_ble_command(request: web.Request) -> web.Response:
         return web.json_response(
             {"error": f"{device_display_name(parent.device_type)} is not on MQTT — "
                       f"settings reach an accessory only through an MQTT parent "
-                      f"(Read now works over HTTP, experimentally)"},
+                      f"(readings work over HTTP)"},
             status=409)
 
     try:
@@ -516,13 +493,12 @@ async def api_ble_poll(request: web.Request) -> web.Response:
         return web.json_response(
             {"error": "no registered parent to relay through"}, status=409)
     if not parent.mqtt_connected:
-        # Experimental: a plain-HTTP parent (D3, D4, T4...) gets the same
-        # `connect` through its heartbeat queue. Whatever it sends back is
-        # unmapped, so it lands in the capture and the "Unhandled" log line.
-        _queue_http_connect(parent, dev)
-        hub.record_command(dev.petkit_id, "ble", "read now (HTTP, experimental)")
+        # A plain-HTTP parent (D3, D4, T4...) takes the same `connect` through
+        # its heartbeat queue and answers with dev_event_report 51/52/53.
+        _queue_http(parent, http_connect_command(dev))
+        hub.record_command(dev.petkit_id, "ble", "read now (HTTP heartbeat)")
         return web.json_response({"ok": True, "via": parent.petkit_id,
-                                  "delivered": "heartbeat-queue", "experimental": True})
+                                  "delivered": "heartbeat-queue"})
     if bridge is None or not getattr(bridge, "_client", None):
         return web.json_response({"error": "MQTT bridge is not running"}, status=409)
 

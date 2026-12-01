@@ -113,7 +113,7 @@ async def test_a_704_says_the_credential_is_ours_not_petkit_s():
             with pytest.raises(CloudRefused) as e:
                 await fetch_as_device(s, base, _device(), "dev_ble_device")
             assert "704" in str(e.value)
-            assert "sign it up" in str(e.value).lower()
+            assert "signs it up" in str(e.value).lower()
         finally:
             await up.close()
 

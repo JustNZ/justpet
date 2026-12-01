@@ -441,14 +441,10 @@ async def api_ble_command(request: web.Request) -> web.Response:
     if parent is None:
         return web.json_response(
             {"error": "no registered parent to relay through"}, status=409)
-    if bridge is None or not getattr(bridge, "_client", None):
+    if bridge is None:
         return web.json_response({"error": "MQTT bridge is not running"}, status=409)
-    if not parent.mqtt_connected:
-        return web.json_response(
-            {"error": f"{device_display_name(parent.device_type)} is not on MQTT — "
-                      f"settings reach an accessory only through an MQTT parent "
-                      f"(readings work over HTTP)"},
-            status=409)
+    if parent.mqtt_connected and not getattr(bridge, "_client", None):
+        return web.json_response({"error": "MQTT bridge is not running"}, status=409)
 
     try:
         cmd, payload = ble_command_for(dev, entity.key, value)
@@ -465,7 +461,9 @@ async def api_ble_command(request: web.Request) -> web.Response:
         dev.state.setdefault("states", {})[entity.value_path.split(".")[-1]] = value
     ble.mark_dirty()
     hub.record_command(ble_id, "ble", f"{entity.key}={value} (cmd {cmd})")
-    return web.json_response({"ok": True, "delivered": "ble", "entity": entity.key,
+    return web.json_response({"ok": True,
+                              "delivered": "ble" if parent.mqtt_connected else "heartbeat-queue",
+                              "entity": entity.key,
                               "cmd": cmd, "via": parent.petkit_id})
 
 

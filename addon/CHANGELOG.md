@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.10 — 2026-12-01 — JustNZ experimental fork
+
+- **Fountain settings through a D3/D4.** A write to an accessory whose parent
+  is on HTTP now goes out through the heartbeat as service `ble` (the same
+  `{device, payload: {cmd, data}}` MQTT carries), right behind a `connect`,
+  and once more when the parent reports the link up (event 52, action 1,
+  result 0). Works from the panel and from Home Assistant. Unconfirmed on
+  hardware: the read path is captured, this one is not yet.
+
 ## 2.1.9 — 2026-12-01 — JustNZ experimental fork
 
 - **A fountain behind a D3/D4 now reports.** Captured on a D3 (fw 1.462)

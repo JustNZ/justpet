@@ -99,3 +99,28 @@ async def test_the_heartbeat_polls_a_relayed_accessory_once_per_interval():
     # An MQTT parent is polled by `BLERelay`, not here.
     d3.mqtt_connected = True
     assert queue_http_ble_polls(d3, ble, now=9999.0) == 0
+
+
+async def test_a_write_waits_for_the_link_and_is_resent_when_it_is_up():
+    from petkit_local.mqtt.ble_relay import queue_http_ble_write
+
+    with tempfile.TemporaryDirectory() as tmp:
+        client, d3, ble, store = await _client(tmp)
+        try:
+            ble_relay._http_pending_writes.clear()
+            assert queue_http_ble_write(d3, ble.get(900001), 221, b"\x01\x02")
+            first = [json.loads(_to_heartbeat_content(x)) for x in d3.pop_commands()]
+            assert [x["type"] for x in first] == ["connect", "ble"]
+            # The D3 reports the link up (52, action=1, result=0) ...
+            r = await client.post("/6/d3/dev_event_report", data=RELAY_OVER, headers={
+                **HDR, "Content-Type": "application/x-www-form-urlencoded"})
+            assert r.status == 200
+            # ... and the write goes out again, once.
+            again = [json.loads(_to_heartbeat_content(x)) for x in d3.pop_commands()]
+            assert [x["type"] for x in again] == ["ble"]
+            assert again[0]["payload"] == first[1]["payload"]
+            await client.post("/6/d3/dev_event_report", data=RELAY_OVER, headers={
+                **HDR, "Content-Type": "application/x-www-form-urlencoded"})
+            assert d3.pop_commands() == []
+        finally:
+            await client.close()

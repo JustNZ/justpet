@@ -88,6 +88,71 @@ def queue_http_ble_polls(device: Device, ble_registry: BLERegistry | None,
     return queued
 
 
+#: Writes waiting for their HTTP parent's link to come up, per wire MAC:
+#: `(expires_at, parent_id, heartbeat command)`. See `queue_http_ble_write`.
+_http_pending_writes: dict[str, list[tuple[float, int, dict]]] = {}
+#: Frame sequence for writes through an HTTP parent, per accessory id.
+_http_seq: dict[int, int] = {}
+#: How long a write waits for the link before it is dropped.
+HTTP_WRITE_WAIT_SECONDS = 90
+
+
+def http_write_command(ble: BLEDevice, cmd: int, payload: bytes) -> dict | None:
+    """The heartbeat twin of `thing/service/ble`: the same `{device, payload:
+    {cmd, data}}` params, as service invoke `ble`. None for a cmd we never send."""
+    seq = _http_seq.get(ble.petkit_id, 0)
+    data = ble_command_frame(cmd, seq, payload)
+    if data is None:
+        return None
+    _http_seq[ble.petkit_id] = (seq + 1) & 0xFF
+    return http_service_command("ble", {
+        "device": {"type": ble.ble_type_int, "mac": ble.wire_mac},
+        "payload": {"cmd": cmd, "data": data},
+    })
+
+
+def queue_http_ble_write(device: Device, ble: BLEDevice, cmd: int, payload: bytes,
+                         now: float | None = None) -> bool:
+    """Write to an accessory through a parent that is on HTTP.
+
+    A write needs an open session (see `BLERelay.publish_ble_command`), and over
+    HTTP the session opens a few seconds AFTER the heartbeat that carried the
+    `connect` -- the D3 reports 52 `result=0` ~4 s later. So the write goes out
+    twice: right behind the `connect`, in case the parent queues it until the
+    link is up, and again once 52 says it is (`http_relay_link_up`). Every CTW3
+    and W5 write restates whole settings, so a second copy changes nothing.
+    """
+    frame = http_write_command(ble, cmd, payload)
+    if frame is None:
+        log.warning("No BLE opcode known for cmd %s (%s id=%d)",
+                    cmd, ble.ble_type, ble.petkit_id)
+        return False
+    now = time.time() if now is None else now
+    device.command_queue.append(http_connect_command(ble))
+    device.command_queue.append(frame)
+    _http_poll_ts[ble.petkit_id] = now
+    _http_pending_writes.setdefault(ble.wire_mac, []).append(
+        (now + HTTP_WRITE_WAIT_SECONDS, device.petkit_id, frame))
+    log.info("BLE cmd %d -> %s (mac=%s) queued for HTTP parent %d",
+             cmd, ble.ble_type, ble.mac, device.petkit_id)
+    return True
+
+
+def http_relay_link_up(device: Device, mac: str, now: float | None = None) -> int:
+    """An HTTP parent says its link to `mac` is up: send what was waiting for it.
+    Returns how many writes were queued."""
+    now = time.time() if now is None else now
+    waiting = _http_pending_writes.pop((mac or "").lower(), [])
+    sent = 0
+    for expires, parent_id, frame in waiting:
+        if parent_id == device.petkit_id and expires >= now:
+            device.command_queue.append(frame)
+            sent += 1
+    if sent:
+        log.info("BLE link up via parent %d: %d write(s) re-sent", device.petkit_id, sent)
+    return sent
+
+
 class BLERelay:
     """Reads and writes BLE accessories through their parent's MQTT session.
 
@@ -129,6 +194,8 @@ class BLERelay:
         Returns False when nothing could be sent, so a caller does not report
         success for a command that never left.
         """
+        if not device.mqtt_connected:
+            return queue_http_ble_write(device, ble, cmd, payload)
         if not self._bridge.connected:
             return False
         await self._ble_connect(device, ble, action=1)

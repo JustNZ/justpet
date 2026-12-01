@@ -681,7 +681,10 @@ class _FakeClient:
 
 def _bridge_with(parent_type, ble_type="ctw3", interval=0):
     reg = DeviceRegistry()
-    reg.get_or_create(petkit_id=10, device_type=parent_type, serial_number="SN10")
+    # On MQTT: these exercise the MQTT relay. An HTTP parent's path is
+    # `tests/test_http_ble_relay.py`.
+    reg.get_or_create(petkit_id=10, device_type=parent_type,
+                      serial_number="SN10").mqtt_connected = True
     ble = BLERegistry()
     ble.register(ble_type=ble_type, petkit_id=700, mac="AABBCCDDEEFF",
                  secret="s", interval=interval, link_with=10)

@@ -34,6 +34,7 @@ from petkit_local.events.ingest import (
 from petkit_local.http.handlers._common import (
     device_id, no_device_response, request_device,
 )
+from petkit_local.mqtt.ble_relay import http_relay_link_up
 from petkit_local.media.crypto import resolve_key_string as _get_aes_key
 from petkit_local.utils.capture import capture_record
 from petkit_local.web.api.sounds import sound_list_for_device
@@ -206,6 +207,11 @@ async def handle_event_report(request: web.Request) -> web.Response:
             if bridge is not None:
                 await bridge.handle_ble_response(device, {"content": relay_content})
         else:
+            # 52 with action=1 result=0 is the link coming up: writes that were
+            # waiting for it go out on the next heartbeat.
+            if (relay == "ble_relay_over" and str(relay_content.get("action")) == "1"
+                    and str(relay_content.get("result")) == "0"):
+                http_relay_link_up(device, (relay_content.get("device") or {}).get("mac", ""))
             log.info("%s (id=%d): %s result=%s action=%s mac=%s", relay,
                      petkit_id, device.device_type, relay_content.get("result", "-"),
                      relay_content.get("action", "-"),

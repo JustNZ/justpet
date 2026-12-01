@@ -1557,18 +1557,41 @@ async def test_the_panel_can_press_an_accessory_button():
         await c.close()
 
 
-async def test_an_accessory_write_says_why_it_cannot_be_delivered():
-    """A real device off MQTT still has a heartbeat queue; an accessory has
-    nothing to queue into, so silence would be a lie."""
+async def test_an_accessory_write_through_an_http_parent_rides_the_heartbeat():
+    """A parent off MQTT (a D3, a D4) takes the write as heartbeat service
+    invokes: `connect` first, then `ble` with the same params MQTT carries."""
+    import json
+
+    from petkit_local.http.handlers.heartbeat import _to_heartbeat_content
+    from petkit_local.mqtt.ble_relay import BLERelay
+
     app, reg, ble = _paired_ctw3_app()
-    reg.get(10).mqtt_connected = False
-    app["bridge"] = type("B", (), {"_client": object()})()
+    parent = reg.get(10)
+    parent.mqtt_connected = False
+
+    class _Bridge:
+        _client = None
+        connected = False
+
+        def __init__(self):
+            self.relay = BLERelay(self, reg, ble)
+
+        async def publish_ble_command(self, p, dev, cmd, payload):
+            return await self.relay.publish_ble_command(p, dev, cmd, payload)
+
+    app["bridge"] = _Bridge()
     c = await _mk_client(app)
     try:
         r = await c.post("/api/ble/700/command",
                          json={"entity": "ctw3_power", "value": "OFF"})
-        assert r.status == 409
-        assert "not on MQTT" in (await r.json())["error"]
+        assert r.status == 200, await r.text()
+        assert (await r.json())["delivered"] == "heartbeat-queue"
+        sent = [json.loads(_to_heartbeat_content(x)) for x in parent.pop_commands()]
+        assert [x["type"] for x in sent] == ["connect", "ble"]
+        write = sent[1]["payload"]
+        assert write["device"] == {"type": ble.get(700).ble_type_int,
+                                   "mac": ble.get(700).wire_mac}
+        assert isinstance(write["payload"]["cmd"], int) and write["payload"]["data"]
     finally:
         await c.close()
 

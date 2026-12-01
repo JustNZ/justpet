@@ -20,6 +20,7 @@ import asyncio
 import json
 import logging
 import time
+import urllib.parse
 from typing import TYPE_CHECKING
 
 from petkit_local.devices.ble import ble_command_frame, parser_for
@@ -111,6 +112,14 @@ def http_write_command(ble: BLEDevice, cmd: int, payload: bytes) -> dict | None:
     data = ble_command_frame(cmd, seq, payload)
     if data is None:
         return None
+    # Plain base64 here, not the urlencoded form `build_ble_frame` makes for
+    # MQTT. Every frame starts FA FC FD = "+vz9", so urlencoding always turns
+    # the first character into "%2B" -- and a D3 (fw 1.462, 2026-12-01) handed
+    # six such 221 writes acknowledged each one (`AQ==`) while every status
+    # after them still carried the old light value. The heartbeat content is
+    # JSON, which needs no form escaping; the device escapes its own uploads
+    # only because they travel in a form body.
+    data = urllib.parse.unquote(data)
     _http_seq[ble.petkit_id] = (seq + 1) & 0xFF
     return http_service_command("ble", {
         "device": {"type": ble.ble_type_int, "mac": ble.wire_mac},

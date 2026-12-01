@@ -114,6 +114,9 @@ async def test_a_write_waits_for_the_link_and_is_resent_when_it_is_up():
             assert queue_http_ble_write(d3, ble.get(900001), 221, b"\x01\x02")
             first = [json.loads(_to_heartbeat_content(x)) for x in d3.pop_commands()]
             assert [x["type"] for x in first] == ["connect", "ble"]
+            # Plain base64 in the JSON, not the urlencoded "%2Bvz9..." form.
+            data = first[1]["payload"]["payload"]["data"]
+            assert data.startswith("+vz9") and "%" not in data
             # The D3 reports the link up (52, action=1, result=0) ...
             r = await client.post("/6/d3/dev_event_report", data=RELAY_OVER, headers={
                 **HDR, "Content-Type": "application/x-www-form-urlencoded"})

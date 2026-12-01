@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.16 — 2026-12-01 — JustNZ experimental fork
+
+- **Fountain settings through a D3/D4 are sent as plain base64.** The frame
+  went out urlencoded, so every one began `%2B` instead of `+`. A D3
+  acknowledged six light writes sent that way while the fountain's next
+  status showed nothing had changed. Experimental: if a setting still springs
+  back, the capture will show it.
+
 ## 2.1.15 — 2026-12-01 — JustNZ experimental fork
 
 - **A relayed accessory with no pairing secret is no longer polled on its

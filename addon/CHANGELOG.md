@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.17 — 2026-12-01 — JustNZ experimental fork
+
+- **Fix: D4 scheduled meals dispensed nothing.** PetKit's cloud gives the D4
+  `settings.factor: 10`, the divisor it applies to a scheduled meal's amount;
+  we never sent it, so a D4 reached its meal time and fed nothing (manual
+  feeds, which do not read it, worked). It is now part of the D4's settings.
+  Power-cycle the D4 after updating so it re-reads its device info.
+- **Reverted 2.1.13's UTC shift.** A freshly booted D4 arms `t` as LOCAL time
+  (`t=39600` armed for 11:00 CET); the hour seen before came from a feeder that
+  had been running since before it was given its timezone. Meal times are
+  served as local seconds again.
+- D3/D4 now get one `latest` entry per meal (its next occurrence), as localkit
+  serves them on live hardware, instead of today's and tomorrow's.
+
 ## 2.1.16 — 2026-12-01 — JustNZ experimental fork
 
 - **Fountain settings through a D3/D4 are sent as plain base64.** The frame

@@ -33,7 +33,7 @@ from petkit_local.devices import feed_plan
 from petkit_local.http.handlers._common import request_device
 from petkit_local.events.codes import (FEED_SCHEDULE_AMOUNT_ENCODING,
                                        FEED_SCHEDULE_ESP32_SHAPE)
-from petkit_local.utils.coerce import to_float, to_int
+from petkit_local.utils.coerce import to_float
 
 log = logging.getLogger(__name__)
 #: What the cloud returns for ``nextTick`` when ``latest`` is empty — the
@@ -206,43 +206,6 @@ def note_feed_fetch(device, payload: dict, now: float, transport: str) -> None:
                                          device.config.get("feed_schedule")))
 
 
-def to_device_clock(groups: list, utc_offset: int) -> list[dict]:
-    """Re-express local meal times on an ESP32 feeder's UTC day clock.
-
-    A D3/D4 compares ``t`` with its own seconds-since-midnight, and that clock
-    runs in UTC whatever timezone it signed up with: on 2026-12-01 a D3 and two
-    D4s (Europe/Berlin, ``timezone=1.0``) stamped a manual feed at 06:31 local
-    with ``"time": 19885`` (05:31 UTC), and both D4s, served a 06:30 meal,
-    reported ``cntd`` counting down to 07:30 -- and fired nothing at 06:30.
-
-    So ``t`` is shifted by the local UTC offset, and a meal pushed across
-    midnight moves to the neighbouring weekday (06:30 Berlin stays Monday;
-    00:30 Berlin on Monday is 23:30 UTC on Sunday). Groups are then rebuilt
-    per weekday, so every day sits in exactly one group, meals newest-first,
-    empty days last. Ids follow the new ``t`` (``n_<t>``), as the app's do.
-    """
-    per_day: dict[int, list[dict]] = {d: [] for d in range(1, 8)}
-    for group in groups:
-        if not isinstance(group, dict):
-            continue
-        days = {to_int(d, 0) for d in str(group.get("re", "")).split(",")} & set(per_day)
-        for item in group.get("it") or []:
-            t_local = to_int(item.get("t"), None) if isinstance(item, dict) else None
-            if t_local is None:
-                continue
-            shift, t = divmod(t_local - utc_offset, 86400)
-            moved = {**item, "t": t, "id": f"n_{t}"}
-            for d in days:
-                per_day[(d - 1 + shift) % 7 + 1].append(moved)
-    buckets: dict[str, tuple[list[int], list[dict]]] = {}
-    for day, items in per_day.items():
-        items.sort(key=lambda m: m["t"], reverse=True)
-        key = json.dumps(items, sort_keys=True)
-        buckets.setdefault(key, ([], items))[0].append(day)
-    ordered = sorted(buckets.values(), key=lambda b: (not b[1], b[0][0]))
-    return [{"re": ",".join(map(str, days)), "it": items} for days, items in ordered]
-
-
 def build_feed_payload(feed: dict, now: float, device_type: str,
                        *, include_item_json: bool = True) -> dict:
     """Encode stored portions for the device, shared by GET and live SET.
@@ -269,11 +232,8 @@ def build_feed_payload(feed: dict, now: float, device_type: str,
     # on the wire: what is served is only what is meant to fire.
     served = feed_plan.served_feed(feed)
     esp32 = (device_type or "").lower() in FEED_SCHEDULE_ESP32_SHAPE
-    source = served.get("schedule", [_EMPTY_GROUP])
-    if esp32:
-        source = to_device_clock(source, time.localtime(now).tm_gmtoff)
     groups = []
-    for group in source:
+    for group in served.get("schedule", [_EMPTY_GROUP]):
         items = [wire_item(item) for item in group.get("it", [])]
         if esp32:
             items.sort(key=lambda item: to_float(item.get("t"), 0.0), reverse=True)
@@ -287,6 +247,18 @@ def build_feed_payload(feed: dict, now: float, device_type: str,
         for out in groups:
             out["itemJsonString"] = json.dumps(out["it"], **_ITEM_JSON)
     latest = [wire_item(item) for item in _build_latest(served, now)]
+    if esp32:
+        # One entry per meal, its next occurrence only -- what localkit serves
+        # the D3/D4 on live hardware. The D4SH capture's today-AND-tomorrow
+        # list (the same meal twice) is not evidence for this firmware.
+        seen: set[str] = set()
+        unique = []
+        for entry in latest:
+            key = entry["id"].rsplit("_", 1)[-1] if entry["id"].startswith("s_") else entry["id"]
+            if key not in seen:
+                seen.add(key)
+                unique.append(entry)
+        latest = unique
     if "deferred" in served and served["deferred"] != feed.get("deferred"):
         feed["deferred"] = served["deferred"]  # expired one-offs pruned
     return {"schedule": groups, "latest": latest,

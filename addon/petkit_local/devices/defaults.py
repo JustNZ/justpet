@@ -136,6 +136,14 @@ def default_settings(device: Device) -> dict[str, Any]:
             "surplusControl": 0, "surplusStandard": 2,
             "numLimit": 5,
         }
+        if device.device_type.lower() == "d4":
+            # The D4 divides a scheduled meal's `a` by this before dispensing
+            # (localkit: "device-side calibration factor"); PetKit's cloud
+            # serves 10 (ningjx/petkit-feeder's captured D4 device info), which
+            # is why `a` counts tenths of a portion. Without it the owner's two
+            # D4s reached a meal's time (`snxt`) and dispensed nothing, while a
+            # `feed_realtime` -- which does not read it -- worked (2026-12-01).
+            base["factor"] = 10
         if device.is_camera:
             base.update({
                 "camera": 1, "microphone": 1, "night": 1,

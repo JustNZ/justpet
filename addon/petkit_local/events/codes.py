@@ -1025,12 +1025,6 @@ FEED_SCHEDULE_AMOUNT_ENCODING = {
 #: ascending, uncovered schedule and fired nothing (2026-11-30). Graded
 #: INFERRED until a meal fires here. The Linux feeders (D4H, D4SH) are
 #: confirmed working without either and are deliberately left alone.
-#:
-#: These same models also count meal times on a UTC day clock (CONFIRMED
-#: 2026-12-01 on a D3 and two D4s in Europe/Berlin: a manual feed at 06:31
-#: local carried `"time": 19885`, and a served 06:30 meal had the D4s' own
-#: `cntd` counting to 07:30), so `http/handlers/feed.py::to_device_clock`
-#: shifts every served `t` by the local UTC offset.
 FEED_SCHEDULE_ESP32_SHAPE = frozenset({"d3", "d4"})
 
 

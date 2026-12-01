@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.11 — 2026-12-01 — JustNZ experimental fork
+
+- **Fix: a fountain relayed by a D3/D4 still showed "never reported".** The
+  device API had no handle on the BLE relay, so the frames the D3 sent in
+  `dev_event_report` 53 were accepted and dropped. They are decoded now.
+
 ## 2.1.10 — 2026-12-01 — JustNZ experimental fork
 
 - **Fountain settings through a D3/D4.** A write to an accessory whose parent

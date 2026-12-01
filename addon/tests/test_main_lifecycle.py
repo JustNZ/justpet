@@ -337,3 +337,10 @@ def _capture() -> _Collector:
 def _release(handler: _Collector) -> str:
     logging.getLogger("petkit_local.main").removeHandler(handler)
     return "\n".join(handler.lines)
+
+
+def test_the_device_api_can_reach_the_ble_relay():
+    """An HTTP parent's `dev_event_report` 53 is decoded by the bridge's BLE
+    relay; the device API app once had no `bridge` key, so a fountain relayed
+    by a D3 was accepted and silently dropped."""
+    assert 'app["bridge"] = mqtt_bridge' in WIRING_PY.read_text()

@@ -225,6 +225,10 @@ def build_services(config: Config, args: argparse.Namespace) -> Services:
 
     app = create_app(registry, app_config)
     app["ble_registry"] = ble_registry
+    # The device API needs it too: an HTTP parent (D3/D4) delivers an
+    # accessory's frames in `dev_event_report` 53, and decoding them is the
+    # bridge's BLE relay. Without this key they were accepted and dropped.
+    app["bridge"] = mqtt_bridge
     app["event_hub"] = hub
     app["event_store"] = event_store
     app["pet_registry"] = pet_registry

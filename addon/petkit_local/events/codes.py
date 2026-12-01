@@ -519,10 +519,14 @@ FEEDER_HTTP_CODES: dict[str, EventCode] = {
     ),
     "53": EventCode(
         kind=KIND_SYSTEM, label="BLE relay data", detail=True,
-        families=frozenset({"d3"}),
+        families=frozenset({"d3", "d4"}),
         note="Confirmed on a D3 (fw 1.462, HTTP capture 2026-12-01). Content "
              "{payload: [{cmd, data(base64)}], device: {type, mac}} -- a CTW3 "
-             "answered with 251/252 first and its cmd 230 status ~40 s later.",
+             "answered with 251/252 first and its cmd 230 status ~40 s later. "
+             "Also confirmed on a D4 (fw 1.302, same day): unprompted, with no "
+             "51/52 around it and no relay list from us, it posted the same "
+             "CTW3's cmd 210, 251 and 252 -- relaying from a secret it had "
+             "cached from PetKit.",
     ),
 }
 

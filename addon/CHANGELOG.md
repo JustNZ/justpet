@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.14 — 2026-12-01 — JustNZ experimental fork
+
+- **Fix: an accessory with no known pairing secret no longer wipes the one
+  its parent already has.** A feeder or litter box caches the secret PetKit
+  gave it and overwrites it with whatever our relay list says. A blank or
+  all-zero secret is now left out of the list, so the parent keeps relaying
+  with its own. A D4 that PetKit had paired with a CTW3 was seen relaying the
+  fountain on exactly that cached secret, while a D3 handed zeros had lost it.
+
 ## 2.1.13 — 2026-12-01 — JustNZ experimental fork
 
 - **Fix: scheduled meals on a D3/D4 fired an hour late (or two in summer).**

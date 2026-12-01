@@ -174,6 +174,23 @@ class BLEDevice:
         return not self.scan_type and self.ble_type not in BLE_TYPE_CONFIRMED \
             and self.ble_type != "k3"
 
+    @property
+    def secret_known(self) -> bool:
+        """Whether `secret` is a real pairing secret rather than a blank or a
+        placeholder of zeros.
+
+        A parent caches the secret it was last given and overwrites it with
+        whatever the next `dev_ble_device` list says. Confirmed on a D3
+        (fw 1.462, 2026-12-01): handed `0000000000000000` for a CTW3 that PetKit
+        had paired, every link after that ended `ble_relay_over result=1`
+        within seconds, while a D4 that was never handed a list kept the real
+        secret and went on relaying the same fountain. So an unknown secret is
+        never sent -- leaving the parent's cached one alone is the only answer
+        that cannot make things worse.
+        """
+        s = self.secret.strip()
+        return bool(s) and set(s) != {"0"}
+
     def to_ble_list_entry(self) -> dict[str, Any]:
         """One entry of the `dev_ble_device` response: what the parent must scan for."""
         return {

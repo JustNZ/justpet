@@ -195,6 +195,27 @@ async def test_the_device_is_told_to_scan_for_a_paired_accessory():
         await c.close()
 
 
+async def test_an_unknown_secret_is_never_sent_to_the_parent():
+    """A blank or all-zero secret would overwrite the real one the parent
+    cached from PetKit (a D3 lost its CTW3 that way), so such an accessory is
+    left out of the list and the parent keeps what it has."""
+    reg = DeviceRegistry()
+    reg.get_or_create(petkit_id=10, device_type="t5", serial_number="SN10")
+    ble = BLERegistry()
+    ble.register(ble_type="ctw3", petkit_id=700, mac="AABBCCDDEEFF",
+                 secret="0000000000000000", link_with=10)
+    ble.register(ble_type="w5", petkit_id=701, mac="AABBCCDDEE00",
+                 secret="", link_with=10)
+    app = create_app(reg, dict(DEVICE_CONFIG))
+    app["ble_registry"] = ble
+    c = await _client(app)
+    try:
+        body = await (await c.get("/6/t5/dev_ble_device", headers=HDR)).json()
+        assert body == {"result": {"nextTick": 3600}}
+    finally:
+        await c.close()
+
+
 async def test_nothing_paired_omits_the_list_key_entirely():
     """No accessories means NO `list` key — not `list: []`.
 

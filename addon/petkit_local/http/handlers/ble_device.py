@@ -61,7 +61,10 @@ async def handle_ble_device(request: web.Request) -> web.Response:
 
     if ble_registry:
         for ble_dev in ble_registry.non_k3_for_parent(device.petkit_id):
-            ble_list.append(ble_dev.to_ble_list_entry())
+            # A parent keeps the secret it last cached; a blank or zero one
+            # from us would overwrite a real one (`BLEDevice.secret_known`).
+            if ble_dev.secret_known:
+                ble_list.append(ble_dev.to_ble_list_entry())
 
     result: dict = {"nextTick": 3600}
     if ble_list:

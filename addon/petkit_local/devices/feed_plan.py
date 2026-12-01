@@ -496,7 +496,18 @@ async def watch_once(registry: Any, publisher: Any, hub: Any,
                     hub.publish("feed", device.petkit_id,
                                 f"missed meal {clock(meal['fire'])} - no dispense reported")
             snapshot["plan"] = plan_state(device, now)
+            if device.device_type.lower() in codes.FEED_SCHEDULE_ESP32_SHAPE:
+                # These feeders count meals on a UTC clock, so their served
+                # times move with DST: have them re-fetch when the offset does.
+                snapshot["utcoff"] = time.localtime(now).tm_gmtoff
         previous = last.get(device.petkit_id)
+        if (previous is not None and "utcoff" in snapshot
+                and previous.get("utcoff") not in (None, snapshot["utcoff"])
+                and isinstance(device.config.get("feed_schedule"), dict)):
+            log.info("Feeder %s: UTC offset changed, asking it to re-fetch its "
+                     "schedule", device_name(device))
+            device.command_queue.append({"msgType": 1, "payload": {"feed_get": "1"},
+                                         "timestamp": int(now)})
         if previous is not None and (previous.get("plan") or {}).get("foodLeft") != (
                 snapshot.get("plan") or {}).get("foodLeft"):
             # The hopper estimate lives in `config`, which only a save persists.

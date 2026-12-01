@@ -18,6 +18,35 @@ from petkit_local.http.handlers.feed import (
 from petkit_local.http.server import create_app
 
 
+def _set_tz(name):
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = name
+    time.tzset()
+    return old
+
+
+def _restore_tz(old):
+    if old is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = old
+    time.tzset()
+
+
+@pytest.fixture
+def utc_tz():
+    old = _set_tz("UTC")
+    yield
+    _restore_tz(old)
+
+
+@pytest.fixture
+def berlin_tz():
+    old = _set_tz("Europe/Berlin")
+    yield
+    _restore_tz(old)
+
+
 @pytest.fixture
 def warsaw_tz():
     """The capture came from a device in Europe/Warsaw; countdown values
@@ -92,7 +121,9 @@ async def test_single_hopper_poll_encodes_amount_without_changing_saved_portions
             results.append((await response.json())["result"])
     assert results[0] == results[1]
     group = results[0]["schedule"][0]
-    assert group["it"] == [{"id": "n_65000", "t": 65000, "a": 2 * scale}]
+    # D3/D4 count on a UTC clock: 18:03:20 CEST is served as 16:03:20.
+    t = 65000 - 7200 if device_type in ("d3", "d4") else 65000
+    assert group["it"] == [{"id": f"n_{t}", "t": t, "a": 2 * scale}]
     assert json.loads(group["itemJsonString"]) == group["it"]
     assert {entry["a"] for entry in results[0]["latest"]} == {2 * scale, 3 * scale}
     assert all("a1" not in entry and "a2" not in entry
@@ -304,7 +335,7 @@ def test_mqtt_dev_feed_get_serves_the_same_wire_encoding_as_http():
 
 @pytest.mark.parametrize("device_type,esp32", [("d3", True), ("d4", True),
                                                ("d4h", False), ("d4sh", False)])
-def test_esp32_feeders_get_meals_descending_and_every_day_covered(device_type, esp32):
+def test_esp32_feeders_get_meals_descending_and_every_day_covered(device_type, esp32, utc_tz):
     """localkit's live-tested D3/D4 shape: items newest-first and an empty group
     for the weekdays without meals. The Linux feeders keep what works."""
     from petkit_local.http.handlers.feed import build_feed_payload
@@ -322,3 +353,70 @@ def test_esp32_feeders_get_meals_descending_and_every_day_covered(device_type, e
         assert times == [25200, 58500]
         assert len(out["schedule"]) == 1
     assert feed["schedule"][0]["it"][0]["t"] == 25200  # stored order untouched
+
+
+# --- ESP32 feeders count meals on a UTC clock --------------------------------
+# 2026-12-01, Europe/Berlin: a D3 and two D4s stamped a 06:31 manual feed with
+# `"time": 19885` (05:31 UTC), and a served 06:30 meal had the D4s counting
+# down to 07:30. Monday 2026-11-30 12:00 CET is used as "now".
+BERLIN_WINTER_NOW = 1796036400.0  # 2026-11-30 12:00 CET
+BERLIN_SUMMER_NOW = 1785492000.0  # 2026-07-31 12:00 CEST
+
+
+@pytest.mark.parametrize("device_type", ["d3", "d4"])
+def test_esp32_meal_times_are_served_in_utc(device_type, berlin_tz):
+    feed = {"schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+        {"id": "n_23400", "t": 23400, "a1": 3, "a2": 0},
+        {"id": "n_43200", "t": 43200, "a1": 1, "a2": 0}]}]}
+    out = build_feed_payload(feed, BERLIN_WINTER_NOW, device_type)
+    assert len(out["schedule"]) == 1
+    group = out["schedule"][0]
+    assert group["re"] == "1,2,3,4,5,6,7"
+    assert [(m["id"], m["t"]) for m in group["it"]] == [("n_39600", 39600),
+                                                        ("n_19800", 19800)]
+    assert json.loads(group["itemJsonString"]) == group["it"]
+    assert feed["schedule"][0]["it"][0]["t"] == 23400  # stored plan untouched
+    # The countdowns stay absolute: still 06:30 local tomorrow.
+    assert out["latest"][0]["t"] == 23400 + 12 * 3600
+
+
+def test_esp32_summer_offset_is_two_hours(berlin_tz):
+    feed = {"schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+        {"id": "n_23400", "t": 23400, "a1": 3, "a2": 0}]}]}
+    out = build_feed_payload(feed, BERLIN_SUMMER_NOW, "d4")
+    assert out["schedule"][0]["it"][0]["t"] == 23400 - 7200
+
+
+def test_esp32_meal_before_utc_midnight_moves_to_the_previous_weekday(berlin_tz):
+    """00:30 Monday in Berlin is 23:30 UTC on Sunday."""
+    feed = {"schedule": [{"re": "2", "it": [
+        {"id": "n_1800", "t": 1800, "a1": 1, "a2": 0},
+        {"id": "n_28800", "t": 28800, "a1": 2, "a2": 0}]}]}
+    out = build_feed_payload(feed, BERLIN_WINTER_NOW, "d4")
+    groups = {g["re"]: [m["t"] for m in g["it"]] for g in out["schedule"]}
+    assert groups == {"1": [84600], "2": [25200], "3,4,5,6,7": []}
+    covered = sorted(int(d) for g in out["schedule"] for d in g["re"].split(","))
+    assert covered == [1, 2, 3, 4, 5, 6, 7]
+
+
+def test_linux_feeders_keep_local_meal_times(berlin_tz):
+    feed = {"schedule": [{"re": "1,2,3,4,5,6,7", "it": [
+        {"id": "n_23400", "t": 23400, "a1": 3, "a2": 0}]}]}
+    out = build_feed_payload(feed, BERLIN_WINTER_NOW, "d4h")
+    assert out["schedule"][0]["it"][0]["t"] == 23400
+
+
+async def test_esp32_feeder_refetches_when_the_utc_offset_changes(berlin_tz):
+    from petkit_local.devices import feed_plan
+
+    reg = DeviceRegistry()
+    d = reg.get_or_create(petkit_id=7, device_type="d4", serial_number="SN7")
+    d.config["feed_schedule"] = {"v": 2, "schedule": [{"re": "1", "it": []}]}
+    last: dict = {}
+    dst_start = 1774746000.0  # 2026-03-29 01:00 UTC, CET -> CEST
+    await feed_plan.watch_once(reg, None, None, last, now=dst_start - 60)
+    assert not d.command_queue
+    await feed_plan.watch_once(reg, None, None, last, now=dst_start - 1)
+    assert not d.command_queue
+    await feed_plan.watch_once(reg, None, None, last, now=dst_start + 60)
+    assert [c["payload"] for c in d.command_queue] == [{"feed_get": "1"}]

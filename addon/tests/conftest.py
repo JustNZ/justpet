@@ -21,6 +21,27 @@ from petkit_local.ai.pets import PetRegistry
 from petkit_local.events.store import EventStore
 
 
+@pytest.fixture(autouse=True)
+def _utc_by_default():
+    """Run every test in UTC, as CI does, unless it picks a zone itself.
+
+    D3/D4 schedules are served on the device's UTC clock, so a test asserting
+    a wire `t` would otherwise pass in CI and fail on a laptop in Berlin.
+    """
+    import os
+    import time
+
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = "UTC"
+    time.tzset()
+    yield
+    if old is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = old
+    time.tzset()
+
+
 def pytest_addoption(parser):
     parser.addoption("--firmware", action="store_true", default=False,
                      help="run tests that need real firmware in tests/firmware/")

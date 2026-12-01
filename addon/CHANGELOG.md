@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.13 — 2026-12-01 — JustNZ experimental fork
+
+- **Fix: scheduled meals on a D3/D4 fired an hour late (or two in summer).**
+  These feeders count meal times on a UTC clock, whatever timezone they
+  signed up with — a 06:30 meal in Berlin was armed for 07:30. Meal times are
+  now converted to the device's UTC clock when served (a meal moved across
+  midnight moves to the neighbouring weekday), and the feeders are asked to
+  re-fetch their plan when DST changes the offset. The stored plan, the panel
+  and the missed-meal watcher stay in local time; D4H/D4SH are unchanged.
+
 ## 2.1.12 — 2026-12-01 — JustNZ experimental fork
 
 - **"Import from PetKit" works for a device that never talked to PetKit

@@ -469,3 +469,53 @@ async def test_an_endpoint_this_model_does_not_have_is_not_reported_as_a_problem
     finally:
         await c.close()
         await up.close()
+
+
+async def test_import_signs_the_device_up_with_petkit_first_when_its_credential_is_ours():
+    """A device that only ever signed up with us signs with a secret PetKit
+    does not know (704). Import replays its own last signup to PetKit, adopts
+    the secret PetKit answers with, and signs the fetches with that -- no proxy
+    mode, no power cycle, and the device never needs internet."""
+    from petkit_local.http.cloud_fetch import signature
+
+    seen = {}
+
+    async def cloud(request):
+        if request.path.endswith("dev_signup"):
+            seen["signup"] = dict(await request.post())
+            return web.json_response({"result": {"id": 10, "secret": "petkitsecret"}})
+        if request.path.endswith("dev_ble_device"):
+            xd = dict(p.split("=", 1) for p in request.headers["X-Device"].split("&"))
+            seen["signed_ok"] = xd["sign"] == signature(
+                10, xd["nonce"], int(xd["timestamp"]), xd["type"], "petkitsecret")
+            return web.json_response({"result": {"list": [
+                {"id": 400000001, "mac": "aabbccddeeff", "secret": "real",
+                 "interval": 240, "type": 24}]}})
+        return web.json_response({"result": {}})
+
+    reg, ble = _registries()
+    reg.get(10).config["signup_form"] = {"id": "10", "sn": "SN10", "mac": "aabbccddeeff"}
+    up, base = await _fake_cloud(cloud)
+    c = await _client(_panel(reg, ble, base))
+    try:
+        body = await (await c.post("/api/ble/import",
+                                   data=json.dumps({"device_id": 10}))).json()
+        assert seen["signup"] == {"id": "10", "sn": "SN10", "mac": "aabbccddeeff"}
+        assert reg.get(10).api_secret == "petkitsecret"
+        assert seen["signed_ok"]
+        assert body["imported"] == 1 and ble.get(400000001).secret == "real"
+    finally:
+        await c.close()
+        await up.close()
+
+
+async def test_a_signup_is_remembered_for_replaying_to_petkit():
+    reg, ble = _registries()
+    c = await _device_app(reg, ble)
+    try:
+        r = await c.post("/6/d3/dev_signup", data="id=55&sn=SNX&mac=aabbccddee01&chipid=1",
+                         headers={"Content-Type": "application/x-www-form-urlencoded"})
+        assert r.status == 200
+        assert reg.get(55).config["signup_form"]["chipid"] == "1"
+    finally:
+        await c.close()

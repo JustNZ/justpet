@@ -139,10 +139,51 @@ async def fetch_as_device(session: aiohttp.ClientSession, upstream: str, device,
         if code == 704:
             raise CloudRefused(
                 f"{endpoint}: PetKit rejected the signature (704). This device's "
-                "credential is one we issued, not one PetKit knows — sign it up "
-                "with PetKit first.")
+                "credential is one we issued, not one PetKit knows. Import signs it "
+                "up with PetKit by itself once the device has signed up with the "
+                "add-on again (it does so about hourly) — try again after that.")
         raise CloudRefused(f"{endpoint}: PetKit refused with {code} "
                            f"{error.get('msg', '')}".strip())
 
     log.info("Asked PetKit for %s as device %d", endpoint, device.petkit_id)
     return payload
+
+
+async def signup_upstream(session: aiohttp.ClientSession, upstream: str, device) -> str:
+    """Sign `device` up with PetKit, as the device itself would, and adopt the
+    API secret PetKit answers with. Returns that secret.
+
+    The body is the device's own last `dev_signup` form, replayed verbatim
+    (`device.config["signup_form"]`). `dev_signup` carries no `X-Device`
+    signature -- it is how a device GETS its secret -- so nothing here needs a
+    credential we do not have. It is the same request proxy mode forwards when
+    a device reboots; this just sends it on a button, from the add-on, so the
+    device needs neither internet nor a power cycle.
+
+    Raises:
+        CloudRefused: no form recorded yet, a non-200, or no secret in the reply.
+    """
+    form = (device.config or {}).get("signup_form")
+    if not isinstance(form, dict) or not form:
+        raise CloudRefused("dev_signup: this device has not signed up with the "
+                           "add-on since it learned to remember the request -- "
+                           "it does so about once an hour; try again later.")
+    url = f"{upstream}/6/{device.device_type}/dev_signup"
+    async with session.post(url, data=form, headers={"User-Agent": USER_AGENT},
+                            ssl=True) as resp:
+        raw = await resp.read()
+        if resp.status != 200:
+            raise CloudRefused(f"dev_signup: PetKit answered HTTP {resp.status}",
+                               status=resp.status)
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        raise CloudRefused("dev_signup: PetKit sent something that is not JSON") from None
+    result = payload.get("result") if isinstance(payload, dict) else None
+    secret = result.get("secret") if isinstance(result, dict) else None
+    if not isinstance(secret, str) or not secret:
+        error = payload.get("error") if isinstance(payload, dict) else None
+        raise CloudRefused(f"dev_signup: PetKit gave no secret ({error or 'empty reply'})")
+    device.api_secret = secret
+    log.info("Signed device %d up with PetKit; adopted its API secret", device.petkit_id)
+    return secret

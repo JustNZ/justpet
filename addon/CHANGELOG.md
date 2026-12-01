@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.12 — 2026-12-01 — JustNZ experimental fork
+
+- **"Import from PetKit" works for a device that never talked to PetKit
+  through the add-on.** Such a device signs with a secret we issued, and
+  PetKit answered 704 to everything. The add-on now remembers each device's
+  own `dev_signup` request and, on Import, replays it to PetKit itself,
+  adopts the secret PetKit answers with, and signs the fetches with that. No
+  proxy mode, no power cycle, and the device itself needs no internet.
+
 ## 2.1.11 — 2026-12-01 — JustNZ experimental fork
 
 - **Fix: a fountain relayed by a D3/D4 still showed "never reported".** The

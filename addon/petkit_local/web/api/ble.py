@@ -20,7 +20,9 @@ from petkit_local.devices.ble import (
 )
 from petkit_local.ha.commands import PROPERTY_SET_SUFFIX, Refused, make_mqtt_property_set
 from petkit_local.ha.entities.ble import get_ble_entities
-from petkit_local.http.cloud_fetch import CLOUD_TIMEOUT, CloudRefused, fetch_as_device
+from petkit_local.http.cloud_fetch import (
+    CLOUD_TIMEOUT, CloudRefused, fetch_as_device, signup_upstream,
+)
 from petkit_local.mqtt.ble_relay import http_connect_command, http_service_command
 from petkit_local.utils.coerce import to_int
 from petkit_local.utils.const import device_display_name
@@ -323,6 +325,20 @@ async def api_ble_import(request: web.Request) -> web.Response:
     results: list[dict[str, Any]] = []
     paired: list[Any] = []
     async with aiohttp.ClientSession(timeout=CLOUD_TIMEOUT) as session:
+        # A device that has only ever signed up with US signs with a secret
+        # PetKit does not know (704 on everything). Sign it up with PetKit
+        # first, from here, with its own last signup request.
+        if not device.api_secret and device.config.get("signup_form"):
+            try:
+                await signup_upstream(session, _cloud_upstream(request), device)
+                reg.mark_dirty()
+            except CloudRefused as e:
+                results.append({"endpoint": "dev_signup", "outcome": str(e)})
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                return web.json_response(
+                    {"error": f"could not reach PetKit: {e}"}, status=502)
         for endpoint in endpoints:
             try:
                 payload = await fetch_as_device(

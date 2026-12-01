@@ -154,6 +154,14 @@ async def handle_signup(request: web.Request) -> web.Response:
                  "MAC (%s). The same device will always get this id back.",
                  device_type, petkit_id, mac or "no mac")
 
+    # Kept verbatim so the add-on can sign the device up with PetKit ITSELF
+    # (`http/cloud_fetch.py::signup_upstream`) and learn the secret PetKit
+    # verifies -- without proxy mode and without power-cycling the device.
+    form = request.get("form") or {}
+    if isinstance(form, dict) and form and device.config.get("signup_form") != form:
+        device.config["signup_form"] = dict(form)
+        registry.mark_dirty()
+
     bt_mac = device_field(request, "bt_mac")
     if bt_mac and not device.config.get("bt_mac"):
         device.config["bt_mac"] = bt_mac

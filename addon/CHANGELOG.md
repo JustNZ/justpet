@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.15 — 2026-12-01 — JustNZ experimental fork
+
+- **A relayed accessory with no pairing secret is no longer polled on its
+  own.** A D3 or D4 told to connect to a fountain it has no secret for tries
+  MQTT and then signs up again, every 4 minutes. Automatic polls now wait
+  until "Import from PetKit" has the secret; "Read now" still asks once.
+
 ## 2.1.14 — 2026-12-01 — JustNZ experimental fork
 
 - **Fix: an accessory with no known pairing secret no longer wipes the one

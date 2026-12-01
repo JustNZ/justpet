@@ -86,8 +86,11 @@ async def test_the_heartbeat_polls_a_relayed_accessory_once_per_interval():
     d3 = reg.get_or_create(petkit_id=400003115, device_type="d3", serial_number="SN-D3")
     ble = BLERegistry()
     ble.register(ble_type="ctw3", petkit_id=900001, mac=MAC.upper(), link_with=d3.petkit_id,
-                 interval=240)
+                 interval=240, secret="0000000000000000")
     ble_relay._http_poll_ts.clear()
+    # No secret known: the parent is not sent off on a link that cannot work.
+    assert queue_http_ble_polls(d3, ble, now=500.0) == 0
+    ble.get(900001).secret = "a1b2c3d4e5f60708"
     assert queue_http_ble_polls(d3, ble, now=1000.0) == 1
     assert queue_http_ble_polls(d3, ble, now=1100.0) == 0
     assert queue_http_ble_polls(d3, ble, now=1300.0) == 1

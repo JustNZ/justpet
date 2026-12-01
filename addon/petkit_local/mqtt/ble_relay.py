@@ -79,6 +79,13 @@ def queue_http_ble_polls(device: Device, ble_registry: BLERegistry | None,
     now = time.time() if now is None else now
     queued = 0
     for ble in ble_registry.non_k3_for_parent(device.petkit_id):
+        # Without a pairing secret the link cannot come up, and the attempt is
+        # not free: a D3 (fw 1.462) and a D4 (fw 1.302) told to `connect` to an
+        # accessory they were not handed a secret for went on to try MQTT and
+        # then signed up again, every time (2026-12-01). So nothing polls on
+        # its own until Import has the secret; Read now still can.
+        if not ble.secret_known:
+            continue
         interval = getattr(ble, "interval", 240) or 240
         if now - _http_poll_ts.get(ble.petkit_id, 0) < interval:
             continue

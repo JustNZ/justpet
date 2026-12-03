@@ -1,21 +1,37 @@
 # Changelog
 
-## 2.2.0 — 2026-12-03 — JustNZ experimental fork
+## 2.2.1 — 2026-12-03
 
-- **New Home page in the panel.** One card per device with its own name, a
-  status badge, the three values that matter (litter level, N50/N60 days,
-  desiccant, filter, water, battery …), the buttons used daily (Clean,
-  Deodorize, Light, Feed now) and, for a litter box, today's last visit and
-  visit count. Open problems (fault, bin full, water low, filter due …) sit in a
-  banner at the top. Tapping a card opens that device's full panel.
-- **Navigation reduced to Home, History, Pets and More.** The technical pages
-  (Devices, Provision, Log, Capture, Patchers, Setup) moved behind More. On a
-  phone the bar sits at the bottom. The open page is kept in the address, so a
-  reload stays where it was.
+The panel and the Home Assistant sidebar are now called JustPet.
+
+### Improved
+
+- The panel's title, its header and the sidebar entry in Home Assistant read
+  "JustPet" instead of "PetKit Local". Device and model names are unchanged.
+
+## 2.2.0 — 2026-12-03
+
+A new Home page that shows your pets' devices the way an app would, and a
+simpler navigation around it.
+
+### New
+
+- **Home page.** One card per device with its own name, a status badge, the
+  three values that matter (litter level, N50/N60 days left, desiccant, filter,
+  water, battery), the buttons you use daily (Clean, Deodorize, Light, Feed now)
+  and, for a litter box, today's last visit and number of visits. Open problems
+  such as a full waste bin, low water or a due filter sit in a banner at the
+  top. Tapping a card opens the device's full panel.
 - **German or English**, switchable under More. Home, the navigation and More
-  are translated; the technical pages stay English.
-- Line icons (Lucide, ISC licence) instead of emoji, inline so the panel works
-  offline.
+  are translated; the technical pages stay in English.
+
+### Improved
+
+- The navigation is down to Home, History, Pets and More. Devices, Provision,
+  Log, Capture, Patchers and Setup moved behind More. On a phone the bar sits at
+  the bottom of the screen.
+- Reloading the panel keeps the page you were on.
+- Line icons instead of emoji.
 
 ## 2.1.18 — 2026-12-03 — JustNZ experimental fork
 

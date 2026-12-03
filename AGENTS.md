@@ -177,6 +177,33 @@ substitutes its own base image, one with no Python, and the build dies with `pip
 Dockerfile is the single source of truth now — hardcode `FROM`, and key anything per-arch on
 BuildKit's own `TARGETARCH` (which is what the 32-bit-ARM glibc base does).
 
+## Releases and the changelog
+
+`addon/CHANGELOG.md` is what Home Assistant shows in the add-on's update dialog,
+so it is written for the people running the add-on, in English, newest first.
+Every entry from 2.2.0 on has the same shape:
+
+```md
+## 2.3.0 — 2026-12-24
+
+One sentence: what this release is about, for an owner.
+
+### New
+- ...
+### Improved
+- ...
+### Fixed
+- ...
+```
+
+Leave out a section that has nothing in it. One bullet per user-visible change,
+saying what changed for the owner and what they have to do (power-cycle a
+device, press a button), with a **bold lead-in** where it helps scanning. The
+evidence, firmware functions and protocol details belong in the commit message
+and the code, not here. A release bumps the version in all three places
+`tests/test_version.py` checks (`config.yaml`, `pyproject.toml`,
+`utils/const.py`) plus `FORK_NOTES.md`, and is cut by pushing a `v*` tag.
+
 ## Known limitations / unverified
 
 - **MQTT-side, a real T5 has now connected — the transport is confirmed, the semantics are not.**

@@ -2,6 +2,7 @@ import { api, esc, toast, relTime, copyText } from './core.js';
 import { onAction, onChange, onToggle, renderSection } from './delegate.js';
 import { help } from './help.js';
 import { t } from './i18n.js';
+import { composeOwnerDevice } from './owner-device.js';
 import { SHOW_ALL, entityTable, controlRow } from './entities.js';
 import { DEVLOG_REASONS } from './log.js';
 
@@ -9,10 +10,16 @@ import { DEVLOG_REASONS } from './log.js';
 // appear twice with the same ids. Selection survives WebSocket refreshes.
 let DEVICE_PAGE = null;
 function setDevicePage(key) {
+  const changed = DEVICE_PAGE !== key;
   DEVICE_PAGE = key;
   const box = document.getElementById('devPanels');
   const host = document.getElementById(key ? 'devicePagePanels' : 'tab-devices');
   if (box && host && box.parentElement !== host) host.appendChild(box);
+  if (changed && key && box) {
+    box.innerHTML = `<p class="mut" role="status">${esc(t('device.loading'))}</p>`;
+    const title = document.getElementById('devicePageTitle');
+    if (title) title.textContent = t('device.loading');
+  }
 }
 
 let DEVICES = [];
@@ -166,7 +173,7 @@ async function loadDevices() {
     // entities and resolved values included.
     panel.querySelector('summary').innerHTML = accSummary(a);
     const body = panel.querySelector('.devbody');
-    if (panel.open && !body.contains(document.activeElement)) body.innerHTML = accBody(a);
+    if (panel.open && !body.contains(document.activeElement)) paintAccessory(panel, a);
   }
 }
 
@@ -201,7 +208,7 @@ onToggle('acc-panel', el => {
   setSecOpen(id, 'panel', el.open);
   if (el.open) {
     const a = ACCESSORIES.find(x => x.petkit_id === id);
-    if (a) el.querySelector('.devbody').innerHTML = accBody(a);
+    if (a) paintAccessory(el, a);
   }
 });
 
@@ -221,6 +228,19 @@ function accSummary(a) {
     <span class="mut dp-meta">${esc((a.entities || []).length)} entities · ${esc(seen)}</span>`;
 }
 
+function ownerOptions(id, accessory = false) {
+  return {
+    accessory,
+    advancedOpen: secOpen(id, 'ownerAdvanced', false),
+    settingsOpen: secOpen(id, 'ownerSettings', false),
+    schedulesOpen: secOpen(id, 'ownerSchedules', false),
+  };
+}
+function paintAccessory(panel, a) {
+  const body = panel.querySelector('.devbody');
+  body.innerHTML = accBody(a);
+  if (DEVICE_PAGE) composeOwnerDevice(body, a, ownerOptions(a.petkit_id, true));
+}
 function accBody(a) {
   const ents = a.entities || [];
   const sensors = ents.filter(e => e.component === 'sensor' || e.component === 'binary_sensor');
@@ -244,7 +264,7 @@ function accBody(a) {
     and please say which value worked.</p></div>`
       : ''
   }
-  <div class="card"><h3>Actions${help(
+  <div class="card" data-owner="actions"><h3>Actions${help(
     'Read now is about the relay rather than the accessory: it speaks only when its parent is told to open a Bluetooth session, and otherwise that happens on a timer up to the poll interval away. The rest are the accessory’s own — a filter reset carries no settings and is the one write that works before it has ever reported.',
   )}</h3>
     <div><button class="act" data-action="ble-read-now" data-id="${esc(a.petkit_id)}">Read now</button>${actions
@@ -262,7 +282,7 @@ function accBody(a) {
   }
   ${
     controls.length
-      ? `<div class="card"><h3>Controls</h3><div class="ctrls">${controls
+      ? `<div class="card" data-owner="controls"><h3>Controls</h3><div class="ctrls">${controls
           .map(e => controlRow(a.petkit_id, e, 'ble'))
           .join('')}</div>
     <p class="sub" style="margin:8px 0 0">Settings travel as one block, so a change needs a reading first — before the accessory has reported, a write is refused rather than guessed at.</p></div>`
@@ -321,6 +341,7 @@ function paintPanelBody(id) {
   // ~10s, a repaint would silently wipe a half-typed raw command or schedule.
   if (body.contains(document.activeElement)) return;
   body.innerHTML = renderPanelBody(d);
+  if (DEVICE_PAGE) composeOwnerDevice(body, d, ownerOptions(id));
 }
 
 // The device echoes back which mugshots it actually holds, as the
@@ -789,7 +810,7 @@ function renderPanelBody(d) {
 
   ${
     d.actions.length
-      ? `<div class="card"><h3>Actions${help(
+      ? `<div class="card" data-owner="actions"><h3>Actions${help(
           d.mqtt_connected
             ? 'This device has a live MQTT session, so a command reaches it immediately.'
             : "This device is not on MQTT, so a command waits in a queue until its next HTTP heartbeat — about 10 seconds. Nothing is lost, it just isn't instant.",
@@ -801,7 +822,7 @@ function renderPanelBody(d) {
 
   ${
     controls.length
-      ? `<div class="card"><h3>Controls</h3>
+      ? `<div class="card" data-owner="controls"><h3>Controls</h3>
     <div class="ctrls">${controls.map(e => controlRow(d.id, e)).join('')}</div></div>`
       : ''
   }

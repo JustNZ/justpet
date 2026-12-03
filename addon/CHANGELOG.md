@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.4.0 — 2026-12-03
+
+Home and device pages now feel more like a modern pet-care app, with everyday
+controls up front and technical details tucked away.
+
+### New
+
+- **Devices at a glance.** Original device illustrations, clear status indicators
+  and large action buttons give each device its own app-style overview.
+- **Today's activity.** Litter-box pages show recorded visits and their average
+  duration; feeder pages show recorded feeding events and the latest activity.
+  Unavailable activity data is shown explicitly.
+
+### Improved
+
+- **Easier everyday controls.** Smart settings and schedules open in their own
+  sections. Diagnostics, raw state and other technical tools are under Advanced.
+- **A fresh Home page.** Airy cards, blue accents and matching light and dark
+  themes work on phones and larger screens. Pet weight is shown in kilograms.
+
+### Fixed
+
+- Switching device pages clears the previous device's actions while the new
+  page loads, so an old device's buttons cannot be pressed by mistake.
+
 ## 2.3.0 — 2026-12-03
 
 A calmer Home page and dedicated device pages make everyday controls easier to reach,

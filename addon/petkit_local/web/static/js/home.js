@@ -8,6 +8,7 @@ import { api, esc, toast } from './core.js';
 import { onAction } from './delegate.js';
 import { icon, KIND_ICON, ACTION_ICON } from './icons.js';
 import { t, has, cap, getLang, onLangChange } from './i18n.js';
+import { deviceArt } from './device-art.js';
 import { thumbUrl } from './media.js';
 
 //: How long a pressed quick-action stays disabled, against double presses.
@@ -53,7 +54,13 @@ function whenText(v) {
 }
 
 //: Binary sensors whose ON means "something is low or missing".
-const LACK_KEYS = new Set(['water_lack', 'w5_water_missing', 'ctw3_water_lack', 'liquid_lack']);
+const LACK_KEYS = new Set([
+  'water_lack',
+  'w5_water_missing',
+  'ctw3_water_lack',
+  'liquid_lack',
+  'food_low',
+]);
 //: Binary sensors whose ON means "running".
 const RUN_KEYS = new Set(['w5_running', 'ctw3_running']);
 
@@ -86,6 +93,8 @@ function tileValue(e) {
     const n = Number(v);
     return [`${num(n)} %`, isFinite(n) && n <= 20];
   }
+  if (e.key === 'pet_weight' && e.unit === 'g' && Number.isFinite(Number(v)))
+    return [num(Number(v) / 1000, 1) + ' kg', false];
   if (typeof v === 'number')
     return [num(v, Number.isInteger(v) ? 0 : 1) + (e.unit ? ' ' + e.unit : ''), false];
   if (typeof v === 'boolean') return [v ? t('val.yes') : t('val.no'), false];
@@ -144,6 +153,7 @@ function cardHtml(d, visits) {
     <div class="hm-top"><div class="hm-ico">${kindIcon}</div>
       <div class="hm-name"><a class="hm-n" href="#${d.ble ? 'accessory' : 'device'}/${esc(d.id)}">${esc(d.name)}</a>${sub ? `<div class="hm-sub">${esc(sub)}</div>` : ''}</div>
       ${status}</div>
+    <div class="hm-product">${deviceArt(d.type)}<span>${esc(d.model)}</span></div>
     ${d.tiles.length ? `<div class="hm-tiles">${d.tiles.map(tileHtml).join('')}</div>` : ''}
     ${actions}
     ${d.kind === 'litter' ? visitHtml(visits) : ''}
@@ -171,7 +181,7 @@ function render() {
     return;
   }
   const devices = home.devices || [];
-  let html = `<h2 class="hm-title">${esc(t('home.title'))}</h2>`;
+  let html = `<div class="home-heading"><div><p class="app-eyebrow">${esc(t('app.homeEyebrow'))}</p><h2 class="hm-title">${esc(t('app.homeTitle'))}</h2></div><button class="app-add" data-action="goto-tab" data-tab="provision" aria-label="${esc(t('home.empty.cta'))}">+</button></div>`;
   if (!devices.length) {
     html += `<div class="empty"><div class="big">${icon('paw')}</div><b>${esc(t('home.empty'))}</b>
       <p><a data-action="goto-tab" data-tab="provision">${esc(t('home.empty.cta'))}</a></p></div>`;
@@ -226,4 +236,4 @@ onAction('home-cmd', async el => {
   }, REENABLE_MS);
 });
 
-export { loadHome, scheduleHome };
+export { loadHome, scheduleHome, tileHtml, problemText };

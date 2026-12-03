@@ -156,3 +156,33 @@ console.log('ROUTES_OK');
     )
     r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and "ROUTES_OK" in r.stdout, r.stderr
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_owner_activity_uses_recorded_sessions_and_keeps_missing_data_unknown(tmp_path):
+    owner_js = JS_DIR / "owner-device.js"
+    harness = tmp_path / "owner_activity.mjs"
+    harness.write_text(
+        DOM_STUB
+        + f"const {{activityHtml}} = await import({owner_js.as_uri()!r});\n"
+        + """
+const assert = (await import('node:assert/strict')).default;
+const html = activityHtml({sessions: [
+  {kind: 'visit', duration_sec: 60, ts: 100, pet_name: '<img src=x>'},
+  {kind: 'visit', duration_sec: 90, ts: 200, pet_name: '<img src=x>'},
+  {kind: 'event', event_kind: 'cleaning', duration_sec: 300, ts: 300},
+]}, 'litter');
+assert.ok(html.includes('2<small>'));
+assert.ok(html.includes('75<small>s'));
+assert.ok(!html.includes('<img src=x>'), 'pet names are escaped');
+assert.ok(html.includes('&lt;img src=x&gt;'));
+assert.ok(!activityHtml({error: 'offline'}, 'litter').includes('daily-stats'));
+assert.ok(!activityHtml(null, 'litter').includes('daily-stats'));
+const empty = activityHtml({sessions: []}, 'litter');
+assert.ok(empty.includes('0<small>'));
+assert.ok(empty.includes('—'), 'no average is invented before any visits');
+console.log('ACTIVITY_OK');
+"""
+    )
+    r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "ACTIVITY_OK" in r.stdout, r.stderr

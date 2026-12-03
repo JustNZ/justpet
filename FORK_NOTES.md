@@ -25,6 +25,14 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.4.0
+
+The owner-facing pages use a product-first app layout: original SVG device
+illustrations, large action buttons, daily activity summaries and collapsible
+settings/schedule editors. Technical panels remain available under Advanced
+and More. Existing editors are moved rather than duplicated, preserving their
+command handlers, confirmation prompts and in-progress edits.
+
 ## Release 2.3.0
 
 The Home page uses an Origami-inspired light/dark design and locally hosted
@@ -35,8 +43,8 @@ Raw telemetry and existing Home Assistant entity identities are preserved.
 
 ## Packaging
 
-The fork's add-on version is `2.3.0`, published as
-`ghcr.io/justnz/petkit-local:2.3.0` by the existing multi-architecture release
+The fork's add-on version is `2.4.0`, published as
+`ghcr.io/justnz/petkit-local:2.4.0` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

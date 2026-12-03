@@ -343,9 +343,10 @@ evidence grade on every row, the MQTT authentication, the media encryption and t
 visit's chunks, the on-device patches, and the handful of device behaviours that only ever show up
 in a capture.
 
-The panel’s Home design is inspired by [Origami](https://github.com/hazymorning/origami):
-warm neutral surfaces, sage accents and rounded device cards. Its locally hosted Montserrat font
-is distributed under the [SIL Open Font License](addon/petkit_local/web/static/fonts/OFL.txt).
+The owner-facing panel uses an app-style layout with original device illustrations,
+daily activity summaries and dedicated controls. Technical information stays under Advanced.
+The bundled Montserrat font is distributed under the
+[SIL Open Font License](addon/petkit_local/web/static/fonts/OFL.txt).
 
 ## ⚖️ License
 

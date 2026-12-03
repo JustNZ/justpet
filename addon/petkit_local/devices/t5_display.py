@@ -44,7 +44,14 @@ the button again fixes that.
 """
 from __future__ import annotations
 
-from typing import Any
+import asyncio
+import logging
+import time
+from typing import Any, Awaitable, Callable
+
+from petkit_local.utils.coerce import to_float, to_int
+
+log = logging.getLogger(__name__)
 
 #: `Oled_Init`'s command bytes, in the order `ctrl` sends them.
 OLED_INIT_COMMANDS: tuple[int, ...] = (
@@ -97,3 +104,103 @@ def reinit_frame() -> dict[str, Any]:
     because both the MQTT `user/get` publish and the heartbeat queue take one.
     """
     return {"msgType": 0, "user_cmd": {"run_cmd": reinit_script()}}
+
+
+# --- the optional scheduled re-init ------------------------------------------
+#
+# A freeze cannot be detected: SPI to this panel is write-only and `ctrl` never
+# learns it froze. So the only automatic remedy is a preventive re-init on a
+# timer, and that is VISIBLE: a re-init sent to a healthy panel was watched on
+# hardware (2026-12-03) and gives a short flicker, then the normal picture. That
+# is why it is opt-in, per device, with a user-chosen interval, and why a box
+# that is working is left alone until it is idle again.
+
+#: `config["local"]` keys: ours, never served to the device.
+AUTO_KEY = "displayAutoReinit"
+INTERVAL_KEY = "displayReinitInterval"
+LAST_KEY = "displayLastReinit"
+
+DEFAULT_INTERVAL_MIN = 60
+MIN_INTERVAL_MIN = 15
+MAX_INTERVAL_MIN = 1440
+
+#: A device not heard from for this long is left alone. A frame queued for a
+#: device that is gone would fire whenever it came back, at no chosen time.
+ONLINE_WITHIN_S = 300
+
+WATCH_INTERVAL_S = 60.0
+
+#: `state_tables.WORK_MODE_IDLE`, repeated so this module keeps to `utils`.
+_IDLE = -1
+
+
+def local_defaults() -> dict[str, Any]:
+    """What the two controls show before anyone sets them: off, hourly."""
+    return {AUTO_KEY: 0, INTERVAL_KEY: DEFAULT_INTERVAL_MIN}
+
+
+def _busy(device: Any) -> bool:
+    """The box is doing something the display is showing: a work cycle, a spray
+    or the light. Redrawing under those is exactly the flicker to avoid."""
+    state = device.state or {}
+    mode = state.get("workingState")
+    if mode is not None and mode != _IDLE:
+        return True
+    return bool(state.get("deodorizing")) or bool(state.get("lightOn"))
+
+
+def is_due(device: Any, now: float) -> bool:
+    """Whether a scheduled re-init should go to `device` now."""
+    if str(getattr(device, "device_type", "")).lower() != "t5":
+        return False
+    local = device.config.get("local") or {}
+    if not to_int(local.get(AUTO_KEY), 0):
+        return False
+    minutes = to_int(local.get(INTERVAL_KEY), DEFAULT_INTERVAL_MIN)
+    minutes = min(max(minutes, MIN_INTERVAL_MIN), MAX_INTERVAL_MIN)
+    if now - to_float(local.get(LAST_KEY), 0.0) < minutes * 60:
+        return False
+    contact = max(device.last_heartbeat, device.last_state_report,
+                  device.last_seen, device.last_mqtt)
+    if now - contact > ONLINE_WITHIN_S:
+        return False
+    return not _busy(device)
+
+
+def mark_sent(device: Any, now: float) -> None:
+    """Restart the interval. A button press counts too, so an hourly schedule
+    does not flicker the panel again minutes after someone pressed it."""
+    device.config.setdefault("local", {})[LAST_KEY] = now
+
+
+Deliver = Callable[[Any, str, dict[str, Any]], Awaitable[Any]]
+
+
+async def watch_once(registry: Any, deliver: Deliver, suffix: str,
+                     now: float | None = None) -> int:
+    """Send every due re-init once. Returns how many went out."""
+    now = time.time() if now is None else now
+    sent = 0
+    for device in registry.all():
+        if not is_due(device, now):
+            continue
+        mark_sent(device, now)
+        await deliver(device, suffix, reinit_frame())
+        log.info("Scheduled display re-init sent to device %d", device.petkit_id)
+        sent += 1
+    if sent:
+        mark = getattr(registry, "mark_dirty", None)
+        if mark is not None:
+            mark()
+    return sent
+
+
+async def watch_loop(registry: Any, deliver: Deliver, suffix: str,
+                     interval: float = WATCH_INTERVAL_S) -> None:
+    """Forever: re-init each T5 whose owner turned the schedule on."""
+    while True:
+        try:
+            await watch_once(registry, deliver, suffix)
+        except Exception:  # noqa: BLE001 - a watcher that dies watches nothing
+            log.exception("Display re-init watcher iteration failed")
+        await asyncio.sleep(interval)

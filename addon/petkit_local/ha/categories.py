@@ -27,7 +27,8 @@ from petkit_local.ha.discovery import EntityDef
 from petkit_local.ha.entities.buttons import (
     FEEDER_BUTTONS, FEEDER_CAMERA_BUTTONS, FEEDER_DUAL_BUTTONS,
     FOUNTAIN_BUTTONS, FOUNTAIN_W7H_BUTTONS,
-    LITTER_BUTTONS, LITTER_CAMERA_BUTTONS, LITTER_T5_BUTTONS, LITTER_T6_BUTTONS,
+    LITTER_BUTTONS, LITTER_CAMERA_BUTTONS, LITTER_T5_BUTTONS,
+    LITTER_T5_DISPLAY_SCHEDULE, LITTER_T6_BUTTONS,
 )
 from petkit_local.ha.entities.camera import CAMERA_ENTITIES
 from petkit_local.ha.entities.events import (
@@ -194,7 +195,7 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
             # mechanism, and the only one that reports its state.
             ("t6", (*LITTER_T6_BUTTONS, *LITTER_PACKAGING_SENSORS)),
             # Its display re-init drives T5 GPIOs; see `devices/t5_display.py`.
-            ("t5", (*LITTER_T5_BUTTONS,)),
+            ("t5", (*LITTER_T5_BUTTONS, *LITTER_T5_DISPLAY_SCHEDULE)),
         ),
         # The Purobot Ultra has no N50 cartridge, so the button that claims to
         # reset one cannot be right on this model — and it is not merely inert.

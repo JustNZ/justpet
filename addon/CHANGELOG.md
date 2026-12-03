@@ -9,8 +9,15 @@
   firmware only initialises it at boot. The button repeats that boot-time init
   from a shell command (reset pin plus the 23 init bytes read out of `ctrl`),
   which brought a frozen panel back on hardware. No patch is needed on the
-  device. Pressing it on a working display is harmless. T5 only: the pins are
-  that model's wiring.
+  device. Pressing it on a working display only flickers it briefly. T5 only:
+  the pins are that model's wiring.
+- **Optional: re-initialise the T5 display on a timer.** A freeze cannot be
+  detected (the panel cannot be read back, and the firmware never notices), so
+  the switch "Reinitialize Display Automatically" re-inits every N minutes
+  ("Display Reinitialize Interval", default 60, 15–1440). Off by default,
+  because each one is a short visible flicker. It waits while the box is
+  cleaning, spraying or lit, skips a device that is offline, and a button press
+  restarts the interval.
 
 ## 2.1.17 — 2026-12-01 — JustNZ experimental fork
 

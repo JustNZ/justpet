@@ -249,6 +249,8 @@ BuildKit's own `TARGETARCH` (which is what the 32-bit-ARM glibc base does).
   transfers, but the display controller had stopped acting on them. `Oled_Init` runs only at
   boot; the power button's long press does not re-run it. `devices/t5_display.py` repeats it as a
   `run_cmd` (the Reinitialize Display button), which recovered that panel. There is no detection:
-  the panel cannot be read back over SPI, so not even the firmware knows it froze.
+  the panel cannot be read back over SPI, so not even the firmware knows it froze. The opt-in
+  timer (`t5_display.watch_loop`) is therefore blind and preventive, and each re-init is a
+  visible flicker (watched on hardware), which is why it defaults off.
 - **K2/K3 entity definitions assume a WiFi purifier** that does not exist — both models are
   BLE-only today.

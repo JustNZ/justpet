@@ -17,13 +17,14 @@ from urllib.parse import urlparse
 
 from aiohttp import web
 
-from petkit_local.devices import feed_plan
+from petkit_local.devices import feed_plan, t5_display
 from petkit_local.events.ingest import _MODULE_TYPE_TO_CATEGORY, backfill_event_rows
 from petkit_local.http.bucket import create_bucket_app
 from petkit_local.http.handlers.upload_file_info import wait_for_pending as wait_for_media_tasks
 from petkit_local.media.retention import RetentionSweeper
 from petkit_local.media.stitch import EpisodeStitcher
 from petkit_local.mqtt.broker import ensure_self_signed, start_broker
+from petkit_local.mqtt.topics import USER_GET_SUFFIX
 from petkit_local.web.panel import create_panel_app
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -224,6 +225,24 @@ async def start_background(services: Services, app_instance: web.Application) ->
     # Compares each feeder's plan with what it reported: the only way to
     # notice a meal that never happened (devices/feed_plan.py).
     _spawn(app_instance, "feed-watch", feed_plan.watch_loop(registry, ha_publisher, hub))
+
+    # The opt-in hourly-or-so T5 display re-init (devices/t5_display.py).
+    # Delivered like an HA command: MQTT when the device holds a session, the
+    # heartbeat queue otherwise or when the publish fails.
+    async def _deliver(device: Any, suffix: str, payload: dict[str, Any]) -> None:
+        if (mqtt_bridge is not None and device.mqtt_connected
+                and getattr(mqtt_bridge, "_client", None)):
+            try:
+                await mqtt_bridge.publish_to_device(device, suffix, payload)
+                return
+            except Exception as exc:  # noqa: BLE001 - fall back, never drop it
+                log.warning("Display re-init over MQTT failed for device %d, "
+                            "queuing for heartbeat: %s", device.petkit_id, exc)
+        payload["_service_suffix"] = suffix
+        device.command_queue.append(payload)
+
+    _spawn(app_instance, "t5-display-watch",
+           t5_display.watch_loop(registry, _deliver, USER_GET_SUFFIX))
 
     if ha_publisher:
         _spawn(app_instance, "ha-publisher", ha_publisher.start())

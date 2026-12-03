@@ -69,6 +69,21 @@ LITTER_T5_BUTTONS = [
               icon="mdi:monitor-shimmer", entity_category="config"),
 ]
 
+#: The same re-init on a timer, for the T5 only and off by default: a freeze
+#: cannot be detected, and a re-init of a healthy panel is a visible flicker.
+#: Both are `local.`, so neither is ever served to the device.
+LITTER_T5_DISPLAY_SCHEDULE = [
+    EntityDef(component="switch", key="display_auto_reinit",
+              name="Reinitialize Display Automatically",
+              value_path="local.displayAutoReinit", icon="mdi:monitor-shimmer",
+              entity_category="config"),
+    EntityDef(component="number", key="display_reinit_interval",
+              name="Display Reinitialize Interval",
+              value_path="local.displayReinitInterval", unit="min",
+              icon="mdi:timer-refresh-outline", min_value=15, max_value=1440, step=5,
+              entity_category="config"),
+]
+
 FEEDER_BUTTONS = [
     EntityDef(component="button", key="feed", name="Feed", icon="mdi:food"),
     EntityDef(component="button", key="reset_desiccant", name="Reset Desiccant", icon="mdi:restart"),

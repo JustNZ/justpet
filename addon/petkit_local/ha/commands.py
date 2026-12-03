@@ -182,8 +182,12 @@ def _device_power(on: bool) -> Command:
     return ("power", _envelope("thing.service.power", {"power_action": int(on)}))
 
 
-def _t5_display_reinit() -> Command:
-    """Re-run the T5's `Oled_Init` to unfreeze its display. See `devices/t5_display.py`."""
+def _t5_display_reinit(device: Device) -> Command:
+    """Re-run the T5's `Oled_Init` to unfreeze its display. See `devices/t5_display.py`.
+
+    Restarts the scheduled re-init's interval as well, so a press is not
+    followed minutes later by a second flicker from the schedule."""
+    t5_display.mark_sent(device, time.time())
     return (USER_GET_SUFFIX, t5_display.reinit_frame())
 
 
@@ -215,7 +219,7 @@ LITTER_ACTIONS = {
     "pack_waste": lambda device: _litter_start(8),
     "open_sealed_door": lambda device: _litter_start(11),
     # T5 only (`ha/categories.py`): the pins it drives are that model's wiring.
-    "display_reinit": lambda device: _t5_display_reinit(),
+    "display_reinit": _t5_display_reinit,
     # no localkit reference; best-effort control verbs
     "pause": lambda device: _litter_ctrl("stop_action", 0),
     "resume": lambda device: _litter_ctrl("continue_action", 0),
@@ -395,6 +399,8 @@ def manual_feed_default(device: Device) -> float | None:
 def local_defaults(device: Device) -> dict[str, Any]:
     """`LOCAL_DEFAULTS` plus the per-model ones, for HA and the panel."""
     out = dict(LOCAL_DEFAULTS)
+    if device.device_type.lower() == "t5":
+        out.update(t5_display.local_defaults())
     default = manual_feed_default(device)
     if default is not None:
         out["manualFeedAmount"] = int(default) if float(default).is_integer() else default

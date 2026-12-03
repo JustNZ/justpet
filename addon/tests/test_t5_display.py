@@ -108,3 +108,99 @@ def test_over_the_heartbeat_the_routing_tag_is_not_sent():
     assert "_service_suffix" not in sent
     assert sent["msgType"] == 0
     assert sent["user_cmd"]["run_cmd"] == t5_display.reinit_script()
+
+
+# --- the scheduled re-init ---------------------------------------------------
+
+NOW = 1_800_000_000.0
+
+
+class _Registry:
+    def __init__(self, *devices):
+        self.devices = list(devices)
+        self.dirty = 0
+
+    def all(self):
+        return self.devices
+
+    def mark_dirty(self):
+        self.dirty += 1
+
+
+def _scheduled(device_type="t5", **local):
+    d = _device(device_type)
+    d.last_heartbeat = NOW - 10
+    d.config["local"] = {t5_display.AUTO_KEY: 1, **local}
+    return d
+
+
+def test_off_by_default_and_hourly_when_turned_on():
+    d = _device("t5")
+    d.last_heartbeat = NOW - 10
+    assert not t5_display.is_due(d, NOW)
+    assert t5_display.local_defaults() == {t5_display.AUTO_KEY: 0,
+                                           t5_display.INTERVAL_KEY: 60}
+    d.config["local"] = {t5_display.AUTO_KEY: 1}
+    assert t5_display.is_due(d, NOW)
+    t5_display.mark_sent(d, NOW)
+    d.last_heartbeat = NOW + 60 * 60 - 10
+    assert not t5_display.is_due(d, NOW + 59 * 60)
+    assert t5_display.is_due(d, NOW + 60 * 60)
+
+
+def test_the_interval_is_the_owners_and_clamped():
+    d = _scheduled(**{t5_display.INTERVAL_KEY: 30, t5_display.LAST_KEY: NOW})
+    d.last_heartbeat = NOW + 30 * 60
+    assert not t5_display.is_due(d, NOW + 29 * 60)
+    assert t5_display.is_due(d, NOW + 30 * 60)
+    d.config["local"][t5_display.INTERVAL_KEY] = 1     # below the floor
+    assert not t5_display.is_due(d, NOW + 14 * 60)
+
+
+def test_never_while_the_box_is_working_spraying_or_lit():
+    for state in ({"workingState": 0}, {"deodorizing": 1}, {"lightOn": 1}):
+        d = _scheduled()
+        d.state.update(state)
+        assert not t5_display.is_due(d, NOW), state
+    d = _scheduled()
+    d.state.update({"workingState": -1, "deodorizing": 0, "lightOn": 0})
+    assert t5_display.is_due(d, NOW)
+
+
+def test_not_for_a_device_that_is_gone_or_not_a_t5():
+    gone = _scheduled()
+    gone.last_heartbeat = NOW - 3600
+    assert not t5_display.is_due(gone, NOW)
+    assert not t5_display.is_due(_scheduled("t4"), NOW)
+    assert not t5_display.is_due(_scheduled("t6"), NOW)
+
+
+async def test_the_watcher_sends_once_and_restarts_the_interval():
+    d = _scheduled()
+    reg = _Registry(d, _scheduled("t4"))
+    sent = []
+
+    async def deliver(device, suffix, payload):
+        sent.append((device.petkit_id, suffix, payload))
+
+    assert await t5_display.watch_once(reg, deliver, USER_GET_SUFFIX, now=NOW) == 1
+    assert sent == [(d.petkit_id, USER_GET_SUFFIX, t5_display.reinit_frame())]
+    assert reg.dirty == 1
+    assert await t5_display.watch_once(reg, deliver, USER_GET_SUFFIX, now=NOW + 60) == 0
+
+
+def test_a_button_press_restarts_the_interval():
+    d = _scheduled()
+    handle_ha_command(d, _button(d), "")
+    assert not t5_display.is_due(d, d.config["local"][t5_display.LAST_KEY] + 60)
+
+
+def test_the_schedule_controls_stay_local():
+    """Neither is a device setting: `settings` is served back to the box."""
+    d = _device("t5")
+    ents = {e.key: e for e in get_entities_for_device(d)}
+    assert handle_ha_command(d, ents["display_auto_reinit"], "ON") is None
+    assert handle_ha_command(d, ents["display_reinit_interval"], "120") is None
+    assert d.config["local"][t5_display.AUTO_KEY] == 1
+    assert d.config["local"][t5_display.INTERVAL_KEY] == 120
+    assert t5_display.AUTO_KEY not in d.config["settings"]

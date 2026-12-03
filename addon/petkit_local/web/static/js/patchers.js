@@ -1,3 +1,4 @@
+import { pageError } from './app-ui.js';
 import { api, esc, toast, fmtBytes } from './core.js';
 import { onAction } from './delegate.js';
 
@@ -5,6 +6,10 @@ import { onAction } from './delegate.js';
 async function loadPatchers() {
   const ds = await api('devices');
   const v = document.getElementById('patchView');
+  if (ds.error) {
+    v.innerHTML = pageError('patchers', ds.error);
+    return;
+  }
   if (!ds.length) {
     v.innerHTML =
       '<div class="empty"><b>No devices connected</b><p class="mut">Connect a device first, then come back to apply patches.</p></div>';
@@ -15,6 +20,10 @@ async function loadPatchers() {
     <p style="margin:4px 0 0;font-size:0.85em;opacity:0.8">All patches are stored on the writable /system partition (jffs2). The read-only /app partition (squashfs) is never modified. Removing a patch just deletes the files from /system and reboots — the device returns to stock firmware.</p></div>`;
   for (const dev of ds) {
     const p = await api('devices/' + dev.id + '/patcher');
+    if (p.error) {
+      html += pageError('patchers', p.error);
+      continue;
+    }
     if (!p.supported) {
       html += `<div class="card"><h3>${esc(dev.name)} <span class="chip">${esc(dev.type.toUpperCase())} · #${esc(dev.id)}</span></h3><p class="mut">Patchers are only available for the Linux models (T5, T6, T7, D4H, D4SH, W7H). This device uses a different platform.</p></div>`;
       continue;

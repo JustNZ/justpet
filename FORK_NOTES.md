@@ -25,6 +25,15 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.5.0
+
+Litter boxes get a per-cat activity overview built from the recorded visit
+sessions (`/api/devices/{id}/litter-stats`, local-midnight days): visits,
+average duration, latest/average weight and its trend over 7 or 30 days. Pet
+cards and the Home litter card show the same per cat. Dark mode moves from navy
+to a neutral graphite with a sage accent, and remaining technical wording on the
+owner pages (seconds, firmware consumable names, Debug info) is replaced.
+
 ## Release 2.4.0
 
 The owner-facing pages use a product-first app layout: original SVG device
@@ -43,8 +52,8 @@ Raw telemetry and existing Home Assistant entity identities are preserved.
 
 ## Packaging
 
-The fork's add-on version is `2.4.0`, published as
-`ghcr.io/justnz/petkit-local:2.4.0` by the existing multi-architecture release
+The fork's add-on version is `2.5.0`, published as
+`ghcr.io/justnz/petkit-local:2.5.0` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

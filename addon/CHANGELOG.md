@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.5.0 — 2026-12-03
+
+See at a glance how each cat is doing: how often it uses the litter box, how
+long it stays and how its weight develops.
+
+### New
+
+- **Your cats, per litter box.** A litter box's page shows a card for every cat
+  with its current weight and trend, visits today and per day, average visit
+  length, and a chart of visits and weight over the last 7 or 30 days. Visits
+  without a recognised cat are listed separately.
+- **Cat stats on the Pets page.** Each pet shows its weight, today's visits,
+  visits per day and its last visit, summed across all litter boxes it uses.
+  A pet with photos now shows its first photo as profile picture.
+- **Who went today.** The litter box card on Home shows how often each cat
+  went today.
+
+### Improved
+
+- **Calmer dark mode.** Dark mode uses neutral graphite tones with a soft green
+  accent instead of blue.
+- **Friendlier wording.** Times show hours and minutes, visit lengths read
+  "1:20 min" instead of seconds, and consumables are called odour filter and
+  scent spray. History's debug switch is now "Technical details", and the
+  remaining English labels on the History page are translated.
+- History, Pets, Setup and the other pages share the app look of Home.
+
 ## 2.4.0 — 2026-12-03
 
 Home and device pages now feel more like a modern pet-care app, with everyday

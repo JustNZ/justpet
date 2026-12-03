@@ -1,3 +1,4 @@
+import { pageError } from './app-ui.js';
 import { BASE, api, esc, toast, fmtBytes } from './core.js';
 import { onAction } from './delegate.js';
 
@@ -5,6 +6,10 @@ import { onAction } from './delegate.js';
 async function loadCapture() {
   const c = await api('capture');
   const v = document.getElementById('capView');
+  if (c.error) {
+    v.innerHTML = pageError('capture', c.error);
+    return;
+  }
   const what =
     '<p class="sub">Capture records raw device traffic to <code>.jsonl</code> files (one JSON object per line) for protocol analysis — every HTTP request/response and every MQTT frame. Use it to reverse-engineer new payloads or debug a device that won\'t connect.</p>' +
     '<div class="card" style="border-color:var(--warn);margin:0 0 14px"><p style="margin:0"><b>⚠ Every capture is sensitive.</b> These files are a verbatim recording of everything your device said and was told — nothing in them is filtered, because a capture is only useful if it is exact. Expect your <b>Wi-Fi SSID</b>, LAN addresses, the device serial and its signing secret in any of them, and in the <b>proxy</b> ones the full exchanges with PetKit <b>including your account credentials</b>. Read one before you send it anywhere.</p></div>';

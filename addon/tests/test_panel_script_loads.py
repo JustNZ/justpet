@@ -173,7 +173,7 @@ const html = activityHtml({sessions: [
   {kind: 'event', event_kind: 'cleaning', duration_sec: 300, ts: 300},
 ]}, 'litter');
 assert.ok(html.includes('2<small>'));
-assert.ok(html.includes('75<small>s'));
+assert.ok(html.includes('1:15'), 'a 75 s average reads as minutes and seconds');
 assert.ok(!html.includes('<img src=x>'), 'pet names are escaped');
 assert.ok(html.includes('&lt;img src=x&gt;'));
 assert.ok(!activityHtml({error: 'offline'}, 'litter').includes('daily-stats'));
@@ -186,3 +186,80 @@ console.log('ACTIVITY_OK');
     )
     r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and "ACTIVITY_OK" in r.stdout, r.stderr
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_app_pages_show_retryable_errors_instead_of_fake_empty_states(tmp_path):
+    harness = tmp_path / "app_errors.mjs"
+    imports = "\n".join(
+        f"const {name} = await import({(JS_DIR / (name + '.js')).as_uri()!r});"
+        for name in ("pets", "setup", "capture", "patchers", "timeline")
+    )
+    harness.write_text(
+        DOM_STUB
+        + """
+const boxes = new Map();
+document.getElementById = id => {
+  if (!boxes.has(id)) boxes.set(id, {innerHTML: '', addEventListener: noop,
+    querySelector: () => null, prepend: child => {boxes.get(id).innerHTML = child.innerHTML;}});
+  return boxes.get(id);
+};
+document.createElement = () => ({innerHTML: '', className: ''});
+fetch = async () => ({ok: false, json: async () => ({error: '<img src=x> offline'})});
+const assert = (await import('node:assert/strict')).default;
+"""
+        + imports
+        + """
+for (const [load, id, tab] of [
+  [pets.loadPets, 'petsView', 'pets'],
+  [setup.loadSetup, 'setupView', 'setup'],
+  [capture.loadCapture, 'capView', 'capture'],
+  [patchers.loadPatchers, 'patchView', 'patchers'],
+  [timeline.loadTimeline, 'timelineView', 'timeline'],
+]) {
+  await load();
+  const html = boxes.get(id).innerHTML;
+  assert.ok(html.includes('role="status"'), tab);
+  assert.ok(html.includes('data-tab="' + tab + '"'), 'retry returns to the failed page');
+  assert.ok(html.includes('&lt;img src=x&gt; offline'), 'errors are escaped');
+  assert.ok(!html.includes('<img src=x>'));
+}
+console.log('APP_ERRORS_OK');
+"""
+    )
+    r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "APP_ERRORS_OK" in r.stdout, r.stderr
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_cat_stats_escape_names_and_merge_boxes(tmp_path):
+    js = JS_DIR / "cat-stats.js"
+    harness = tmp_path / "cat_stats.mjs"
+    harness.write_text(
+        DOM_STUB
+        + f"const {{litterStatsHtml, mergePet, duration}} = await import({js.as_uri()!r});\n"
+        + """
+const assert = (await import('node:assert/strict')).default;
+const day = (date, visits, weight) => ({date, visits, weight});
+const a = {pet_id: 1, pet_name: '<b>x</b>', visits: 3, visits_today: 1, avg_per_day: 1.5,
+  avg_duration_sec: 60, latest_weight: 4200, avg_weight: 4150, weight_change: 100,
+  last_visit: 100, days: [day('2026-12-02', 2, 4100), day('2026-12-03', 1, 4200)]};
+const b = {...a, visits: 1, visits_today: 1, avg_duration_sec: 120, latest_weight: 4300,
+  last_visit: 200, days: [day('2026-12-02', 0, null), day('2026-12-03', 1, 4300)]};
+const html = litterStatsHtml({pets: [a, {...a, pet_id: null}]}, 7);
+assert.ok(!html.includes('<b>x</b>') && html.includes('&lt;b&gt;x'), 'names are escaped');
+assert.equal((html.match(/cat-card/g) || []).length, 2);
+const m = mergePet([a, undefined, b]);
+assert.equal(m.visits, 4);
+assert.equal(m.visits_today, 2);
+assert.equal(m.latest_weight, 4300, 'the box the cat used last gives its weight');
+assert.equal(m.avg_duration_sec, 75, 'durations are weighted by visits');
+assert.deepEqual(m.days.map(d => d.visits), [2, 2]);
+assert.equal(mergePet([undefined]), null);
+assert.equal(duration(45), '45 sec');
+assert.equal(duration(null), '—');
+console.log('CATS_OK');
+"""
+    )
+    r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "CATS_OK" in r.stdout, r.stderr

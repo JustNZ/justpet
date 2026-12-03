@@ -344,7 +344,8 @@ visit's chunks, the on-device patches, and the handful of device behaviours that
 in a capture.
 
 The owner-facing panel uses an app-style layout with original device illustrations,
-daily activity summaries and dedicated controls. Technical information stays under Advanced.
+daily activity summaries and dedicated controls. History, pet profiles, setup and diagnostics
+share the same light/dark app shell. Technical device information stays under Advanced.
 The bundled Montserrat font is distributed under the
 [SIL Open Font License](addon/petkit_local/web/static/fonts/OFL.txt).
 

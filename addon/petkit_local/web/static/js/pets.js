@@ -1,8 +1,13 @@
+import { pageError } from './app-ui.js';
 import { BASE, api, esc, toast } from './core.js';
-import { onAction, onChange } from './delegate.js';
+import { onAction, onChange, onToggle } from './delegate.js';
+import { icon } from './icons.js';
+import { t } from './i18n.js';
 import { help } from './help.js';
 import { controlRow } from './entities.js';
 import { AI_ENTITY_KEYS, facesOnDevice, fetchDeviceDetail } from './devices.js';
+import { deviceKind } from './device-art.js';
+import { fetchLitterStats, mergePet, petStripHtml } from './cat-stats.js';
 
 onChange('set-ai', el => setAiEnabled(Number(el.dataset.id), el.checked));
 async function setAiEnabled(id, on) {
@@ -22,6 +27,10 @@ async function setAiEnabled(id, on) {
 // The device holds at most this many mugshots per pet. Mirrors
 // events/store.py::MAX_FACES_PER_PET, and a test asserts the two agree.
 const MAX_FACES = 6;
+let RECOGNITION_OPEN = false;
+onToggle('pet-recognition', el => {
+  RECOGNITION_OPEN = el.open;
+});
 
 // ---- the tab ---------------------------------------------------------------
 async function loadPets() {
@@ -32,6 +41,10 @@ async function loadPets() {
     api('pets/unbound').catch(() => ({})),
     api('info').catch(() => ({})),
   ]);
+  if (ds.error || pd.error) {
+    v.innerHTML = pageError('pets', ds.error || pd.error);
+    return;
+  }
   const pets = pd.pets || [];
   const unbound = ub.unbound || [];
   const aiDevices = ds.filter(d => d.supports_ai);
@@ -57,12 +70,25 @@ async function loadPets() {
   const recognising = recognisingIds.length > 0;
 
   v.innerHTML = `
-    ${aiDetails.map(d => deviceAiCard(d, ourFaceIds)).join('')}
     ${aiDevices.length ? '' : noAiDeviceCard(info.ai_device_names || [])}
-    ${aiDevices.length && !recognising ? recognitionOffCard() : ''}
     ${recognising ? petsSection(pets, ds, aiDevices, recognisingIds) : ''}
-    ${aiDevices.length ? importPetsCard(aiDevices) : ''}
+    ${aiDevices.length ? `<details class="app-disclosure pet-recognition" data-toggle="pet-recognition" ${RECOGNITION_OPEN ? 'open' : ''}><summary>${icon('settings')}<span>${esc(t('page.pets.recognition'))}</span>${icon('chevron')}</summary><div class="app-disclosure-body">${aiDetails.map(d => deviceAiCard(d, ourFaceIds)).join('')}${importPetsCard(aiDevices)}</div></details>` : ''}
+    ${aiDevices.length && !recognising ? recognitionOffCard() : ''}
     ${recognising && unbound.length ? unboundCard(unbound, pets) : ''}`;
+  fillPetStats(ds);
+}
+
+// Each pet's week on the litter boxes, filled in after the cards are up so a
+// slow stats query never holds the page.
+async function fillPetStats(ds) {
+  const boxes = ds.filter(d => deviceKind(d.type) === 'litter');
+  const all = await Promise.all(boxes.map(d => fetchLitterStats(d.id, 7).catch(() => null)));
+  const rows = all.filter(r => r && !r.error);
+  document.querySelectorAll('.pet-stats[data-pet]').forEach(el => {
+    const id = Number(el.dataset.pet);
+    const per = rows.map(r => (r.pets || []).find(p => p.pet_id === id));
+    el.innerHTML = boxes.length ? petStripHtml(mergePet(per)) : '';
+  });
 }
 
 // One button per recognising device. PetKit's account holds the reference
@@ -92,22 +118,21 @@ function petsSection(pets, ds, aiDevices, recognisingIds) {
   return `
     <div class="card">
       <div class="row" style="align-items:baseline">
-        <h3 style="flex:1;margin:0">Pets</h3>
-        <span class="mut">${pets.length} pet${pets.length === 1 ? '' : 's'}</span>
+        <h3 style="flex:1;margin:0">${esc(t('page.pets.add'))}</h3>
+        <span class="mut">${esc(t('page.pets.count', pets.length))}</span>
       </div>
       <p class="sub" style="margin-top:8px">
-        Give each cat up to ${MAX_FACES} mugshots. The device downloads them and matches
-        against them itself — more angles, better recognition.
+        ${esc(t('page.pets.photoHint', MAX_FACES))}
       </p>
       <div class="newpet">
         <input id="newPetName" placeholder="Name" aria-label="Pet name">
         <select id="newPetDevice" aria-label="Assign to device">${aiDevices
           .map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`)
           .join('')}</select>
-        <button class="act" data-action="add-pet">Add pet</button>
+        <button class="act" data-action="add-pet">${esc(t('page.pets.add'))}</button>
       </div>
     </div>
-    ${pets.length ? pets.map(p => petCard(p, ds, recognisingIds)).join('') : emptyPets()}`;
+    ${pets.length ? `<div class="pet-grid">${pets.map(p => petCard(p, ds, recognisingIds)).join('')}</div>` : emptyPets()}`;
 }
 
 // Recognition is off everywhere. The pets are still stored — this only hides a
@@ -191,11 +216,12 @@ function petCard(p, ds, recognisingIds) {
 
   return `<div class="card petcard">
     <div class="pet-head">
-      <b class="pet-name" data-action="rename-pet" data-id="${esc(p.id)}"
-         title="Click to rename">${esc(p.name)}</b>
+      <span class="pet-avatar">${faces.length ? `<img src="${BASE}${esc(faces[0].url)}" alt="">` : icon('paw')}</span><button type="button" class="pet-name" data-action="rename-pet" data-id="${esc(p.id)}"
+         title="Click to rename">${esc(p.name)}</button>
       <span class="pet-devs">${chips || '<span class="mut">no devices assigned</span>'}</span>
-      <button class="ghost act" data-action="delete-pet" data-id="${esc(p.id)}">Delete</button>
+      <button class="ghost act" data-action="delete-pet" data-id="${esc(p.id)}">${esc(t('page.pets.delete'))}</button>
     </div>
+    <div class="pet-stats" data-pet="${esc(p.id)}"></div>
     <div class="tiles">
       ${faces
         .map(
@@ -211,12 +237,12 @@ function petCard(p, ds, recognisingIds) {
           ? ''
           : `<button class="tile tile-add" data-action="crop-open"
                      data-id="${esc(p.id)}" data-name="${esc(p.name)}">
-               <span class="plus">+</span><span>Add mugshot</span>
+               <span class="plus">+</span><span>${esc(t('page.pets.addPhoto'))}</span>
              </button>`
       }
     </div>
     <div class="pet-foot mut">
-      ${faces.length} of ${MAX_FACES} mugshots${full ? ' · full' : ''}
+      ${esc(t('page.pets.photoCount', { count: faces.length, max: MAX_FACES }))}
     </div>
   </div>`;
 }

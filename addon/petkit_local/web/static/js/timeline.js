@@ -1,6 +1,9 @@
+import { pageError } from './app-ui.js';
+import { t, getLang } from './i18n.js';
 import { BASE, api, esc } from './core.js';
 import { onAction, onChange } from './delegate.js';
 import { mediaThumbs, observeLazyVideos, _has } from './media.js';
+import { duration } from './cat-stats.js';
 
 // ---------------- Timeline ----------------
 let TL_DATE = null,
@@ -151,13 +154,13 @@ function visibleFilters(counts) {
 }
 
 function controlsHtml(ds, pets, counts) {
-  return `<div class="card" data-tlkey="controls">
-    <div class="row" style="align-items:center;margin-bottom:10px">
-      <button class="ghost act" data-action="tl-shift" data-n="-1">◂</button>
+  return `<div class="card tl-controls" data-tlkey="controls">
+    <div class="row tl-datebar" style="align-items:center;margin-bottom:10px">
+      <button class="ghost act" data-action="tl-shift" data-n="-1" aria-label="${esc(t('page.timeline.previous'))}">‹</button>
       <input type="date" id="tlDate" value="${esc(TL_DATE)}" data-change="tl-date" style="width:auto">
-      <button class="ghost act" id="tlNext" data-action="tl-shift" data-n="1">▸</button>
+      <button class="ghost act" id="tlNext" data-action="tl-shift" data-n="1" aria-label="${esc(t('page.timeline.next'))}">›</button>
       <select id="tlDevice" data-change="tl-device" style="width:auto">
-        <option value="">All devices</option>
+        <option value="">${esc(t('page.timeline.allDevices'))}</option>
         ${ds.map(d => `<option value="${esc(d.id)}">${esc(d.name)} #${esc(d.id)}</option>`).join('')}
       </select>
       <span class="grow"></span>
@@ -166,7 +169,7 @@ function controlsHtml(ds, pets, counts) {
       pets.length
         ? `<div class="row tl-filterbar" style="align-items:center">
       <div class="chips" role="group" aria-label="Filter by pet">
-        <button class="chip-btn" data-action="tl-pet" data-k="">All pets</button>
+        <button class="chip-btn" data-action="tl-pet" data-k="">${esc(t('page.timeline.allPets'))}</button>
         ${pets.map(petChip).join('')}
       </div>
       <span class="grow"></span>
@@ -178,12 +181,12 @@ function controlsHtml(ds, pets, counts) {
         ${visibleFilters(counts)
           .map(
             ([k, label]) =>
-              `<button class="chip-btn" data-action="tl-filter" data-k="${k}">${esc(label)}<span class="chip-n"></span></button>`,
+              `<button class="chip-btn" data-action="tl-filter" data-k="${k}">${esc(t('page.timeline.filter.' + k, undefined, label))}<span class="chip-n"></span></button>`,
           )
           .join('')}
       </div>
       <span class="grow"></span>
-      <label class="mut tl-dbgtog"><input type="checkbox" data-change="tl-debug"> Debug info</label>
+      <label class="mut tl-dbgtog"><input type="checkbox" data-change="tl-debug"> ${esc(t('page.timeline.details'))}</label>
     </div>
   </div>`;
 }
@@ -215,9 +218,26 @@ function patchControls(card, data) {
   });
 }
 
+// Keep the date picker, filters and playing videos intact during a failed
+// refresh. A retryable banner signals the failure above the previous results.
+function showTimelineError(view, message) {
+  let banner = view.querySelector('.tl-error');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.className = 'tl-error';
+    banner.innerHTML = pageError('timeline', message);
+    view.prepend(banner);
+  } else banner.innerHTML = pageError('timeline', message);
+}
+
 async function loadTimeline() {
   if (!TL_DATE) TL_DATE = todayLocal();
   const [ds, pd] = await Promise.all([api('devices'), api('pets').catch(() => ({}))]);
+  const v = document.getElementById('timelineView');
+  if (ds.error || pd.error) {
+    showTimelineError(v, ds.error || pd.error);
+    return;
+  }
   const pets = pd.pets || [];
   // Only worth repeating the device name per-card when there's more than one.
   TL_MULTIDEV = ds.length > 1;
@@ -227,7 +247,10 @@ async function loadTimeline() {
   if (TL_DEVICE) q.set('device', TL_DEVICE);
   if (TL_PET) q.set('pet', TL_PET);
   const data = await api('timeline?' + q.toString());
-  const v = document.getElementById('timelineView');
+  if (data.error) {
+    showTimelineError(v, data.error);
+    return;
+  }
 
   let controls = v.querySelector('[data-tlkey="controls"]');
   // Only the option list and the chip set justify rebuilding this card; the
@@ -262,7 +285,7 @@ async function loadTimeline() {
     : [
         {
           key: 'empty',
-          html: '<div class="card"><p class="mut">No activity on this day.</p></div>',
+          html: `<div class="card"><p class="mut">${esc(t('page.timeline.empty'))}</p></div>`,
         },
       ];
   reconcile(list, items);
@@ -320,8 +343,14 @@ const KIND_TAG = {
   system: 'System',
 };
 const KIND_CLASS = { toilet_visit: 'visit', pet: 'pet', motion: 'pet', error: 'error' };
+// Hours and minutes, as the app shows them; seconds only with technical
+// details switched on, where they line up against the device's own log.
 function hhmmss(ts) {
-  return ts ? new Date(ts * 1000).toLocaleTimeString() : '';
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  return TL_DEBUG
+    ? d.toLocaleTimeString()
+    : d.toLocaleTimeString(getLang(), { hour: '2-digit', minute: '2-digit' });
 }
 
 // The timeline's time column is a FIXED grid track, and `toLocaleTimeString()`
@@ -462,7 +491,11 @@ function dbgBody(d) {
 }
 
 function sessionCard(s) {
-  const tag = KIND_TAG[s.event_kind] || (s.event_kind || 'event').replace(/_/g, ' ');
+  const tag = t(
+    'page.timeline.kind.' + s.event_kind,
+    undefined,
+    KIND_TAG[s.event_kind] || (s.event_kind || 'event').replace(/_/g, ' '),
+  );
   const cls = KIND_CLASS[s.event_kind] || '';
   // Every fact about the episode reads the same way: "label <b>value</b>",
   // separated by · and kept unbreakable — the line used to wrap between "2.07"
@@ -474,8 +507,12 @@ function sessionCard(s) {
   // this visit was. Anything less certain than these stays behind Debug.
   const facts = [];
   if (s.kind === 'visit') {
-    if (s.duration_sec != null) facts.push(`spent <b>${Math.round(s.duration_sec)}s</b>`);
-    if (s.weight != null) facts.push(`weighed <b>${(s.weight / 1000).toFixed(2)} kg</b>`);
+    if (s.duration_sec != null)
+      facts.push(`${esc(t('page.timeline.duration'))} <b>${esc(duration(s.duration_sec))}</b>`);
+    if (s.weight != null)
+      facts.push(
+        `${esc(t('page.timeline.weight'))} <b>${esc((s.weight / 1000).toLocaleString(getLang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} kg</b>`,
+      );
   }
   for (const b of s.bits || []) {
     // "waste 42 g" / "litter 40%" / "yowled 12s" — bold from the first digit,
@@ -488,7 +525,7 @@ function sessionCard(s) {
 
   let title;
   if (s.kind === 'visit') {
-    title = factsHtml || '<span class="mut">toilet visit</span>';
+    title = factsHtml || `<span class="mut">${esc(t('page.timeline.visit'))}</span>`;
   } else {
     title =
       `<span class="mut">${esc(s.label || tag)}</span>` + (factsHtml ? ' · ' + factsHtml : '');
@@ -507,7 +544,7 @@ function sessionCard(s) {
     ${TL_MULTIDEV ? `<span class="tl-dev">${esc(s.device_name || '')}</span>` : ''}
     ${tlRow(s.display_ts ?? s.ts, head, s.media, true, s.id)}
     ${primary.map(e => tlRow(e.ts, esc(e.label || e.event_type || ''), e.media, false, e.id)).join('')}
-    ${detail.length ? `<details class="tl-more"><summary>show ${detail.length} more step${detail.length > 1 ? 's' : ''}</summary>${detail.map(e => tlRow(e.ts, esc(e.label || e.event_type || ''), e.media, false, e.id)).join('')}</details>` : ''}
+    ${detail.length ? `<details class="tl-more"><summary>${esc(t('page.timeline.moreSteps', detail.length))}</summary>${detail.map(e => tlRow(e.ts, esc(e.label || e.event_type || ''), e.media, false, e.id)).join('')}</details>` : ''}
   </div>`;
 }
 

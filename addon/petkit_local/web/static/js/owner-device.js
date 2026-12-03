@@ -5,12 +5,14 @@ import { icon, ACTION_ICON } from './icons.js';
 import { deviceArt, deviceKind } from './device-art.js';
 import { tileHtml, problemText } from './home.js';
 import { t, getLang } from './i18n.js';
+import { onAction } from './delegate.js';
+import { fetchLitterStats, litterStatsHtml, rangeHtml, duration } from './cat-stats.js';
 
 const ACTIVITY = new Map();
 const IN_FLIGHT = new Set();
 const MAIN_ACTIONS = ['cleaning_start', 'maintenance_start', 'dump_litter', 'deodorize', 'feed'];
 const READINGS = {
-  litter: ['litter_percent', 'n50_durability', 'n60_spray_days', 'pet_weight', 'used_times'],
+  litter: ['litter_percent', 'n50_durability', 'n60_spray_days', 'used_times'],
   feeder: [
     'food_low',
     'hopper_level',
@@ -58,7 +60,7 @@ function activityHtml(data, kind) {
       })
     : '—';
   return `<div class="daily-stats"><div><span>${esc(t(kind === 'litter' ? 'app.visits' : 'app.meals'))}</span><strong>${sessions.length}<small>${esc(t('app.times'))}</small></strong></div>
-    <div><span>${esc(t(kind === 'litter' ? 'app.avgDuration' : 'app.lastMeal'))}</span><strong>${kind === 'litter' ? (average ?? '—') : esc(time)}${kind === 'litter' && average !== null ? '<small>s</small>' : ''}</strong></div></div>
+    <div><span>${esc(t(kind === 'litter' ? 'app.avgDuration' : 'app.lastMeal'))}</span><strong>${kind === 'litter' ? esc(duration(average)) : esc(time)}</strong></div></div>
     ${last ? `<div class="activity-last">${icon('history')}<span>${esc(last.pet_name || t('app.latestActivity'))}</span><time>${esc(time)}</time></div>` : `<p class="mut">${esc(t('app.noActivity'))}</p>`}`;
 }
 function updateActivity(id, kind) {
@@ -107,7 +109,8 @@ function composeOwnerDevice(
     ${problems.length ? `<div class="owner-alert" role="status">${icon('alert')}<div>${problems.map(p => `<p>${esc(problemText(p))}</p>`).join('')}</div></div>` : ''}
     <div class="owner-readings">${readings.map(tileHtml).join('')}</div></div>
     <div class="owner-actionbar"></div>
-    ${!accessory && ['litter', 'feeder'].includes(kind) ? `<section class="owner-section"><div class="owner-section-title"><h3>${esc(t('app.today'))}</h3><button class="link" data-action="goto-tab" data-tab="timeline">${esc(t('app.history'))}${icon('chevron')}</button></div><div class="owner-activity" data-device="${esc(id)}"></div></section>` : ''}
+    ${!accessory && kind === 'litter' ? catSection(id) : ''}
+    ${!accessory && kind === 'feeder' ? `<section class="owner-section"><div class="owner-section-title"><h3>${esc(t('app.today'))}</h3><button class="link" data-action="goto-tab" data-tab="timeline">${esc(t('app.history'))}${icon('chevron')}</button></div><div class="owner-activity" data-device="${esc(id)}"></div></section>` : ''}
     <div class="owner-settings"></div><div class="owner-schedules"></div>
     <details class="owner-advanced" data-toggle="dev-sec" data-id="${esc(id)}" data-sec="ownerAdvanced" ${advancedOpen ? 'open' : ''}><summary>${icon('cpu')}<span>${esc(t('app.advanced'))}</span>${icon('chevron')}</summary><div class="owner-technical"></div></details>`;
   const bar = body.querySelector('.owner-actionbar');
@@ -145,6 +148,34 @@ function composeOwnerDevice(
     )
       technical.appendChild(node);
   }
-  if (!accessory && ['litter', 'feeder'].includes(kind)) updateActivity(id, kind);
+  if (!accessory && kind === 'feeder') updateActivity(id, kind);
+  if (!accessory && kind === 'litter') updateCats(id);
 }
+
+// ---- per-cat activity on a litter box --------------------------------------
+const CAT_DAYS = new Map(); // device id -> 7 | 30, kept across repaints
+function catSection(id) {
+  const days = CAT_DAYS.get(String(id)) || 7;
+  return `<section class="owner-section owner-cats"><div class="owner-section-title"><h3>${esc(t('cats.title'))}</h3>${rangeHtml(days, `data-id="${esc(id)}"`)}</div><div class="cat-stats" data-device="${esc(id)}"></div><button class="link cat-history" data-action="goto-tab" data-tab="timeline">${esc(t('cats.allVisits'))}${icon('chevron')}</button></section>`;
+}
+const CAT_LAST = new Map(); // `${id}:${days}` -> last data, so a repaint never blanks the cards
+function updateCats(id) {
+  const key = String(id);
+  const days = CAT_DAYS.get(key) || 7;
+  const paint = data => {
+    const box = document.querySelector(`.cat-stats[data-device="${CSS.escape(key)}"]`);
+    if (box) box.innerHTML = litterStatsHtml(data, days);
+  };
+  paint(CAT_LAST.get(`${key}:${days}`));
+  fetchLitterStats(id, days).then(data => {
+    CAT_LAST.set(`${key}:${days}`, data);
+    if ((CAT_DAYS.get(key) || 7) === days) paint(data);
+  });
+}
+onAction('cat-range', el => {
+  const id = el.dataset.id;
+  CAT_DAYS.set(String(id), Number(el.dataset.days));
+  el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
+  updateCats(id);
+});
 export { composeOwnerDevice, activityHtml };

@@ -56,13 +56,16 @@ const MORE = [
 function renderMore() {
   const box = document.getElementById('moreView');
   if (!box) return;
-  box.innerHTML = `<h2 class="hm-title">${esc(t('more.title'))}</h2>
-    <div class="more-list">${MORE.map(
-      ([tab, ic]) => `<button class="more-row" data-action="goto-tab" data-tab="${tab}">
-        <span class="more-ico">${icon(ic)}</span>
-        <span class="more-txt"><b>${esc(t('more.' + tab))}</b><span>${esc(t('more.' + tab + '.sub'))}</span></span>
-        ${icon('chevron', 'more-chev')}</button>`,
-    ).join('')}</div>
+  const rows = items =>
+    items
+      .map(
+        ([tab, ic]) => `<button class="more-row" data-action="goto-tab" data-tab="${tab}">
+      <span class="more-ico">${icon(ic)}</span><span class="more-txt"><b>${esc(t('more.' + tab))}</b><span>${esc(t('more.' + tab + '.sub'))}</span></span>${icon('chevron', 'more-chev')}</button>`,
+      )
+      .join('');
+  box.innerHTML = `<div class="app-page-head"><p class="app-eyebrow">${esc(t('page.more.eyebrow'))}</p><h2 class="hm-title">${esc(t('more.title'))}</h2><p class="app-page-sub">${esc(t('page.more.sub'))}</p></div>
+    <div class="more-grid"><section class="more-group"><h3>${esc(t('page.more.devices'))}</h3><div class="more-list">${rows(MORE.filter(([tab]) => ['devices', 'provision'].includes(tab)))}</div></section>
+    <section class="more-group"><h3>${esc(t('page.more.system'))}</h3><div class="more-list">${rows(MORE.filter(([tab]) => !['devices', 'provision'].includes(tab)))}</div></section></div>
     <div class="more-lang"><span>${esc(t('more.language'))}</span>
       <span class="seg"><button data-action="set-lang" data-lang="de">Deutsch</button><button data-action="set-lang" data-lang="en">English</button></span></div>`;
   applyStatic();

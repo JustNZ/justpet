@@ -128,9 +128,14 @@ function visitHtml(visits) {
     ? `<img class="hm-thumb hide-on-error" src="${esc(thumbUrl(shot))}" alt="">`
     : `<div class="hm-thumb">${icon('paw')}</div>`;
   const when = clock((v.display_ts || v.ts) * 1000);
+  // Who went how often today: the question an owner opens the card for.
+  const cats = Object.entries(visits.byPet || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, n]) => `<span class="hm-cat">${esc(name)} <b>${n}×</b></span>`)
+    .join('');
   return `<div class="hm-visit">${img}<div>${parts.join(' · ')}<div class="mut">${esc(when)} · ${esc(
     t('home.visitsToday', visits.count),
-  )}</div></div></div>`;
+  )}</div></div></div>${cats ? `<div class="hm-cats">${cats}</div>` : ''}`;
 }
 
 function cardHtml(d, visits) {
@@ -165,8 +170,10 @@ function visitsByDevice(timeline) {
   const out = {};
   for (const s of (timeline && timeline.sessions) || []) {
     if (s.kind !== 'visit') continue;
-    const o = (out[s.device_id] = out[s.device_id] || { count: 0, last: null });
+    const o = (out[s.device_id] = out[s.device_id] || { count: 0, last: null, byPet: {} });
     o.count++;
+    const who = s.pet_name || t('cats.unknown');
+    o.byPet[who] = (o.byPet[who] || 0) + 1;
     if (!o.last || (s.display_ts || s.ts) > (o.last.display_ts || o.last.ts)) o.last = s;
   }
   return out;

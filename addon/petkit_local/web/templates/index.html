@@ -24,11 +24,19 @@
   </section>
   <section id="tab-more" role="tabpanel" class="hidden"><div id="moreView"></div></section>
   <section id="tab-devices" role="tabpanel" class="hidden">
+    <div class="app-page-head"><button class="app-back" data-action="goto-tab" data-tab="more" data-i18n="page.back">‹ More</button><p class="app-eyebrow" data-i18n="page.devices.eyebrow">Your local cloud</p><h2 class="hm-title" data-i18n="page.devices.title">Devices</h2><p class="app-page-sub" data-i18n="page.devices.sub">Connections, readings and technical controls.</p></div>
+
     <div id="devPanels"><div class="empty mut">Loading…</div></div>
   </section>
-  <section id="tab-timeline" role="tabpanel" class="hidden"><div id="timelineView">…</div></section>
-  <section id="tab-pets" role="tabpanel" class="hidden"><div id="petsView">…</div></section>
+  <section id="tab-timeline" role="tabpanel" class="hidden">
+    <div class="app-page-head"><p class="app-eyebrow" data-i18n="page.timeline.eyebrow">Your day, together</p><h2 class="hm-title" data-i18n="page.timeline.title">History</h2><p class="app-page-sub" data-i18n="page.timeline.sub">Visits, meals and moments in one place.</p></div>
+<div id="timelineView">…</div></section>
+  <section id="tab-pets" role="tabpanel" class="hidden">
+    <div class="app-page-head"><p class="app-eyebrow" data-i18n="page.pets.eyebrow">Your companions</p><h2 class="hm-title" data-i18n="page.pets.title">Pets</h2><p class="app-page-sub" data-i18n="page.pets.sub">Profiles, photos and recognition.</p></div>
+<div id="petsView">…</div></section>
   <section id="tab-log" role="tabpanel" class="hidden">
+    <div class="app-page-head"><button class="app-back" data-action="goto-tab" data-tab="more" data-i18n="page.back">‹ More</button><p class="app-eyebrow" data-i18n="page.log.eyebrow">Behind the scenes</p><h2 class="hm-title" data-i18n="page.log.title">Live traffic</h2><p class="app-page-sub" data-i18n="page.log.sub">Follow device requests and diagnostic logs.</p></div>
+
     <div class="card">
       <div class="row head">
         <h3>Live traffic</h3>
@@ -55,6 +63,8 @@
     </div>
   </section>
   <section id="tab-provision" role="tabpanel" class="hidden">
+    <div class="app-page-head"><button class="app-back" data-action="goto-tab" data-tab="more" data-i18n="page.back">‹ More</button><p class="app-eyebrow" data-i18n="page.provision.eyebrow">Welcome home</p><h2 class="hm-title" data-i18n="page.provision.title">Add a device</h2><p class="app-page-sub" data-i18n="page.provision.sub">Connect your device to your local cloud.</p></div>
+
     <div id="provWarn" class="card notice" style="display:none"></div>
     <div id="provForm" class="card">
       <h3>Provision a device over Bluetooth</h3>
@@ -71,9 +81,15 @@
       <pre id="p-log" style="display:none"></pre>
     </div>
   </section>
-  <section id="tab-capture" role="tabpanel" class="hidden"><div id="capView" class="card">…</div></section>
-  <section id="tab-patchers" role="tabpanel" class="hidden"><div id="patchView">…</div></section>
-  <section id="tab-setup" role="tabpanel" class="hidden"><div id="setupView">…</div></section>
+  <section id="tab-capture" role="tabpanel" class="hidden">
+    <div class="app-page-head"><button class="app-back" data-action="goto-tab" data-tab="more" data-i18n="page.back">‹ More</button><p class="app-eyebrow" data-i18n="page.capture.eyebrow">A closer look</p><h2 class="hm-title" data-i18n="page.capture.title">Capture</h2><p class="app-page-sub" data-i18n="page.capture.sub">Inspect and download recorded device traffic.</p></div>
+<div id="capView" class="card">…</div></section>
+  <section id="tab-patchers" role="tabpanel" class="hidden">
+    <div class="app-page-head"><button class="app-back" data-action="goto-tab" data-tab="more" data-i18n="page.back">‹ More</button><p class="app-eyebrow" data-i18n="page.patchers.eyebrow">Device tools</p><h2 class="hm-title" data-i18n="page.patchers.title">Firmware tools</h2><p class="app-page-sub" data-i18n="page.patchers.sub">Manage local patches for supported devices.</p></div>
+<div id="patchView">…</div></section>
+  <section id="tab-setup" role="tabpanel" class="hidden">
+    <div class="app-page-head"><button class="app-back" data-action="goto-tab" data-tab="more" data-i18n="page.back">‹ More</button><p class="app-eyebrow" data-i18n="page.setup.eyebrow">Make it yours</p><h2 class="hm-title" data-i18n="page.setup.title">Setup</h2><p class="app-page-sub" data-i18n="page.setup.sub">Connections, backups and storage.</p></div>
+<div id="setupView">…</div></section>
 </main>
 <div id="toast" class="toast"></div>
 <div id="mediaModal" class="modal hidden" data-action="modal-backdrop">

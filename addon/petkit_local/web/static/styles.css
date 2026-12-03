@@ -170,7 +170,7 @@ nav button.on {
    not one of the four above. A BLE accessory is neither "ok" (green means a
    live MQTT session, which it can never have) nor "off". */
 .badge.ble {
-  background: rgba(10, 162, 230, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
 }
 main {
@@ -1435,7 +1435,7 @@ details.adv summary {
   vertical-align: 1px;
 }
 .tl-kind.visit {
-  background: rgba(10, 162, 230, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
 }
 .tl-kind.pet {
@@ -2206,10 +2206,10 @@ button.help[aria-expanded='true'] {
   border-color: var(--warn);
 }
 
-/* ==== OWNER APP ====
-   Product-first Home and device pages. Technical views keep their compact UI.
+/* ==== APP DESIGN ====
+   Shared app surfaces across every page. Technical data keeps compact rows.
    These surfaces deliberately use the platform font, as native app controls do. */
-body:has(:is(#tab-home, #tab-device):not(.hidden)) {
+body {
   --bg: #f5f7fa;
   --card: #fff;
   --card2: #f2f5f9;
@@ -2226,18 +2226,18 @@ body:has(:is(#tab-home, #tab-device):not(.hidden)) {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: var(--bg);
 }
-body:has(:is(#tab-home, #tab-device):not(.hidden)) > header {
+body > header {
   background: var(--card);
   border-bottom: 0;
   padding-top: 16px;
   padding-bottom: 16px;
 }
-body:has(:is(#tab-home, #tab-device):not(.hidden)) nav button {
+body nav button {
   font-family: inherit;
   min-height: 44px;
   border-radius: 14px;
 }
-body:has(:is(#tab-home, #tab-device):not(.hidden)) nav button.on {
+body nav button.on {
   color: var(--accent);
   background: var(--app-tint);
 }
@@ -2659,31 +2659,34 @@ a.hm-n {
     background: var(--line);
   }
 }
+/* Dark is a warm graphite, not a navy: the surfaces carry no hue of their own,
+   so the pets' photos and the device art are the colour on the page. The
+   accent is a soft sage, which stays readable on graphite without glowing. */
 @media (prefers-color-scheme: dark) {
-  body:has(:is(#tab-home, #tab-device):not(.hidden)) {
-    --bg: #121b26;
-    --card: #1c2837;
-    --card2: #243345;
-    --fg: #ecf1f7;
-    --mut: #a0b0c2;
-    --line: #304055;
-    --accent: #85b5ff;
-    --accent2: #a9ccff;
-    --ok: #83c4b1;
-    --warn: #e1b076;
-    --bad: #f19b9e;
-    --app-tint: #283f60;
-    --app-shadow: 0 4px 24px -8px rgb(0 0 0 / 24%);
+  body {
+    --bg: #141413;
+    --card: #1f1e1d;
+    --card2: #292826;
+    --fg: #f0eeea;
+    --mut: #a8a49d;
+    --line: #34322f;
+    --accent: #9fcdb2;
+    --accent2: #bfe0cc;
+    --ok: #9fcdb2;
+    --warn: #e6b67a;
+    --bad: #ee9a92;
+    --app-tint: #2c3a31;
+    --app-shadow: 0 4px 24px -8px rgb(0 0 0 / 40%);
   }
 }
 @media (max-width: 680px) {
-  body:has(:is(#tab-home, #tab-device):not(.hidden)) header nav {
+  body header nav {
     background: var(--card);
     border-top: 1px solid var(--line);
     padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
     gap: 8px;
   }
-  body:has(:is(#tab-home, #tab-device):not(.hidden)) header nav button {
+  body header nav button {
     padding: 6px 2px;
     border-radius: 12px;
   }
@@ -2719,5 +2722,697 @@ a.hm-n {
   .owner-action:not(:disabled):active .ic,
   .app-add:active {
     transform: scale(0.96);
+  }
+}
+
+/* Shared page structure: the same hierarchy for history, profiles and tools. */
+.app-page-head {
+  padding: 20px 2px 24px;
+}
+.app-page-sub {
+  margin: 10px 0 0;
+  color: var(--mut);
+  max-width: 58ch;
+  font-size: 14px;
+}
+.app-back {
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  padding: 10px 14px;
+  margin: 0 0 20px;
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: var(--app-shadow);
+}
+.card {
+  border-radius: 22px;
+  border: 1px solid var(--card);
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--app-shadow);
+  min-width: 0;
+}
+.card h3 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+}
+.sub {
+  line-height: 1.65;
+}
+.act,
+.ghost,
+.mini {
+  min-height: 40px;
+  border-radius: 12px;
+  font-family: inherit;
+}
+.act {
+  background: var(--app-tint);
+  color: var(--accent);
+  border-color: transparent;
+  padding: 10px 15px;
+}
+.act.danger {
+  background: color-mix(in srgb, var(--bad) 8%, var(--card));
+}
+.ghost {
+  background: var(--card2);
+  color: var(--fg);
+  border-color: transparent;
+}
+input:not([type='checkbox']):not([type='file']),
+select,
+textarea {
+  border-radius: 12px;
+  min-height: 44px;
+  background: var(--card2);
+  border-color: var(--line);
+}
+textarea {
+  line-height: 1.6;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.col {
+  min-width: min(100%, 260px);
+}
+.ctrl {
+  background: var(--card2);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 52px;
+}
+.ctrls {
+  gap: 10px;
+}
+.badge,
+.chip {
+  border-radius: 8px;
+}
+pre,
+code,
+.m-v {
+  overflow-wrap: anywhere;
+}
+.app-disclosure {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--app-shadow);
+}
+.app-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+  min-height: 28px;
+}
+.app-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.app-disclosure > summary > .ic:last-child {
+  margin-left: auto;
+  width: 16px;
+}
+.app-disclosure[open] > summary > .ic:last-child {
+  transform: rotate(90deg);
+}
+.app-disclosure[open] > summary {
+  margin-bottom: 20px;
+}
+.app-disclosure-body > .card {
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+.app-disclosure-body > .card:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+/* More is an app directory, grouped by the task the owner came to do. */
+.more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.more-group h3 {
+  margin: 0 0 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.more-list,
+.more-lang {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--app-shadow);
+}
+.more-row {
+  padding: 18px;
+  gap: 14px;
+  min-height: 84px;
+}
+.more-ico {
+  border-radius: 14px;
+  background: var(--app-tint);
+  padding: 12px;
+}
+.more-txt b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.more-txt span {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.more-lang {
+  margin-top: 24px;
+  padding: 20px;
+}
+.seg {
+  border: 0;
+  background: var(--card2);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+.seg button {
+  border-radius: 9px;
+  min-height: 36px;
+}
+.seg button.on {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: var(--app-shadow);
+}
+/* Timeline controls remain stable while event cards refresh around them. */
+.tl-controls {
+  padding: 20px;
+}
+.tl-datebar {
+  gap: 8px;
+}
+.tl-datebar .act {
+  width: 44px;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1;
+  padding: 8px;
+}
+.tl-filterbar {
+  margin-top: 12px;
+  gap: 8px;
+}
+.chip-btn {
+  min-height: 38px;
+  background: var(--card2);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.chip-btn.on {
+  color: var(--accent);
+  background: var(--app-tint);
+  border-color: transparent;
+}
+.tl-card {
+  position: relative;
+  padding: 20px;
+  border-left: 3px solid var(--app-tint);
+}
+.tl-row {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.tl-row.anchor .tl-t {
+  color: var(--accent);
+}
+.tl-kind {
+  padding: 4px 8px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.tl-dev {
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-thumb,
+.tl-thumb img,
+.tl-thumb video {
+  border-radius: 14px;
+}
+.tl-dbgtog {
+  font-size: 11px;
+}
+/* Pet profiles lead; recognition machinery is a secondary disclosure. */
+.pet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.pet-grid .petcard {
+  background: var(--card);
+  margin: 0;
+}
+.pet-head {
+  gap: 12px;
+}
+.pet-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--app-tint);
+  color: var(--accent);
+  border-radius: 15px;
+}
+button.pet-name {
+  font: inherit;
+  font-weight: 650;
+  font-size: 18px;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.pet-devs {
+  flex-basis: 100%;
+  order: 2;
+}
+.pet-head > .act {
+  margin-left: auto;
+}
+.petcard .tiles {
+  margin-top: 20px;
+}
+.petcard .tile {
+  border-radius: 16px;
+}
+.petcard .tile-add {
+  background: var(--card2);
+  color: var(--accent);
+  border-color: var(--line);
+}
+.pet-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 16px;
+  font-size: 12px;
+}
+/* Setup: daily preferences and backup first, connection details on demand. */
+#setupView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+#setupView > .card {
+  margin: 0;
+}
+.setup-settings,
+.setup-storage {
+  grid-column: 1 / -1;
+}
+.setup-backup {
+  grid-column: 1;
+  grid-row: 2;
+}
+.setup-connection {
+  grid-column: 2;
+}
+.setup-connection > summary {
+  flex-wrap: wrap;
+}
+.setup-connection > .sub {
+  margin-top: 18px;
+}
+.setup-storage td:first-child {
+  font-weight: 500;
+}
+.setup-storage input[type='number'] {
+  max-width: 100%;
+}
+#provForm {
+  max-width: 760px;
+}
+#provForm .form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+/* Diagnostics still use monospace and compact rows, within the app shell. */
+#tab-log .row.head {
+  gap: 10px;
+  margin-bottom: 18px;
+}
+#tab-log .log.pane {
+  background: var(--card2);
+  border: 0;
+  border-radius: 14px;
+}
+.devpanel {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--app-shadow);
+  margin-bottom: 18px;
+}
+.devpanel > summary {
+  padding: 20px;
+}
+#capView > .card {
+  box-shadow: none;
+}
+.cap-acts {
+  white-space: nowrap;
+}
+#tab-patchers .card .card {
+  box-shadow: none;
+  border-radius: 16px;
+}
+.app-error {
+  grid-column: 1 / -1;
+}
+@media (max-width: 680px) {
+  main {
+    padding: 16px 12px;
+  }
+  .card,
+  .app-disclosure {
+    padding: 18px;
+    border-radius: 20px;
+  }
+  .app-page-head {
+    padding-top: 16px;
+  }
+  .more-grid,
+  #setupView {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .setup-backup,
+  .setup-connection {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .more-row {
+    padding: 16px;
+  }
+  .tl-datebar #tlDevice {
+    width: 100% !important;
+  }
+  .tl-datebar #tlDate {
+    flex: 1;
+    min-width: 0;
+  }
+  .ctrls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ctrl {
+    gap: 8px;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  th,
+  td {
+    font-size: 12px;
+  }
+  .setup-storage th,
+  .setup-storage td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .setup-storage input[type='number'] {
+    width: 76px !important;
+  }
+  #tab-capture td:first-child {
+    overflow-wrap: anywhere;
+    min-width: 150px;
+  }
+  #tab-log .row.head h3 {
+    flex-basis: 100%;
+  }
+  .pet-head .pet-name {
+    max-width: calc(100% - 60px);
+  }
+}
+
+.setup-guards {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.setup-guards > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--mut);
+  min-height: 32px;
+}
+.app-error > .ic {
+  color: var(--warn);
+  width: 28px;
+  height: 28px;
+}
+/* Keep the History heading on the same reading column as its event cards. */
+#tab-timeline > .app-page-head {
+  max-width: 600px;
+  margin-inline: auto;
+}
+@media (max-width: 680px) {
+  #setupView > .setup-settings {
+    order: 0;
+  }
+  #setupView > .setup-backup {
+    order: 1;
+  }
+  #setupView > .setup-connection {
+    order: 2;
+  }
+  #setupView > .setup-storage {
+    order: 3;
+  }
+}
+
+/* ==== CAT ACTIVITY ====
+   Per-cat litter statistics: the box's own page (cards) and each pet's card
+   (a strip). Fed by /api/devices/{id}/litter-stats. */
+.owner-cats .owner-section-title {
+  align-items: center;
+}
+.cat-range {
+  font-size: 13px;
+}
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.cat-card {
+  background: var(--card2);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cat-card.unknown {
+  opacity: 0.8;
+}
+.cat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cat-ava {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--app-tint);
+  color: var(--accent);
+}
+.cat-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cat-who b {
+  font-size: 16px;
+}
+.cat-who span {
+  color: var(--mut);
+  font-size: 12px;
+}
+.cat-weight {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.cat-weight strong {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.cat-trend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.cat-trend.up {
+  color: var(--warn);
+}
+.cat-trend.down {
+  color: var(--accent);
+}
+.cat-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cat-facts > div,
+.cat-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cat-facts strong {
+  font-size: 18px;
+}
+.cat-facts small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+  margin-left: 1px;
+}
+.cat-facts span,
+.cat-strip span {
+  color: var(--mut);
+  font-size: 12px;
+}
+.cat-chart svg {
+  width: 100%;
+  height: 64px;
+  display: block;
+  overflow: visible;
+}
+.cat-chart .bars rect {
+  fill: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cat-chart .wline polyline {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.cat-chart .wline circle {
+  fill: var(--fg);
+}
+.cat-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--mut);
+}
+.cat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cat-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cat-legend i.l {
+  height: 2px;
+  margin-left: 6px;
+  background: var(--fg);
+}
+.cat-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+.cat-history {
+  margin-top: 12px;
+}
+.cat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: var(--card2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 4px 0 12px;
+}
+.cat-strip.mut {
+  display: block;
+  font-size: 13px;
+}
+.cat-strip strong {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.cat-strip .cat-trend {
+  font-size: 11px;
+}
+.pet-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.hm-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.hm-cat {
+  font-size: 12px;
+  background: var(--card2);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.tl-dbgtog {
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  .cat-strip {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

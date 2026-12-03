@@ -1,5 +1,7 @@
+import { pageError } from './app-ui.js';
 import { api, esc, toast } from './core.js';
 import { onAction, onChange } from './delegate.js';
+import { t } from './i18n.js';
 import { help } from './help.js';
 
 // ---------------- Setup ----------------
@@ -63,6 +65,10 @@ async function loadSetup() {
   // device count, which is the only thing Setup actually needs to say.
   const ret = await api('retention');
   const v = document.getElementById('setupView');
+  if (i.error || ret.error) {
+    v.innerHTML = pageError('setup', i.error || ret.error);
+    return;
+  }
   const s = i.settings || {};
   const w = i.settings_writable;
   const rd = ret.retention || {};
@@ -81,7 +87,7 @@ async function loadSetup() {
   const sel = presets.some(u => u.key === current) ? current : CUSTOM_UPSTREAM;
 
   v.innerHTML = `
-  <div class="card"><h3>Settings${help(
+  <div class="card setup-settings"><h3>Settings${help(
     'Proxy mode and capture live here and nowhere else — they are not configuration options. Both apply immediately and survive a restart.',
   )}${w ? '' : ' <span class="badge warn">read-only — running outside Home Assistant</span>'}</h3>
     <div class="ctrls">
@@ -113,7 +119,7 @@ async function loadSetup() {
     </div>`
         : ''
     }
-    <p class="sub" style="margin-top:14px">${on ? 'Removed from the cloud’s replies:' : 'Guards for proxy mode — inactive until it is on.'}</p>
+    <details class="setup-guards"><summary>${esc(t('page.setup.guards'))}</summary><p class="sub" style="margin-top:14px">${on ? 'Removed from the cloud’s replies:' : 'Guards for proxy mode — inactive until it is on.'}</p>
     <div class="ctrls">
       ${guard('proxy_block_run_cmd', 'proxy_block_run_cmd' in s ? s.proxy_block_run_cmd : true, 'Block run_cmd <span class="badge warn">RCE guard</span>', 'strip shell commands the cloud tries to run on the device')}
       ${guard('proxy_block_ota', 'proxy_block_ota' in s ? s.proxy_block_ota : true, 'Block OTA push <span class="badge warn">firmware guard</span>', 'answer the OTA endpoints locally; drop firmware images found elsewhere')}
@@ -122,10 +128,11 @@ async function loadSetup() {
       ${guard('proxy_media_real_oss', !!s.proxy_media_real_oss, 'Media → real OSS', 'let the device upload recordings to PetKit instead of us — nothing lands locally')}
       ${guard('proxy_local_cvr_window', !!s.proxy_local_cvr_window, 'Keep recording locally', 'ignore the cloud’s subscription window and tell the camera its storage is active — a lapsed PetKit plan otherwise stops recording with no error anywhere')}
     </div>
+    </details>
     ${on ? upstreamStatus(i.upstream || {}) : ''}
     ${on ? `<div id="blockedView" style="margin-top:14px"></div>` : ''}
   </div>
-  <div class="card"><h3>Connection <span class="badge">restart to change</span></h3>
+  <details class="card app-disclosure setup-connection"><summary>${esc(t('page.setup.connection'))}<span class="badge">restart to change</span></summary>
     <p class="sub">Bound at startup — set these in the <b>Configuration</b> tab, then restart.</p>
     <table><tbody>
       <tr><td>Version</td><td><code>${esc(i.version || '?')}</code></td><td class="mut">The code actually running. If an update did not take effect this still shows the old number, which is the quickest way to tell a stale build from a real bug.</td></tr>
@@ -141,8 +148,8 @@ async function loadSetup() {
             : '<span class="badge bad">down</span>'
       }</td><td class="mut">Whether entities are reaching Home Assistant right now.${help('This is the connection to HOME ASSISTANT\'s broker, not the one your devices talk to — a device can be perfectly healthy while this is down, and vice versa. "disabled" means publishing was switched off (no ha_mqtt_host, or --no-ha), which is a valid way to run.')}</td></tr>
     </tbody></table>
-  </div>
-  <div class="card"><h3>Backup${help(
+  </details>
+  <div class="card setup-backup"><h3>Backup${help(
     "Devices, their schedules, names and settings, and BLE accessories with their pairing secrets. Events, media and pets are not included — Home Assistant's own add-on backup covers those.",
   )}</h3>
     <p class="sub">The file contains each device\'s credentials — keep it private. Restoring merges: devices already here get the backup\'s schedules, names and settings but keep their current credentials; devices missing here are recreated in full.</p>
@@ -153,7 +160,7 @@ async function loadSetup() {
       </label>
     </div>
   </div>
-  <div class="card"><h3>Media Retention${help(
+  <div class="card setup-storage"><h3>Media Retention${help(
     'Over the size cap, the oldest files go first; past the age cap they go regardless of size. The sweep runs about every 10 minutes. Leave a field blank for no cap — 0 also means no cap, not "delete everything".',
   )}</h3>
     <table><thead><tr><th></th><th>Max size (MB)</th><th>Max age (days)</th></tr></thead><tbody>

@@ -8,7 +8,9 @@
 //              tables, the document listeners, and the section registry
 //   format     one entity value, rendered the way Home Assistant renders it
 //   help       the `?` chips and their popover
-//   nav        the tab bar; each tab's loader lives in its own module
+//   nav        the tab bar (Home, History, Pets, More) and the More page
+//   home       the Home tab: one owner-facing card per device
+//   i18n       English/German for the owner-facing pages; icons  inline SVG
 //   devices    the device panels, their state, and the refresh scheduler
 //   entities   entityTable / controlRow — the rows a panel is built from
 //   commands   the write path: a control becomes a POST (cf. ha/commands.py)
@@ -29,6 +31,7 @@
 import { api } from './core.js';
 import { onAction } from './delegate.js';
 import { loadDevices } from './devices.js';
+import { loadHome } from './home.js';
 import { connectWS } from './ws.js';
 
 // Imported for their side effects: each one registers its handlers into the
@@ -75,5 +78,6 @@ async function checkPageIsCurrent() {
 onAction('reload-panel', () => location.reload());
 
 loadDevices();
+loadHome();
 connectWS();
 checkPageIsCurrent();

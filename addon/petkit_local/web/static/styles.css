@@ -16,6 +16,7 @@
  *   LOG           the live traffic view and the device-log viewer
  *   TIMELINE      the day view, its time gutter and media tiles
  *   MODAL         the media lightbox
+ *   HOME          the owner-facing Home tab, the More page, the bottom bar
  *   RESPONSIVE    the narrow-screen overrides that are not inline above
  *   HELP          the `?` popover, parented to <body>
  *
@@ -1774,11 +1775,338 @@ table.tl-dbgt td:first-child {
 /* Narrow (phone / HA ingress): keep the logo + live pill on the top row and
    drop the whole nav to its own full-width row below, so it never wraps into
    an orphaned pill. */
+/* ==== HOME ====
+   The owner-facing tab (js/home.js) and the More page (js/nav.js). Icons are
+   inline SVG from js/icons.js, stroked in currentColor so they follow the
+   theme. On a phone the tab bar moves to the bottom, where a thumb is. */
+.ic {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+nav button .ic {
+  width: 17px;
+  height: 17px;
+}
+.hm-title {
+  font-size: 22px;
+  margin: 4px 2px 14px;
+}
+.hm-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid var(--warn);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+.hm-alert > .ic {
+  color: var(--warn);
+  margin-top: 1px;
+}
+.hm-alert-row {
+  cursor: pointer;
+}
+.hm-alert-row + .hm-alert-row {
+  margin-top: 4px;
+}
+.hm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.hm-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hm-card:hover {
+  border-color: var(--accent);
+}
+.hm-card.offline {
+  opacity: 0.7;
+}
+.hm-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hm-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  flex: none;
+}
+.hm-ico .ic {
+  width: 22px;
+  height: 22px;
+}
+.hm-name {
+  min-width: 0;
+}
+.hm-n {
+  font-weight: 600;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-sub {
+  font-size: 12px;
+  color: var(--mut);
+}
+.hm-status {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.hm-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.hm-status.working i,
+.hm-status.feeding i {
+  background: var(--accent);
+}
+.hm-status.offline i {
+  background: var(--mut);
+}
+.hm-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.hm-tile {
+  background: var(--card2);
+  border-radius: 10px;
+  padding: 7px 9px;
+  min-width: 0;
+}
+.hm-v {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hm-v.warn {
+  color: var(--warn);
+}
+.hm-l {
+  font-size: 11px;
+  color: var(--mut);
+}
+.hm-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+  margin-top: 5px;
+  overflow: hidden;
+}
+.hm-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.hm-acts {
+  display: flex;
+  gap: 6px;
+}
+.hm-btn {
+  flex: 1;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--fg);
+  cursor: pointer;
+}
+.hm-btn .ic {
+  width: 16px;
+  height: 16px;
+}
+.hm-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.hm-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hm-visit {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.hm-visit .mut {
+  font-size: 12px;
+}
+.hm-thumb {
+  width: 52px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--card2);
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+  flex: none;
+}
+.empty .big .ic {
+  width: 36px;
+  height: 36px;
+}
+.more-list {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.more-row:last-child {
+  border-bottom: 0;
+}
+.more-row:hover {
+  background: var(--card2);
+}
+.more-ico {
+  color: var(--accent);
+  display: grid;
+}
+.more-txt {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.more-txt span {
+  font-size: 12px;
+  color: var(--mut);
+}
+.more-chev {
+  color: var(--mut);
+  width: 18px;
+  height: 18px;
+}
+.more-lang {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.seg button {
+  background: none;
+  border: 0;
+  padding: 6px 12px;
+  color: var(--mut);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--accent);
+  color: #fff;
+}
 @media (max-width: 680px) {
   header nav {
-    order: 3;
-    flex-basis: 100%;
-    margin-top: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+  header nav button {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    padding: 4px 0;
+    border-radius: 0;
+    background: none;
+  }
+  header nav button .ic {
+    width: 22px;
+    height: 22px;
+  }
+  header nav button.on {
+    background: none;
+    color: var(--accent);
+  }
+  main {
+    padding-bottom: 84px;
+  }
+  .hm-grid {
+    grid-template-columns: 1fr;
   }
 }
 /* ==== RESPONSIVE ==== */

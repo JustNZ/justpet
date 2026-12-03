@@ -74,6 +74,7 @@ from petkit_local.web.api.schedules import (
     api_save_schedule,
 )
 from petkit_local.web.api.feed_stats import api_feed_history_csv, api_feed_stats
+from petkit_local.web.api.home import api_home
 from petkit_local.web.api.settings import api_blocked, api_info, api_retention, api_settings
 from petkit_local.web.api.sounds import (
     api_sounds_delete, api_sounds_list, api_sounds_play,
@@ -201,6 +202,7 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     app.router.add_get("/api/info", api_info)
 
     # --- devices: list, detail, commands ---
+    app.router.add_get("/api/home", api_home)
     app.router.add_get("/api/devices", api_devices)
     app.router.add_get("/api/devices/{id}", api_device_detail)
     app.router.add_delete("/api/devices/{id}", api_device_delete)

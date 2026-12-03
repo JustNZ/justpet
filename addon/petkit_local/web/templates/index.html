@@ -6,22 +6,20 @@
 </head>
 <body>
 <header>
-  <h1>🐾 <span class="full">PetKit Local</span></h1>
+  <h1><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg> <span class="full">PetKit Local</span></h1>
   <nav role="tablist" aria-label="Panel sections">
-    <button data-tab="devices" role="tab" aria-selected="true" aria-controls="tab-devices" class="on">Devices</button>
-    <button data-tab="timeline" role="tab" aria-selected="false" aria-controls="tab-timeline">Timeline</button>
-    <button data-tab="pets" role="tab" aria-selected="false" aria-controls="tab-pets">AI / Pets</button>
-    <button data-tab="provision" role="tab" aria-selected="false" aria-controls="tab-provision">Provision</button>
-    <button data-tab="log" role="tab" aria-selected="false" aria-controls="tab-log">Log</button>
-    <button data-tab="capture" role="tab" aria-selected="false" aria-controls="tab-capture">Capture</button>
-    <button data-tab="patchers" role="tab" aria-selected="false" aria-controls="tab-patchers">Patchers</button>
-    <button data-tab="setup" role="tab" aria-selected="false" aria-controls="tab-setup">Setup</button>
+    <button data-tab="home" data-icon="home" role="tab" aria-selected="true" aria-controls="tab-home" class="on"><span data-i18n="nav.home">Home</span></button>
+    <button data-tab="timeline" data-icon="history" role="tab" aria-selected="false" aria-controls="tab-timeline"><span data-i18n="nav.timeline">History</span></button>
+    <button data-tab="pets" data-icon="paw" role="tab" aria-selected="false" aria-controls="tab-pets"><span data-i18n="nav.pets">Pets</span></button>
+    <button data-tab="more" data-icon="more" role="tab" aria-selected="false" aria-controls="tab-more"><span data-i18n="nav.more">More</span></button>
   </nav>
   <span class="grow"></span>
   <span id="wsState" class="pill">…</span>
 </header>
 <main>
-  <section id="tab-devices" role="tabpanel">
+  <section id="tab-home" role="tabpanel"><div id="homeView"><div class="empty mut">…</div></div></section>
+  <section id="tab-more" role="tabpanel" class="hidden"><div id="moreView"></div></section>
+  <section id="tab-devices" role="tabpanel" class="hidden">
     <div id="devPanels"><div class="empty mut">Loading…</div></div>
   </section>
   <section id="tab-timeline" role="tabpanel" class="hidden"><div id="timelineView">…</div></section>

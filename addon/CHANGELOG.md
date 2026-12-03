@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0 — 2026-12-03 — JustNZ experimental fork
+
+- **New Home page in the panel.** One card per device with its own name, a
+  status badge, the three values that matter (litter level, N50/N60 days,
+  desiccant, filter, water, battery …), the buttons used daily (Clean,
+  Deodorize, Light, Feed now) and, for a litter box, today's last visit and
+  visit count. Open problems (fault, bin full, water low, filter due …) sit in a
+  banner at the top. Tapping a card opens that device's full panel.
+- **Navigation reduced to Home, History, Pets and More.** The technical pages
+  (Devices, Provision, Log, Capture, Patchers, Setup) moved behind More. On a
+  phone the bar sits at the bottom. The open page is kept in the address, so a
+  reload stays where it was.
+- **German or English**, switchable under More. Home, the navigation and More
+  are translated; the technical pages stay English.
+- Line icons (Lucide, ISC licence) instead of emoji, inline so the panel works
+  offline.
+
 ## 2.1.18 — 2026-12-03 — JustNZ experimental fork
 
 - **New T5 button: Reinitialize Display.** A T5's OLED can freeze on its last

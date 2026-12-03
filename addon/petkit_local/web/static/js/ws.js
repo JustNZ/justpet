@@ -1,5 +1,6 @@
 import { BASE } from './core.js';
 import { loadDevices, scheduleRefresh, scheduleDetail } from './devices.js';
+import { scheduleHome } from './home.js';
 import { pushLog } from './log.js';
 import { loadPatchers } from './patchers.js';
 import { scheduleTimeline } from './timeline.js';
@@ -47,6 +48,7 @@ function connectWS() {
     }
     if (e.kind === 'ping') {
       loadDevices();
+      scheduleHome();
       scheduleDetail(null);
       return;
     }
@@ -64,6 +66,7 @@ function connectWS() {
       }
     }
     scheduleRefresh();
+    scheduleHome();
     if (e.device_id != null) scheduleDetail(e.device_id);
     else if (e.kind === 'connect') scheduleDetail(null);
     // media becomes "ready" (and new events land) asynchronously, well after

@@ -1,0 +1,118 @@
+blueprint:
+  name: PetKit Local – consumables reminder
+  description: >
+    Once a day, sends one push notification listing every PetKit consumable
+    that is about to run out: the N50 deodorizer, the N60 spray, a feeder's
+    desiccant, a fountain's filter, or anything else petkit-local counts in
+    "Days Left". Optionally also warns when the litter level is low.
+    It repeats daily until the part is replaced, then stops on its own.
+  domain: automation
+  source_url: https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/consumables_notify.yaml
+  input:
+    days_left:
+      name: "Days Left sensors"
+      description: >
+        For example "N50 Days Left", "N60 Spray Days Left",
+        "Desiccant Days Left", "Filter Days Left".
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: mqtt
+              domain: sensor
+    warn_days:
+      name: Warn at (days left or fewer)
+      default: 3
+      selector:
+        number:
+          min: 0
+          max: 30
+          unit_of_measurement: days
+    litter_level:
+      name: Litter Level sensors (optional)
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: mqtt
+              domain: sensor
+    litter_percent:
+      name: Warn when litter level is at or below
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    at_time:
+      name: Time of day
+      default: "09:00:00"
+      selector:
+        time:
+    notify_device:
+      name: Phone
+      description: Device with the Home Assistant companion app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    language:
+      name: Language
+      default: en
+      selector:
+        select:
+          options:
+            - label: English
+              value: en
+            - label: Deutsch
+              value: de
+
+mode: single
+
+trigger:
+  - platform: time
+    at: !input at_time
+
+variables:
+  lang: !input language
+  days_entities: !input days_left
+  litter_entities: !input litter_level
+  warn_days: !input warn_days
+  litter_percent: !input litter_percent
+  # One line per item that needs attention. A sensor that has never reported
+  # (unknown/unavailable) is skipped rather than read as zero.
+  lines: >
+    {% set ns = namespace(out=[]) %}
+    {% for e in days_entities %}
+      {% set v = states(e) %}
+      {% if is_number(v) and v | float <= warn_days | float %}
+        {% set n = state_attr(e, 'friendly_name') or e %}
+        {% set d = v | float | round(0) | int %}
+        {% if lang == 'de' %}
+          {% set ns.out = ns.out + [n ~ ': ' ~ ('fällig' if d <= 0 else 'noch ' ~ d ~ (' Tag' if d == 1 else ' Tage'))] %}
+        {% else %}
+          {% set ns.out = ns.out + [n ~ ': ' ~ ('due now' if d <= 0 else d ~ (' day' if d == 1 else ' days') ~ ' left')] %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    {% for e in litter_entities %}
+      {% set v = states(e) %}
+      {% if is_number(v) and v | float <= litter_percent | float %}
+        {% set n = state_attr(e, 'friendly_name') or e %}
+        {% set ns.out = ns.out + [n ~ ': ' ~ (v | float | round(0) | int) ~ ' %'] %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.out }}
+
+condition:
+  - condition: template
+    value_template: "{{ lines | count > 0 }}"
+
+action:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: >
+      {{ '🧰 PetKit: Verbrauchsmaterial' if lang == 'de' else '🧰 PetKit: consumables' }}
+    message: "{{ lines | join('\n') }}"

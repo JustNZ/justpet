@@ -1,0 +1,110 @@
+blueprint:
+  name: PetKit Local – problem notification
+  description: >
+    Sends a push notification when a petkit-local device reports a fault
+    (its "Error" sensor) or a problem such as a full waste bin, a full tray,
+    a missing water supply, an empty deodorizer liquid or a filter due for
+    replacement (any of its "problem" binary sensors). Optionally sends a
+    second notification once the problem is gone.
+
+
+    Pick every entity you want to hear about: the "Error" sensor of each
+    device, plus binary sensors such as "Waste Bin Full", "Tray Full",
+    "Water Lack", "Liquid Lack", "Replace Filter" or "Food Low".
+  domain: automation
+  source_url: https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/problem_notify.yaml
+  input:
+    watched:
+      name: Error and problem entities
+      description: >
+        "Error" sensors and problem binary sensors of your PetKit devices.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: mqtt
+              domain: sensor
+            - integration: mqtt
+              domain: binary_sensor
+              device_class: problem
+    notify_device:
+      name: Phone
+      description: Device with the Home Assistant companion app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    settle_minutes:
+      name: Wait before notifying (minutes)
+      description: >
+        The problem has to last this long. Filters out a bin sensor that
+        flickers while the drawer is pulled, or a fault that clears itself.
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 60
+          unit_of_measurement: min
+    notify_resolved:
+      name: Also notify when the problem is gone
+      default: true
+      selector:
+        boolean:
+    language:
+      name: Language
+      default: en
+      selector:
+        select:
+          options:
+            - label: English
+              value: en
+            - label: Deutsch
+              value: de
+
+mode: queued
+max: 20
+
+trigger:
+  - platform: state
+    entity_id: !input watched
+    for:
+      minutes: !input settle_minutes
+
+variables:
+  lang: !input language
+  resolved_wanted: !input notify_resolved
+  entity: "{{ trigger.entity_id }}"
+  name: "{{ state_attr(entity, 'friendly_name') or entity }}"
+  # An Error sensor is an empty string when all is well, which Home Assistant
+  # shows as "unknown". "unavailable" means we lost the device, not that it
+  # recovered, so it never counts as either side of a change.
+  quiet: ["", "unknown", "none", "None", "off", "0"]
+  old: "{{ trigger.from_state.state if trigger.from_state else 'unknown' }}"
+  new: "{{ trigger.to_state.state if trigger.to_state else 'unknown' }}"
+  is_binary: "{{ entity.startswith('binary_sensor.') }}"
+  raised: >
+    {{ new != 'unavailable' and old != 'unavailable' and new != old
+       and ((is_binary and new == 'on') or (not is_binary and new not in quiet)) }}
+  cleared: >
+    {{ new != 'unavailable' and old != 'unavailable' and new != old
+       and old not in quiet and new in quiet }}
+  title_raised: "{{ '⚠️ PetKit: Problem' if lang == 'de' else '⚠️ PetKit: problem' }}"
+  title_cleared: "{{ '✅ PetKit: behoben' if lang == 'de' else '✅ PetKit: resolved' }}"
+  message_raised: >
+    {% if is_binary %}{{ name }}
+    {%- elif lang == 'de' %}{{ name }}: {{ new }}
+    {%- else %}{{ name }}: {{ new }}{% endif %}
+  message_cleared: >
+    {% if lang == 'de' %}{{ name }} ist wieder in Ordnung.
+    {%- else %}{{ name }} is back to normal.{% endif %}
+
+condition:
+  - condition: template
+    value_template: "{{ raised or (cleared and resolved_wanted) }}"
+
+action:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ title_raised if raised else title_cleared }}"
+    message: "{{ message_raised if raised else message_cleared }}"

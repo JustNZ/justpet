@@ -39,7 +39,21 @@ original before starting the fork: both use the same device-facing ports.
 Installing this repository does not automatically migrate device secrets,
 schedules or history. Keep the original installed for rollback.
 
-## Notification blueprint
+## Notification blueprints
 
-Import in Home Assistant (Settings → Automations → Blueprints → Import):
-`https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/meal_missed_notify.yaml`
+Import in Home Assistant (Settings → Automations → Blueprints → Import), then
+create an automation from each. All three push to the HA companion app.
+
+- **Problems** – a device fault ("Error" sensors) or a problem binary sensor
+  (waste bin/tray full, water or liquid lack, replace filter, food low), with an
+  optional "resolved" message. Waits a configurable number of minutes first.
+  `https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/problem_notify.yaml`
+- **Consumables** – one daily message listing every "Days Left" sensor at or
+  below a threshold (N50, N60, desiccant, filter), optionally the litter level.
+  `https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/consumables_notify.yaml`
+- **Missed meal** – a feeder's scheduled meal did not run, and low food.
+  `https://github.com/JustNZ/petkit-local/blob/main/blueprints/automation/petkit_local/meal_missed_notify.yaml`
+
+The problem blueprint ignores changes from or to `unavailable`, so a restart
+of the add-on or of Home Assistant does not notify, nor re-notify a problem
+that was already there.

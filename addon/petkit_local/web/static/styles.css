@@ -2102,8 +2102,11 @@ nav button .ic {
     background: none;
     color: var(--accent);
   }
-  main {
-    padding-bottom: 84px;
+  /* `body > main`, not `main`: the RESPONSIVE section below resets `main`'s
+     padding with the shorthand, and coming later it won -- the last card on
+     Home then sat behind this bar and could not be scrolled into view. */
+  body > main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .hm-grid {
     grid-template-columns: 1fr;

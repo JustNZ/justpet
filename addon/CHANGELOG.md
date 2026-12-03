@@ -2,12 +2,17 @@
 
 ## 2.2.1 — 2026-12-03
 
-The panel and the Home Assistant sidebar are now called JustPet.
+The panel is now called JustPet, and the Home page scrolls to the end on a phone.
 
 ### Improved
 
 - The panel's title, its header and the sidebar entry in Home Assistant read
   "JustPet" instead of "PetKit Local". Device and model names are unchanged.
+
+### Fixed
+
+- On a phone, the last card on the Home page was hidden behind the bottom bar
+  and could not be scrolled into view.
 
 ## 2.2.0 — 2026-12-03
 

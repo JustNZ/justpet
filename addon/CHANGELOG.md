@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.18 — 2026-12-03 — JustNZ experimental fork
+
+- **New T5 button: Reinitialize Display.** A T5's OLED can freeze on its last
+  frame after some hours while the box keeps working, and until now only a
+  power cycle brought it back. On a frozen T5 the firmware kept drawing and
+  sending frames; the display controller had stopped taking them, and the
+  firmware only initialises it at boot. The button repeats that boot-time init
+  from a shell command (reset pin plus the 23 init bytes read out of `ctrl`),
+  which brought a frozen panel back on hardware. No patch is needed on the
+  device. Pressing it on a working display is harmless. T5 only: the pins are
+  that model's wiring.
+
 ## 2.1.17 — 2026-12-01 — JustNZ experimental fork
 
 - **Fix: D4 scheduled meals dispensed nothing.** PetKit's cloud gives the D4

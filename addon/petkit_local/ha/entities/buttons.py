@@ -59,6 +59,16 @@ LITTER_T6_BUTTONS = [
               icon="mdi:door-open"),
 ]
 
+#: T5 only. Re-runs the display's boot-time init, for the freeze in which the
+#: OLED stops taking frames while the box keeps working. Pressing it on a
+#: healthy display is harmless. It travels as a shell command, so it needs no
+#: patch on the device. See `devices/t5_display.py` for the evidence and the
+#: pins, and for why no other model gets it.
+LITTER_T5_BUTTONS = [
+    EntityDef(component="button", key="display_reinit", name="Reinitialize Display",
+              icon="mdi:monitor-shimmer", entity_category="config"),
+]
+
 FEEDER_BUTTONS = [
     EntityDef(component="button", key="feed", name="Feed", icon="mdi:food"),
     EntityDef(component="button", key="reset_desiccant", name="Reset Desiccant", icon="mdi:restart"),

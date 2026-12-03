@@ -24,11 +24,12 @@ import logging
 import time
 from typing import Any
 
-from petkit_local.devices import feed_plan
+from petkit_local.devices import feed_plan, t5_display
 from petkit_local.devices.base import Device, Refused
 from petkit_local.devices.state_parsers import record_consumable_reset
 from petkit_local.events import codes
 from petkit_local.ha.discovery import EntityDef
+from petkit_local.mqtt.topics import USER_GET_SUFFIX
 from petkit_local.utils.coerce import to_bool, to_float, to_int
 from petkit_local.utils.const import DEVICE_TYPES_FEEDER_DUAL, DEVICE_TYPES_FEEDER_NEXT_GEN
 from petkit_local.http.handlers.feed import build_feed_payload
@@ -181,6 +182,11 @@ def _device_power(on: bool) -> Command:
     return ("power", _envelope("thing.service.power", {"power_action": int(on)}))
 
 
+def _t5_display_reinit() -> Command:
+    """Re-run the T5's `Oled_Init` to unfreeze its display. See `devices/t5_display.py`."""
+    return (USER_GET_SUFFIX, t5_display.reinit_frame())
+
+
 #: Actions that are not one family's. Merged into `ALL_ACTIONS` alongside the
 #: per-category tables, so the litter and fountain buttons resolve to one
 #: implementation instead of two copies that can drift.
@@ -208,6 +214,8 @@ LITTER_ACTIONS = {
     "light": lambda device: _litter_start(7),
     "pack_waste": lambda device: _litter_start(8),
     "open_sealed_door": lambda device: _litter_start(11),
+    # T5 only (`ha/categories.py`): the pins it drives are that model's wiring.
+    "display_reinit": lambda device: _t5_display_reinit(),
     # no localkit reference; best-effort control verbs
     "pause": lambda device: _litter_ctrl("stop_action", 0),
     "resume": lambda device: _litter_ctrl("continue_action", 0),

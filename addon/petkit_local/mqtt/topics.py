@@ -185,6 +185,13 @@ def service_topic(pk: str, dn: str, service_type: str) -> str:
     return f"/sys/{pk}/{dn}/thing/service/{service_type}"
 
 
+#: Not a `thing/service/*` suffix: the marker a command carries when it is the
+#: firmware's `msgType` envelope (a run_cmd) rather than a data-model service.
+#: Over MQTT that frame travels only on `user_get_topic`, and the heartbeat
+#: sends it as-is. `mqtt/bridge.py::publish_to_device` routes on it.
+USER_GET_SUFFIX = "user/get"
+
+
 def user_get_topic(pk: str, dn: str) -> str:
     """Topic the server pushes a requested config resource on."""
     return f"/{pk}/{dn}/user/get"

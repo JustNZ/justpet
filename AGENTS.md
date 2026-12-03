@@ -244,5 +244,11 @@ BuildKit's own `TARGETARCH` (which is what the 32-bit-ARM glibc base does).
   only field in a whole run of `===== set X (%d) =====` handlers read as `%s`. Readback is LOSSY —
   the device reports its own `%.1f`, so `5.75` comes back as `5.8`. HTTP `dev_device_info` still
   wants a NUMBER for the same field.
+- **A T5's OLED can freeze while the box keeps working, and the cause is not known.** On the
+  one captured freeze (2026-12-03), `ctrl` went on drawing and the kernel logged the SPI
+  transfers, but the display controller had stopped acting on them. `Oled_Init` runs only at
+  boot; the power button's long press does not re-run it. `devices/t5_display.py` repeats it as a
+  `run_cmd` (the Reinitialize Display button), which recovered that panel. There is no detection:
+  the panel cannot be read back over SPI, so not even the firmware knows it froze.
 - **K2/K3 entity definitions assume a WiFi purifier** that does not exist — both models are
   BLE-only today.

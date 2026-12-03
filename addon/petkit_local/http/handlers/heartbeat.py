@@ -126,6 +126,9 @@ def _to_heartbeat_content(cmd: Any) -> str:
 
     # Already in heartbeat format (has msgType)
     if "msgType" in cmd:
+        # A producer that routes on the suffix (`USER_GET_SUFFIX`) still tags it
+        # for the queue; it is ours, never the device's.
+        cmd.pop("_service_suffix", None)
         if "timestamp" not in cmd:
             cmd["timestamp"] = int(time.time())
         return json.dumps(cmd)

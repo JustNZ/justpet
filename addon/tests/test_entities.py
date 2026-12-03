@@ -61,7 +61,9 @@ EXPECTED_ENTITY_COUNTS = {
     # t6 +6 on 2026-08-12: the bagging mechanism it reports in every
     # property post and nothing here read. No other litter box has it.
     # +2 on every WiFi device in 2.1.7: Last Seen and Firmware (diagnostic).
-    "t3": 48, "t4": 48, "t5": 84, "t6": 91, "t7": 84,
+    # t5 +1 in 2.1.18: Reinitialize Display, for its OLED freeze; the pins it
+    # drives are T5 wiring, so no other model gets it.
+    "t3": 48, "t4": 48, "t5": 85, "t6": 91, "t7": 84,
     # Every feeder +6 in 2.1.5: the feeding plan (next meal and its amount,
     # meal missed, last missed meal, last schedule fetch, and the pause switch).
     # +5 more in 2.1.7: Last Seen, Firmware, Food Remaining, Food Lasts Until,

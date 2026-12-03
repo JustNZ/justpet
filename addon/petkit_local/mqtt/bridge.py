@@ -40,7 +40,8 @@ from petkit_local.events.ingest import (apply_derived_state, apply_state_snapsho
 from petkit_local.http.handlers.feed import build_feed_payload, note_feed_fetch
 from petkit_local.mqtt.ble_relay import BLERelay
 from petkit_local.mqtt.topics import (
-    parse_topic, event_reply_topic, is_server_published, service_topic, user_get_topic,
+    USER_GET_SUFFIX, parse_topic, event_reply_topic, is_server_published, service_topic,
+    user_get_topic,
 )
 from petkit_local.utils.capture import capture_record
 from petkit_local.utils.dicts import dig
@@ -682,6 +683,14 @@ class MQTTBridge:
         """
         if not self._client:
             raise ConnectionError("MQTT bridge not connected")
+
+        if topic_suffix == USER_GET_SUFFIX:
+            # A `msgType` frame (a run_cmd) is not a data-model service and
+            # the firmware only takes it on `user/get`.
+            await self.publish_user_get(device, payload)
+            log.info("Published to device %d: user/get -> %s", device.petkit_id,
+                     _dumps(payload)[:100])
+            return
 
         topic = service_topic(device.mqtt_product_key, device.mqtt_device_name, topic_suffix)
         await self._client.publish(topic, _dumps(payload))

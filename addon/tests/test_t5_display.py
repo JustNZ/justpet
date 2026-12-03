@@ -138,7 +138,8 @@ def test_off_by_default_and_hourly_when_turned_on():
     d = _device("t5")
     d.last_heartbeat = NOW - 10
     assert not t5_display.is_due(d, NOW)
-    assert t5_display.local_defaults() == {t5_display.AUTO_KEY: 0,
+    assert t5_display.local_defaults() == {t5_display.AFTER_WORK_KEY: 1,
+                                           t5_display.AUTO_KEY: 0,
                                            t5_display.INTERVAL_KEY: 60}
     d.config["local"] = {t5_display.AUTO_KEY: 1}
     assert t5_display.is_due(d, NOW)
@@ -204,3 +205,47 @@ def test_the_schedule_controls_stay_local():
     assert d.config["local"][t5_display.AUTO_KEY] == 1
     assert d.config["local"][t5_display.INTERVAL_KEY] == 120
     assert t5_display.AUTO_KEY not in d.config["settings"]
+
+
+# --- after a drum job ---------------------------------------------------------
+
+from petkit_local.events.normalize import MOTOR_DONE_AT, apply_derived_state  # noqa: E402
+
+
+def _idle_t5():
+    d = _device("t5")
+    d.last_heartbeat = NOW - 5
+    d.state["workingState"] = -1
+    return d
+
+
+def test_a_leveling_report_arms_the_after_job_reinit():
+    """Code 12 is the T5's HTTP "leveling done" (logcat, fw 902)."""
+    d = _idle_t5()
+    apply_derived_state(d, "12", {"start_reason": 2})
+    done = d.state[MOTOR_DONE_AT]
+    assert not t5_display.is_due(d, done + 2)          # let the done page draw
+    assert t5_display.is_due(d, done + t5_display.AFTER_WORK_DELAY_S)
+    t5_display.mark_sent(d, done + t5_display.AFTER_WORK_DELAY_S)
+    assert not t5_display.is_due(d, done + 600)        # once per job
+
+
+def test_every_drum_job_arms_it_but_a_spray_does_not():
+    for code in ("5", "6", "7", "12"):                  # clean, empty, reset, level
+        d = _idle_t5()
+        apply_derived_state(d, code, {})
+        assert MOTOR_DONE_AT in d.state, code
+    d = _idle_t5()
+    apply_derived_state(d, "8", {})                     # deodorizing: no drum
+    assert MOTOR_DONE_AT not in d.state
+
+
+def test_the_after_job_reinit_can_be_switched_off_and_waits_for_idle():
+    d = _idle_t5()
+    d.state[MOTOR_DONE_AT] = NOW - 30
+    d.state["workingState"] = 0                         # the next job already runs
+    assert not t5_display.is_due(d, NOW)
+    d.state["workingState"] = -1
+    assert t5_display.is_due(d, NOW)
+    d.config["local"] = {t5_display.AFTER_WORK_KEY: 0}
+    assert not t5_display.is_due(d, NOW)

@@ -365,6 +365,15 @@ def from_event_report(device: Device, form: dict) -> dict:
 #: would report a clean that never happened.
 _CLEAN_DONE_WORDS = frozenset({"cleaning", "litter empty", "reset"})
 
+#: Completions of a job that turns the drum. Deodorizing and the light are not
+#: among them: neither runs the motor. Read by `devices/t5_display.py`, which
+#: re-initialises a T5's display after one (the panel has been seen freezing
+#: during a leveling run).
+MOTOR_DONE_WORDS = frozenset({"cleaning", "litter empty", "reset", "leveling"})
+
+#: `device.state` key holding when the last drum job finished (epoch seconds).
+MOTOR_DONE_AT = "motorJobDoneAt"
+
 #: HA `event` entity per event_kind. The MQTT path can key on its own semantic
 #: names, but the HTTP path cannot: there `event_type` is a numeric code whose
 #: meaning depends on the device category, so both go through `codes.lookup`
@@ -460,6 +469,8 @@ def apply_derived_state(device: Device, event_type: str, content: dict) -> None:
     if code.kind == codes.KIND_CLEANING and code.role == codes.ROLE_DONE:
         if code.done_word in _CLEAN_DONE_WORDS:
             device.state["lastClean"] = _now_iso()
+        if code.done_word in MOTOR_DONE_WORDS:
+            device.state[MOTOR_DONE_AT] = time.time()
 
     elif code.kind == codes.KIND_TOILET and code.role == codes.ROLE_VISIT_SUMMARY:
         device.state["lastVisit"] = _now_iso()

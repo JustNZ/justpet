@@ -310,6 +310,18 @@ LITTER_HTTP_CODES: dict[str, EventCode] = {
         firmware="correct_over_event_report (a0=0xb)",
         families=LITTER_NEXT_GEN,
     ),
+    "12": EventCode(
+        kind=KIND_CLEANING, label="Leveling done", role=ROLE_DONE,
+        done_word="leveling",
+        firmware="smooth_over_event_report -> PACK_EVENT_12_MSG",
+        families=LITTER_NEXT_GEN,
+        note="Confirmed on a T5 (fw 902, logcat, 2026-12-03): every leveling "
+             "run (work mode 4) ends with it, whether started from the app "
+             "(start_reason 2) or by double-clicking OK (3). Content "
+             "{start_time, over_time, start_reason, pos, current, result, "
+             "err, components, litter_weight}. The RE had listed 12 as "
+             "absent; it is the HTTP twin of MQTT `smooth_over`.",
+    ),
     "13": EventCode(
         kind=KIND_CLEANING, label="Mechanism step", grade=INFERRED,
         detail=True, role=ROLE_STEP, mode_from="action",
@@ -421,7 +433,7 @@ LITTER_HTTP_CODES: dict[str, EventCode] = {
 #: Codes absent from both the firmware RE and our wire. Left unmapped on
 #: purpose so `classify_event_kind` logs them once if a T6/T7 ever sends one,
 #: rather than silently bucketing them into a family they may not belong to.
-UNKNOWN_HTTP_CODES = frozenset({"12", "19", "22", "23"})
+UNKNOWN_HTTP_CODES = frozenset({"19", "22", "23"})
 
 
 #: Feeder HTTP codes. Code 2 came from the D4H firmware RE; codes 3 and 4

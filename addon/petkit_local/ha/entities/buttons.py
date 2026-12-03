@@ -69,10 +69,15 @@ LITTER_T5_BUTTONS = [
               icon="mdi:monitor-shimmer", entity_category="config"),
 ]
 
-#: The same re-init on a timer, for the T5 only and off by default: a freeze
-#: cannot be detected, and a re-init of a healthy panel is a visible flicker.
-#: Both are `local.`, so neither is ever served to the device.
+#: The same re-init done automatically, T5 only: after each drum job (on by
+#: default; both caught freezes happened while leveling) and on a timer (off by
+#: default). A freeze cannot be detected and each re-init is a visible flicker,
+#: hence the switches. All are `local.`, so none is ever served to the device.
 LITTER_T5_DISPLAY_SCHEDULE = [
+    EntityDef(component="switch", key="display_reinit_after_work",
+              name="Reinitialize Display After Each Job",
+              value_path="local.displayReinitAfterWork", icon="mdi:monitor-shimmer",
+              entity_category="config"),
     EntityDef(component="switch", key="display_auto_reinit",
               name="Reinitialize Display Automatically",
               value_path="local.displayAutoReinit", icon="mdi:monitor-shimmer",

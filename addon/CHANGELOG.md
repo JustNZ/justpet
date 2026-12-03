@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2.2 — 2026-12-03
+
+The T5's display now recovers by itself after a cleaning or leveling run,
+when it is most likely to freeze.
+
+### New
+
+- **T5: display re-initialised after each drum job.** The T5's display has been
+  seen freezing while the box levels its litter. A few seconds after every
+  cleaning, emptying, reset or leveling run the add-on now restarts the display,
+  which clears such a freeze. You will see a short flicker at that moment. It is
+  on by default; turn off "Reinitialize Display After Each Job" to stop it.
+
+### Fixed
+
+- A T5's "leveling done" report was treated as an unknown event. It now shows
+  as "Leveling done" in the history and fires the Home Assistant event.
+
+
 ## 2.2.1 — 2026-12-03
 
 The panel is now called JustPet, and the Home page scrolls to the end on a phone.

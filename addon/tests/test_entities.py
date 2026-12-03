@@ -62,9 +62,10 @@ EXPECTED_ENTITY_COUNTS = {
     # property post and nothing here read. No other litter box has it.
     # +2 on every WiFi device in 2.1.7: Last Seen and Firmware (diagnostic).
     # t5 +3 in 2.1.18: Reinitialize Display for its OLED freeze, and the
-    # opt-in schedule for it (switch + interval). The pins it drives are T5
-    # wiring, so no other model gets them.
-    "t3": 48, "t4": 48, "t5": 87, "t6": 91, "t7": 84,
+    # opt-in schedule for it (switch + interval); +1 in 2.2.2: the after-job
+    # re-init switch. The pins it drives are T5 wiring, so no other model gets
+    # them.
+    "t3": 48, "t4": 48, "t5": 88, "t6": 91, "t7": 84,
     # Every feeder +6 in 2.1.5: the feeding plan (next meal and its amount,
     # meal missed, last missed meal, last schedule fetch, and the pause switch).
     # +5 more in 2.1.7: Last Seen, Firmware, Food Remaining, Food Lasts Until,

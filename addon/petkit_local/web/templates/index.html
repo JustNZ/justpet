@@ -18,6 +18,10 @@
 </header>
 <main>
   <section id="tab-home" role="tabpanel"><div id="homeView"><div class="empty mut">…</div></div></section>
+  <section id="tab-device" role="tabpanel" class="hidden">
+    <div class="device-page-head"><button class="hm-btn device-back" data-action="goto-tab" data-tab="home" data-i18n="device.back">Back to Home</button><h2 id="devicePageTitle" class="hm-title"></h2><p class="mut" data-i18n="device.subtitle">Status, controls and settings</p></div>
+    <div id="devicePagePanels"></div>
+  </section>
   <section id="tab-more" role="tabpanel" class="hidden"><div id="moreView"></div></section>
   <section id="tab-devices" role="tabpanel" class="hidden">
     <div id="devPanels"><div class="empty mut">Loading…</div></div>

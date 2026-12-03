@@ -15,6 +15,14 @@ const LANGS = ['en', 'de'];
 const STRINGS = {
   en: {
     'nav.home': 'Home',
+    'device.back': 'Back to Home',
+    'device.loading': 'Loading device…',
+    'device.error': 'Cannot load device details.',
+    'device.retry': 'Try again',
+    'device.subtitle': 'Status, controls and settings',
+    'device.missing': 'Device unavailable',
+    'device.missing.sub':
+      'This device is no longer registered. Return to Home to see your devices.',
     'nav.timeline': 'History',
     'nav.pets': 'Pets',
     'nav.more': 'More',
@@ -104,6 +112,14 @@ const STRINGS = {
   },
   de: {
     'nav.home': 'Start',
+    'device.back': 'Zurück zur Startseite',
+    'device.loading': 'Gerät wird geladen…',
+    'device.error': 'Die Gerätedetails konnten nicht geladen werden.',
+    'device.retry': 'Erneut versuchen',
+    'device.subtitle': 'Status, Steuerung und Einstellungen',
+    'device.missing': 'Gerät nicht verfügbar',
+    'device.missing.sub':
+      'Dieses Gerät ist nicht mehr registriert. Auf der Startseite findest du deine Geräte.',
     'nav.timeline': 'Verlauf',
     'nav.pets': 'Tiere',
     'nav.more': 'Mehr',

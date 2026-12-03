@@ -1,5 +1,5 @@
 import { onAction } from './delegate.js';
-import { loadDevices, devPanel } from './devices.js';
+import { loadDevices, setDevicePage } from './devices.js';
 import { loadDeviceLogs } from './log.js';
 import { loadCapture } from './capture.js';
 import { loadPatchers } from './patchers.js';
@@ -17,6 +17,7 @@ import { esc } from './core.js';
 // longer in the bar, so the bar highlights More while one of them is open.
 const TABS = [
   'home',
+  'device',
   'timeline',
   'pets',
   'more',
@@ -27,10 +28,11 @@ const TABS = [
   'patchers',
   'setup',
 ];
-const PRIMARY = { home: 'home', timeline: 'timeline', pets: 'pets' };
+const PRIMARY = { device: 'home', home: 'home', timeline: 'timeline', pets: 'pets' };
 
 const LOADERS = {
   home: loadHome,
+  device: loadDevices,
   devices: loadDevices,
   log: loadDeviceLogs,
   capture: loadCapture,
@@ -68,8 +70,9 @@ function renderMore() {
 
 let CURRENT = 'home';
 
-function showTab(tab) {
+function showTab(tab, { push = false, hash = tab } = {}) {
   if (!TABS.includes(tab)) return;
+  if (tab !== 'device') setDevicePage(null);
   CURRENT = tab;
   const primary = PRIMARY[tab] || 'more';
   document.querySelectorAll('nav [data-tab]').forEach(b => {
@@ -83,7 +86,7 @@ function showTab(tab) {
   });
   // In the address, so a reload or a bookmark comes back to the same page.
   try {
-    history.replaceState(null, '', '#' + tab);
+    history[push ? 'pushState' : 'replaceState'](null, '', '#' + hash);
   } catch (_) {}
   if (tab === 'more') renderMore();
   // Every tab repaints on entry: refreshes are skipped while a tab is hidden,
@@ -101,25 +104,33 @@ onAction('goto-tab', el => showTab(el.dataset.tab));
 onAction('set-lang', el => setLang(el.dataset.lang));
 onLangChange(() => {
   if (CURRENT === 'more') renderMore();
+  if (CURRENT === 'device') loadDevices();
 });
 
-// A Home card opens that device's full panel, scrolled to and expanded.
-onAction('home-open', async el => {
-  const id = el.dataset.id;
-  await showTab('devices');
-  const key = (el.dataset.ble === '1' ? 'a' : 'd') + id;
-  const panel =
-    document.querySelector(`[data-panel-key="${CSS.escape(key)}"]`) || devPanel(Number(id));
-  if (panel) {
-    panel.open = true;
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-});
-
-applyStatic();
-{
-  const start = (location.hash || '').slice(1);
-  if (start && start !== 'home' && TABS.includes(start)) showTab(start);
+// A distinct hash for WiFi devices and BLE accessories prevents id collisions.
+function parseDeviceRoute(hash) {
+  const m = /^(device|accessory)\/([1-9]\d*)$/.exec(hash);
+  return m ? { key: (m[1] === 'accessory' ? 'a' : 'd') + m[2], hash } : null;
 }
+function showDevice(route, push = false) {
+  setDevicePage(route.key);
+  return showTab('device', { hash: route.hash, push });
+}
+onAction('home-open', (el, ev) => {
+  ev.preventDefault();
+  const route = parseDeviceRoute(
+    (el.dataset.ble === '1' ? 'accessory/' : 'device/') + el.dataset.id,
+  );
+  if (route) showDevice(route, true);
+});
+function restoreRoute() {
+  const hash = (location.hash || '').slice(1);
+  const route = parseDeviceRoute(hash);
+  if (route) return showDevice(route);
+  return showTab(TABS.includes(hash) && hash !== 'device' ? hash : 'home');
+}
+window.addEventListener('hashchange', restoreRoute);
+applyStatic();
+if (location.hash) restoreRoute();
 
-export { showTab };
+export { showTab, parseDeviceRoute };

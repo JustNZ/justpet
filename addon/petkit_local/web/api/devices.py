@@ -19,6 +19,7 @@ from petkit_local.devices import defaults, feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.devices.state_parsers import apply_consumable_state
 from petkit_local.events import codes
+from petkit_local.ha.state import entity_state
 from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.commands import (
     ALL_ACTIONS, PROPERTY_SET_SUFFIX, Refused, handle_ha_command, local_defaults,
@@ -72,7 +73,7 @@ def _state_doc(d: Device) -> dict[str, Any]:
     settings = d.config.get("settings") or {}
     enabled = d.enabled_capabilities()
     return {
-        "state": d.state or {},
+        "state": entity_state(d),
         "settings": settings,
         "schedule": d.config.get("schedule", []),
         "feed_schedule": d.config.get("feed_schedule", {}),

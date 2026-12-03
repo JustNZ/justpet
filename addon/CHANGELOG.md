@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.3.0 — 2026-12-03
+
+A calmer Home page and dedicated device pages make everyday controls easier to reach,
+with corrected food-level warnings for D3 and D4 feeders.
+
+### New
+
+- **Device detail pages.** Open a device from Home to see its status, controls,
+  settings and schedules on its own page, including Bluetooth accessories.
+  Bookmark the page or use your browser's Back button to return.
+
+### Improved
+
+- **Origami-inspired Home design.** Warm colours, rounded cards, locally hosted
+  Montserrat type and a floating phone navigation bar, with a matching dark mode.
+
+### Fixed
+
+- **D3 and D4 food warnings.** Full hoppers no longer appear as low on Home or
+  trigger false Home Assistant food-level notifications. Existing entities and
+  automations keep working; no reconfiguration is needed.
+- **Bluetooth controls.** Live updates preserve the control you are editing, and
+  accessory pages stay separate from a feeder with the same numeric device ID.
+
 ## 2.2.2 — 2026-12-03
 
 The T5's display now recovers by itself after a cleaning or leveling run,

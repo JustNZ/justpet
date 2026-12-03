@@ -30,6 +30,8 @@ RUNTIME_DERIVED = {
     "lastClipPath",
     # ha/publisher.py::_build_state, from the device IP plus the camera patcher
     "streamUrl",
+    # ha/state.py::entity_state, from the model-specific `food` enum
+    "foodLow",
 }
 
 #: `settings.*` fields we know are real but deliberately never seed.
@@ -366,7 +368,9 @@ def test_the_runtime_derived_allowlist_stays_honest():
     writers still exist."""
     from petkit_local.events.ingest import apply_derived_state
     from petkit_local.ha.publisher import HAPublisher
+    from petkit_local.ha.state import entity_state
 
+    assert "foodLow" in inspect.getsource(entity_state)
     src = inspect.getsource(apply_derived_state)
     for key in ("lastClean", "lastVisit", "lastFeed", "petWeight"):
         assert key in src, f"{key} is exempted but apply_derived_state no longer writes it"

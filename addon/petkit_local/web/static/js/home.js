@@ -2,8 +2,7 @@
 //
 // What is on a card is chosen server-side (`web/api/home.py`) from the same
 // resolved entity values the device panel and Home Assistant show; this file
-// only lays it out and words it. Tapping a card opens that device's full panel
-// under More -> Devices until the device page of its own exists.
+// only lays it out and words it. Tapping a card opens its own device page.
 
 import { api, esc, toast } from './core.js';
 import { onAction } from './delegate.js';
@@ -143,7 +142,7 @@ function cardHtml(d, visits) {
   const kindIcon = icon(KIND_ICON[d.kind] || 'cpu');
   return `<article class="hm-card${d.online ? '' : ' offline'}" data-action="home-open" data-id="${esc(d.id)}" data-ble="${d.ble ? 1 : 0}">
     <div class="hm-top"><div class="hm-ico">${kindIcon}</div>
-      <div class="hm-name"><div class="hm-n">${esc(d.name)}</div>${sub ? `<div class="hm-sub">${esc(sub)}</div>` : ''}</div>
+      <div class="hm-name"><a class="hm-n" href="#${d.ble ? 'accessory' : 'device'}/${esc(d.id)}">${esc(d.name)}</a>${sub ? `<div class="hm-sub">${esc(sub)}</div>` : ''}</div>
       ${status}</div>
     ${d.tiles.length ? `<div class="hm-tiles">${d.tiles.map(tileHtml).join('')}</div>` : ''}
     ${actions}

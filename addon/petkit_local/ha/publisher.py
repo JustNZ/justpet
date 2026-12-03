@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any
 from petkit_local.devices import defaults, feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.devices.registry import DeviceRegistry
+from petkit_local.ha.state import entity_state
 from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.command_router import CommandRouter
 from petkit_local.ha.entities.ble import get_ble_entities
@@ -575,7 +576,7 @@ class HAPublisher:
         return {
             **doc_extra,
             "device": device.info_block(),
-            "state": state,
+            "state": entity_state(device),
             "settings": settings,
             "schedule": json.dumps(device.config.get("schedule", [])),
             "feed_schedule": json.dumps(device.config.get("feed_schedule", {})),

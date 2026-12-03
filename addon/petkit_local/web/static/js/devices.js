@@ -1,8 +1,19 @@
 import { api, esc, toast, relTime, copyText } from './core.js';
 import { onAction, onChange, onToggle, renderSection } from './delegate.js';
 import { help } from './help.js';
+import { t } from './i18n.js';
 import { SHOW_ALL, entityTable, controlRow } from './entities.js';
 import { DEVLOG_REASONS } from './log.js';
+
+// Only one host owns the panels: controls and schedule editors must never
+// appear twice with the same ids. Selection survives WebSocket refreshes.
+let DEVICE_PAGE = null;
+function setDevicePage(key) {
+  DEVICE_PAGE = key;
+  const box = document.getElementById('devPanels');
+  const host = document.getElementById(key ? 'devicePagePanels' : 'tab-devices');
+  if (box && host && box.parentElement !== host) host.appendChild(box);
+}
 
 let DEVICES = [];
 let ACCESSORIES = [];
@@ -73,7 +84,7 @@ async function loadDevices() {
   ACCESSORIES = (bleResp && bleResp.accessories) || [];
   if (!box) return;
 
-  if (!ds.length) {
+  if (!ds.length && !DEVICE_PAGE) {
     box.innerHTML =
       '<div class="empty"><div class="big">🐾</div><b>No devices connected yet</b>' +
       '<p class="mut">Provision a PetKit device over Bluetooth, or point its <code>apiServers</code> URL at this app.<br>Open the <a data-action="goto-tab" data-tab="provision">Provision</a> tab to start.</p></div>';
@@ -109,10 +120,33 @@ async function loadDevices() {
   for (const a of ACCESSORIES.filter(a => !ds.some(d => d.id === a.link_with)))
     order.push({ kind: 'ble', a });
 
+  const visible = DEVICE_PAGE
+    ? order.filter(o => (o.kind === 'dev' ? 'd' + o.d.id : 'a' + o.a.petkit_id) === DEVICE_PAGE)
+    : order;
+  if (DEVICE_PAGE) {
+    const selected = visible[0];
+    const title = document.getElementById('devicePageTitle');
+    if (title)
+      title.textContent = selected
+        ? selected.kind === 'dev'
+          ? selected.d.name
+          : selected.a.name || selected.a.ble_type.toUpperCase()
+        : t('device.missing');
+    if (!selected) {
+      box.innerHTML = `<div class="card"><p>${esc(t('device.missing.sub'))}</p></div>`;
+      return;
+    }
+  }
   const rendered = [...box.querySelectorAll('[data-panel-key]')].map(p => p.dataset.panelKey);
-  const wanted = order.map(o => (o.kind === 'dev' ? 'd' + o.d.id : 'a' + o.a.petkit_id));
+  const wanted = visible.map(o => (o.kind === 'dev' ? 'd' + o.d.id : 'a' + o.a.petkit_id));
   if (rendered.join(',') !== wanted.join(',')) {
-    box.innerHTML = order.map(o => (o.kind === 'dev' ? panelShell(o.d) : accShell(o.a))).join('');
+    box.innerHTML = visible.map(o => (o.kind === 'dev' ? panelShell(o.d) : accShell(o.a))).join('');
+    if (DEVICE_PAGE) {
+      const panel = box.querySelector('[data-panel-key]');
+      panel.open = true;
+      panel.querySelector('.devbody').innerHTML =
+        `<p class="mut" role="status">${esc(t('device.loading'))}</p>`;
+    }
   }
   for (const d of ds) {
     const panel = devPanel(d.id);
@@ -131,12 +165,13 @@ async function loadDevices() {
     // No lazy detail fetch: /api/ble already carries the whole accessory,
     // entities and resolved values included.
     panel.querySelector('summary').innerHTML = accSummary(a);
-    if (panel.open) panel.querySelector('.devbody').innerHTML = accBody(a);
+    const body = panel.querySelector('.devbody');
+    if (panel.open && !body.contains(document.activeElement)) body.innerHTML = accBody(a);
   }
 }
 
 const devPanel = id =>
-  document.querySelector('.devpanel[data-id="' + CSS.escape(String(id)) + '"]');
+  document.querySelector('.devpanel:not(.accpanel)[data-id="' + CSS.escape(String(id)) + '"]');
 
 function panelShell(d) {
   return `<details class="devpanel" data-panel-key="d${esc(d.id)}" data-toggle="dev-panel" data-id="${esc(d.id)}" data-sec="panel" ${
@@ -1101,7 +1136,7 @@ function scheduleDetail(id) {
   _detailT = setTimeout(flushDetail, 350);
 }
 async function flushDetail() {
-  const tab = document.getElementById('tab-devices');
+  const tab = document.getElementById(DEVICE_PAGE ? 'tab-device' : 'tab-devices');
   if (!tab || tab.classList.contains('hidden')) {
     DIRTY.clear(); // nobody is looking; loadDevices() repaints on the way back
     return;
@@ -1114,12 +1149,20 @@ async function refreshDevice(id) {
   const panel = devPanel(id);
   if (!panel || !panel.open) return; // a collapsed panel costs nothing
   const d = await fetchDeviceDetail(id);
-  if (d.error) return;
+  if (d.error) {
+    const body = devPanel(id)?.querySelector('.devbody');
+    if (body && !DEV_DETAIL.has(id))
+      body.innerHTML = `<div class="card" role="status"><p>${esc(t('device.error'))}</p><button class="act" data-action="device-retry" data-id="${esc(id)}">${esc(t('device.retry'))}</button></div>`;
+    return;
+  }
   DEV_DETAIL.set(id, d);
   paintPanelBody(id);
 }
 
+onAction('device-retry', el => scheduleDetail(Number(el.dataset.id)));
+
 export {
+  setDevicePage,
   DEV_DETAIL,
   devPanel,
   ENTITY_SECTION,

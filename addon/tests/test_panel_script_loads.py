@@ -133,3 +133,26 @@ def test_a_plain_http_page_is_told_it_needs_https_not_a_different_browser(tmp_pa
     )
     r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert "PROVISION_OK" in r.stdout, r.stderr.strip()[:2000]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_device_detail_bookmarks_distinguish_devices_and_accessories(tmp_path):
+    """A BLE accessory may share a numeric id with its WiFi relay."""
+    nav_js = JS_DIR / "nav.js"
+    harness = tmp_path / "device_routes.mjs"
+    harness.write_text(
+        DOM_STUB
+        + f"const {{parseDeviceRoute}} = await import({nav_js.as_uri()!r});\n"
+        + """
+const assert = (await import('node:assert/strict')).default;
+assert.deepEqual(parseDeviceRoute('device/42'), {key: 'd42', hash: 'device/42'});
+assert.deepEqual(parseDeviceRoute('accessory/42'), {key: 'a42', hash: 'accessory/42'});
+for (const hash of ['device', 'device/', 'device/-1', 'device/0',
+                    'device/42/extra', 'accessory/<script>', 'device/42?x=y']) {
+  assert.equal(parseDeviceRoute(hash), null, hash);
+}
+console.log('ROUTES_OK');
+"""
+    )
+    r = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "ROUTES_OK" in r.stdout, r.stderr

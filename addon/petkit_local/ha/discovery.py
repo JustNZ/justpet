@@ -287,6 +287,11 @@ def _value_template(entity: EntityDef) -> str:
     # Undefined, and HA logs a "Template variable warning: 'dict object' has
     # no attribute ..." for every publish. Defaulting keeps the rendered value
     # identical while silencing the noise.
+    # Hopper enums are interpreted in ha/state.py. Missing or unrecognised
+    # reports are unknown, rather than a confident "enough food" or an alert.
+    if entity.component == "binary_sensor" and entity.key == "food_low":
+        return ("{% set v = " + accessor + " | default(none) %}"
+                "{{ 'None' if v is none else 'ON' if v else 'OFF' }}")
     if entity.component in ("binary_sensor", "switch"):
         return "{{ 'ON' if " + accessor + " | default(false) else 'OFF' }}"
     if entity.component == "select":

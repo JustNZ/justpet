@@ -25,10 +25,18 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.3.0
+
+The Home page uses an Origami-inspired light/dark design and locally hosted
+Montserrat. Device cards open bookmarkable detail pages for WiFi devices and
+BLE accessories. Food Low is interpreted per model: D3 `food=2` and D4
+`food=1` mean sufficient food, confirmed against the owner's full hoppers.
+Raw telemetry and existing Home Assistant entity identities are preserved.
+
 ## Packaging
 
-The fork's add-on version is `2.2.2`, published as
-`ghcr.io/justnz/petkit-local:2.2.2` by the existing multi-architecture release
+The fork's add-on version is `2.3.0`, published as
+`ghcr.io/justnz/petkit-local:2.3.0` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

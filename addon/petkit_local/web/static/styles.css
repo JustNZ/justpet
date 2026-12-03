@@ -2205,3 +2205,289 @@ button.help[aria-expanded='true'] {
 .cn input.dirty {
   border-color: var(--warn);
 }
+
+/* Origami-inspired Home: warm surfaces, quiet tiles and a sage accent.
+ * Visual reference: https://github.com/hazymorning/origami
+ * Kept on Home so the technical views retain their compact typography.
+ * Montserrat is served locally, including through HA Ingress (SIL OFL).
+ */
+@font-face {
+  font-family: Montserrat;
+  src: url('fonts/montserrat.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+body:has(:is(#tab-home, #tab-device):not(.hidden)) {
+  --bg: #f6f5f3;
+  --card: #ffffff;
+  --card2: #f3f1ee;
+  --fg: #4f4c49;
+  --mut: #76716b;
+  --line: #e7e3dd;
+  --accent: #527b71;
+  --accent2: #45685f;
+  --ok: #758671;
+  --warn: #986430;
+  --bad: #a75050;
+  --home-sage: #e5ece7;
+  --home-shadow: 0 1px 2px rgb(60 50 40 / 5%), 0 4px 12px -4px rgb(60 50 40 / 12%);
+  font-family: Montserrat, system-ui, sans-serif;
+  font-weight: 500;
+  background: linear-gradient(180deg, #f6f4f1, var(--bg) 60%) fixed;
+}
+body:has(:is(#tab-home, #tab-device):not(.hidden)) > header {
+  background: var(--bg);
+  border-bottom: 0;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+body:has(:is(#tab-home, #tab-device):not(.hidden)) nav button {
+  font-family: inherit;
+  border-radius: 18px;
+  min-height: 44px;
+}
+body:has(:is(#tab-home, #tab-device):not(.hidden)) nav button.on {
+  background: var(--home-sage);
+  color: var(--accent);
+}
+#homeView {
+  padding: 16px 0 24px;
+}
+.hm-title {
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.3;
+  letter-spacing: -0.8px;
+  font-weight: 700;
+  margin: 4px 2px 24px;
+}
+.hm-grid {
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+}
+.hm-card {
+  border: 0;
+  border-radius: 24px;
+  padding: 20px;
+  gap: 16px;
+  box-shadow: var(--home-shadow);
+}
+.hm-card:hover {
+  box-shadow:
+    var(--home-shadow),
+    0 0 0 2px var(--home-sage);
+}
+.hm-top {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hm-name {
+  flex: 1;
+}
+.hm-ico {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--home-sage);
+}
+.hm-n,
+.hm-v {
+  font-weight: 700;
+}
+.hm-sub {
+  margin-top: 3px;
+}
+.hm-status {
+  border: 0;
+  min-height: 28px;
+  padding: 5px 10px;
+  gap: 6px;
+}
+.hm-tiles {
+  gap: 8px;
+}
+.hm-tile {
+  padding: 12px 10px;
+  border-radius: 16px;
+  min-height: 70px;
+}
+.hm-v {
+  font-size: 16px;
+}
+.hm-l {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.hm-bar {
+  height: 6px;
+  margin-top: 8px;
+  background: var(--line);
+}
+.hm-bar i {
+  background: #8da399;
+  border-radius: inherit;
+}
+.hm-acts {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hm-btn {
+  min-height: 44px;
+  border: 0;
+  border-radius: 16px;
+  padding: 10px 12px;
+  transition: background-color 150ms ease;
+}
+.hm-btn.primary {
+  background: var(--home-sage);
+  color: var(--accent);
+}
+.hm-btn:hover:not(:disabled) {
+  background: var(--line);
+}
+#homeView :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.hm-visit {
+  padding-top: 16px;
+  gap: 12px;
+}
+.hm-thumb {
+  width: 60px;
+  height: 46px;
+  border-radius: 12px;
+}
+.hm-alert {
+  background: color-mix(in srgb, var(--warn) 10%, var(--card));
+  border: 0;
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(:is(#tab-home, #tab-device):not(.hidden)) {
+    --bg: #181715;
+    --card: #2f2d2a;
+    --card2: #393632;
+    --fg: #e5e3dd;
+    --mut: #b0aca5;
+    --line: #48443e;
+    --accent: #afc0ac;
+    --accent2: #c5d3c3;
+    --ok: #afc0ac;
+    --warn: #eaba89;
+    --bad: #da8282;
+    --home-sage: #3c4940;
+    --home-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 4px 12px -4px rgb(0 0 0 / 40%);
+    background: var(--bg);
+  }
+}
+@media (max-width: 680px) {
+  body:has(:is(#tab-home, #tab-device):not(.hidden)) header nav {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 24px;
+    padding: 8px;
+    gap: 4px;
+    box-shadow: var(--home-shadow);
+  }
+  body:has(:is(#tab-home, #tab-device):not(.hidden)) header nav button {
+    padding: 8px 2px;
+    border-radius: 18px;
+  }
+  .hm-grid {
+    grid-template-columns: 1fr;
+  }
+  .hm-card {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-btn {
+    transition: none;
+  }
+}
+
+/* Device pages share Home's surfaces, with one panel and no duplicate editors. */
+.device-page-head {
+  padding: 16px 0 8px;
+}
+.device-back {
+  display: inline-flex;
+  flex: none;
+  margin-bottom: 20px;
+  background: var(--card);
+  box-shadow: var(--home-shadow);
+}
+.device-page-head .hm-title {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.device-page-head p {
+  margin: 0 2px 20px;
+}
+#tab-device .devpanel {
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+#tab-device .devpanel > summary {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--home-shadow);
+  margin-bottom: 16px;
+}
+#tab-device .devbody {
+  padding: 0;
+  border: 0;
+}
+#tab-device .devbody > .card,
+#tab-device .devbody > .meta {
+  background: var(--card);
+  border: 0;
+  border-radius: 22px;
+  padding: 20px;
+  margin: 0 0 16px;
+  box-shadow: var(--home-shadow);
+}
+#tab-device .devbody > .dh:empty {
+  display: none;
+}
+#tab-device .act,
+#tab-device .mini,
+#tab-device input,
+#tab-device select {
+  font-family: inherit;
+  border-radius: 12px;
+  min-height: 40px;
+}
+#tab-device .sw input,
+#tab-device input[type='checkbox'] {
+  min-height: 0;
+}
+#tab-device .act {
+  background: var(--card2);
+}
+#tab-device :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+a.hm-n {
+  color: inherit;
+  display: block;
+}
+@media (max-width: 560px) {
+  #tab-device .devbody > .card,
+  #tab-device .devbody > .meta {
+    padding: 16px;
+  }
+  #tab-device .ctrls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -7,7 +7,6 @@
  * minute while the screen is open.
  */
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { LucideChevronLeft, LucideChevronRight } from 'lucide-react-native';
 import { Alert, Button, Text } from 'panelui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +18,7 @@ import { PetAvatar } from '../../components/pet-avatar';
 import { Screen } from '../../components/screen';
 import { dayLabel, isoDay, shiftDay } from '../../components/timeline/present';
 import { EmptyNote, TimelineSkeleton } from '../../components/placeholders';
+import { DayCalendar, DayStrip } from '../../components/timeline/day-picker';
 import { DaySummary, Highlights } from '../../components/timeline/day-summary';
 import { SessionCard } from '../../components/timeline/session-card';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -45,31 +45,6 @@ function Pill({ label, active, onPress, count }: { label: string; active: boolea
         </Text>
       ) : null}
     </Pressable>
-  );
-}
-
-function DaySwitcher({ day, onChange }: { day: string; onChange: (d: string) => void }) {
-  const fg = useCSSVariable('--color-foreground') as string | undefined;
-  const isToday = day === isoDay(new Date());
-  return (
-    <View className="flex-row items-center gap-1 rounded-full border border-border bg-card px-1 py-1">
-      <Pressable onPress={() => onChange(shiftDay(day, -1))} className="p-1.5" accessibilityLabel="previous day">
-        <LucideChevronLeft size={18} color={fg} />
-      </Pressable>
-      <Pressable onPress={() => onChange(isoDay(new Date()))} className="px-1">
-        <Text size="sm" weight="semibold">
-          {dayLabel(day)}
-        </Text>
-      </Pressable>
-      <Pressable
-        onPress={() => !isToday && onChange(shiftDay(day, 1))}
-        className={`p-1.5 ${isToday ? 'opacity-30' : ''}`}
-        disabled={isToday}
-        accessibilityLabel="next day"
-      >
-        <LucideChevronRight size={18} color={fg} />
-      </Pressable>
-    </View>
   );
 }
 
@@ -138,7 +113,8 @@ export default function Timeline() {
   );
 
   return (
-    <Screen title={t('timeline.title')} onRefresh={load} header={<DaySwitcher day={day} onChange={setDay} />}>
+    <Screen title={t('timeline.title')} onRefresh={load} header={<DayCalendar day={day} onChange={setDay} />}>
+      <DayStrip day={day} onChange={setDay} />
       {status === 'unavailable' ? (
         <Alert variant="warning">
           <Alert.Content>

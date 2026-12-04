@@ -358,7 +358,8 @@
       "issues": "Auffällig"
     },
     "emptyToday": "Heute ist noch nichts passiert",
-    "emptyFiltered": "Für diese Auswahl gibt es an diesem Tag nichts – probier einen anderen Filter."
+    "emptyFiltered": "Für diese Auswahl gibt es an diesem Tag nichts – probier einen anderen Filter.",
+    "pickDay": "Tag wählen"
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",

@@ -358,7 +358,8 @@
       "issues": "Notable"
     },
     "emptyToday": "Nothing has happened yet today",
-    "emptyFiltered": "Nothing for this selection on this day – try another filter."
+    "emptyFiltered": "Nothing for this selection on this day – try another filter.",
+    "pickDay": "Pick a day"
   },
   "event": {
     "notFound": "Event not found",

@@ -59,7 +59,8 @@
             "backgroundColor": "#141414"
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true,

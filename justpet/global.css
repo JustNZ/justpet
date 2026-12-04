@@ -29,3 +29,24 @@
     }
   }
 }
+
+/*
+ * Inter, like JustUs. React Native needs one font FILE per weight (setting
+ * fontWeight on a single family does not pick another file), so each weight
+ * class PanelUI's Text emits -- it always emits one, `font-normal` by default --
+ * also names its Inter file. `@utility` extends Tailwind's own class rather
+ * than replacing it, so the weight stays set as well. The files are loaded in
+ * src/app/_layout.tsx before the splash screen hides.
+ */
+@utility font-normal {
+  font-family: 'Inter_400Regular';
+}
+@utility font-medium {
+  font-family: 'Inter_500Medium';
+}
+@utility font-semibold {
+  font-family: 'Inter_600SemiBold';
+}
+@utility font-bold {
+  font-family: 'Inter_700Bold';
+}

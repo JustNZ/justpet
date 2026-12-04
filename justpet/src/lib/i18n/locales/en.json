@@ -341,7 +341,7 @@
       "fault": "Faults"
     },
     "emptyTitle": "A quiet day",
-    "emptyBody": "Nothing happened on this day for this selection.",
+    "emptyBody": "As soon as a cat uses the litter box, eats or drinks, it shows up here.",
     "unavailableTitle": "Timeline unavailable",
     "unavailableBody": "The petkit-local add-on could not be reached through Home Assistant (Ingress). Is it running and shown in the sidebar?",
     "forbidden": "Your Home Assistant user may not open the timeline.",
@@ -356,7 +356,9 @@
       "drinking": "Drinks",
       "cleaning": "Cleanings",
       "issues": "Notable"
-    }
+    },
+    "emptyToday": "Nothing has happened yet today",
+    "emptyFiltered": "Nothing for this selection on this day – try another filter."
   },
   "event": {
     "notFound": "Event not found",

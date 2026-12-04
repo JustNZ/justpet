@@ -16,6 +16,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useAddon } from '../../addon/store';
 import type { EventDetail, LitterAnalysis, TimelineSession } from '../../addon/types';
 import { HealthCard } from '../../components/timeline/health-card';
+import { translateLabel } from '../../lib/event-labels';
 import { PetAvatar } from '../../components/pet-avatar';
 import { Screen, Section } from '../../components/screen';
 import { dayLabel, duration, hhmm, isoDay, kilos, subtitleOf, titleOf } from '../../components/timeline/present';
@@ -421,7 +422,7 @@ export default function EventScreen() {
                   {i > 0 ? <Item.Separator /> : null}
                   <Item size="sm">
                     <Item.Content>
-                      <Item.Title numberOfLines={2}>{e.label}</Item.Title>
+                      <Item.Title numberOfLines={2}>{translateLabel(e.label)}</Item.Title>
                     </Item.Content>
                     <Item.Actions>
                       <Text muted size="sm">

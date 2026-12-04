@@ -8,7 +8,7 @@
  */
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LucideChevronLeft, LucideChevronRight } from 'lucide-react-native';
-import { Alert, Button, EmptyState, Skeleton, Text } from 'panelui-native';
+import { Alert, Button, Text } from 'panelui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -18,6 +18,7 @@ import type { FilterKey, TimelineDay } from '../../addon/types';
 import { PetAvatar } from '../../components/pet-avatar';
 import { Screen } from '../../components/screen';
 import { dayLabel, isoDay, shiftDay } from '../../components/timeline/present';
+import { EmptyNote, TimelineSkeleton } from '../../components/placeholders';
 import { DaySummary, Highlights } from '../../components/timeline/day-summary';
 import { SessionCard } from '../../components/timeline/session-card';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -207,18 +208,12 @@ export default function Timeline() {
       ) : null}
 
       {status !== 'unavailable' && (status !== 'ready' || (loading && !data)) ? (
-        <View className="gap-3">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
-          ))}
-        </View>
+        <TimelineSkeleton />
       ) : data && sessions.length === 0 ? (
-        <EmptyState variant="card">
-          <EmptyState.Header>
-            <EmptyState.Title>{t('timeline.emptyTitle')}</EmptyState.Title>
-            <EmptyState.Description>{t('timeline.emptyBody')}</EmptyState.Description>
-          </EmptyState.Header>
-        </EmptyState>
+        <EmptyNote
+          title={day === isoDay(new Date()) ? t('timeline.emptyToday') : t('timeline.emptyTitle')}
+          body={filter === 'all' && petId === null ? t('timeline.emptyBody') : t('timeline.emptyFiltered')}
+        />
       ) : data ? (
         // A fling left or right moves a day, like turning a page.
         <GestureDetector gesture={swipe}>

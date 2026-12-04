@@ -21,10 +21,27 @@ import { dailySeries } from '../../ha/history';
 import type { PkDevice } from '../../ha/petkit';
 import { useHA } from '../../ha/store';
 import { LucideDroplet } from 'lucide-react-native';
+import { petColor } from '../../lib/names';
 import { PetAvatar } from '../pet-avatar';
 
-function Ring({ pct, tone, size = 46, label, value }: { pct: number | null; tone: string; size?: number; label: string; value: string }) {
-  const [color, track] = useCSSVariable([tone, '--color-muted']) as string[];
+function Ring({
+  pct,
+  tone,
+  color: own,
+  size = 46,
+  label,
+  value,
+}: {
+  pct: number | null;
+  tone: string;
+  /** A colour of its own (a cat's), over the theme token. */
+  color?: string;
+  size?: number;
+  label: string;
+  value: string;
+}) {
+  const [token, track] = useCSSVariable([tone, '--color-muted']) as string[];
+  const color = own ?? token;
   const stroke = 5;
   const r = (size - stroke) / 2;
   const len = 2 * Math.PI * r;
@@ -156,6 +173,7 @@ export function TodayCard({ pets }: { pets: PkDevice[] }) {
               <Ring
                 pct={usual ? visits / usual : visits ? 1 : 0}
                 tone="--color-primary"
+                color={petColor(petIdOf(pet))}
                 label={t('today.litter')}
                 value={String(visits)}
               />

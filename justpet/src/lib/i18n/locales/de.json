@@ -341,7 +341,7 @@
       "fault": "Störungen"
     },
     "emptyTitle": "Nichts los an diesem Tag",
-    "emptyBody": "Für diesen Tag und diese Auswahl gibt es keine Ereignisse.",
+    "emptyBody": "Sobald eine Katze das Klo besucht, frisst oder trinkt, erscheint es hier.",
     "unavailableTitle": "Verlauf nicht erreichbar",
     "unavailableBody": "Das petkit-local Add-on konnte über Home Assistant (Ingress) nicht erreicht werden. Läuft es, und ist es in der Seitenleiste sichtbar?",
     "forbidden": "Dein Home-Assistant-Benutzer darf den Verlauf nicht öffnen.",
@@ -356,7 +356,9 @@
       "drinking": "Trinken",
       "cleaning": "Reinigungen",
       "issues": "Auffällig"
-    }
+    },
+    "emptyToday": "Heute ist noch nichts passiert",
+    "emptyFiltered": "Für diese Auswahl gibt es an diesem Tag nichts – probier einen anderen Filter."
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",

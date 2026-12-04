@@ -3,6 +3,12 @@
 import '../../global.css';
 import '../lib/i18n';
 
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -75,7 +81,13 @@ function ThemedNavigation() {
 /** Signed out, only `login` exists; signed in, everything but `login`. */
 function AppStack() {
   const { session } = useHA();
-  if (session === undefined) {
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const ready = session !== undefined && (fontsLoaded || !!fontError);
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  if (!ready) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <Spinner />
@@ -103,8 +115,11 @@ function AppStack() {
   );
 }
 
-// Before the first frame: the owner's colour theme and light/dark choice.
+// Before the first frame: the owner's colour theme and light/dark choice,
+// and the splash held until Inter and the stored session are ready -- so the
+// first screen is drawn once, in the right font, on the right page.
 void restoreTheme();
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   return (

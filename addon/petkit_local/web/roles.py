@@ -86,6 +86,8 @@ USER_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/api/pets"), ("POST", "/api/pets"), ("GET", "/api/pets/unbound"),
     ("GET", "/api/pets/overview"),
     ("GET", "/api/pets/{id}"), ("POST", "/api/pets/{id}"),
+    ("GET", "/api/pets/{id}/avatar"), ("PUT", "/api/pets/{id}/avatar"),
+    ("DELETE", "/api/pets/{id}/avatar"),
     ("GET", "/api/pets/{id}/faces"), ("POST", "/api/pets/{id}/faces"),
     ("DELETE", "/api/pets/{id}/faces/{face_id}"),
     ("GET", "/api/pets/{id}/faces/{face_id}/photo"),

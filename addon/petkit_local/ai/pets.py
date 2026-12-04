@@ -81,6 +81,21 @@ def _safe_photo_filename(pet_id: int, face_id: str | int, ext: str = "jpg") -> s
 
 # A face photo is hundreds of KB, so this is real blocking I/O on a loop that is
 # also answering devices — the caller hands it to `asyncio.to_thread`.
+#: Profile picture formats, by magic bytes. Phones hand out JPEG or PNG once
+#: the app has re-encoded a HEIC, and the panel only ever shows the file back.
+AVATAR_TYPES: dict[bytes, str] = {b"\xff\xd8\xff": "jpg", b"\x89PNG\r\n\x1a\n": "png"}
+#: The app uploads a resized image (well under 1 MB); this only stops abuse.
+MAX_AVATAR_BYTES = 8 * 1024 * 1024
+
+
+def _write_atomic(path: str, data: bytes) -> None:
+    """Write `data` to `path` via a sibling temp file and a rename (blocking)."""
+    tmp = f"{path}.tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
 def _write_photo(path: str, data: bytes) -> None:
     """Write a whole face photo (blocking — call via a thread)."""
     with open(path, "wb") as f:
@@ -160,17 +175,23 @@ class PetRegistry:
     exists purely for identities we did NOT hand out.
     """
 
-    def __init__(self, store: EventStore, faces_dir: str) -> None:
-        """Bind to the store and make `faces_dir` exist.
+    def __init__(self, store: EventStore, faces_dir: str,
+                 avatars_dir: str | None = None) -> None:
+        """Bind to the store and make `faces_dir` (and `avatars_dir`) exist.
 
         Created eagerly because `add_face` writes straight into it —
         it resolves a filename with `safe_join` and opens it, with no
         `makedirs` of its own, so on a fresh install the very first upload
-        would otherwise fail.
+        would otherwise fail. `avatars_dir` defaults to a sibling of
+        `faces_dir`, so the add-on's own `{data_dir}/faces` gets
+        `{data_dir}/avatars`.
         """
         self._store = store
         self._faces_dir = faces_dir
+        self._avatars_dir = avatars_dir or os.path.join(
+            os.path.dirname(os.path.abspath(faces_dir)), "avatars")
         os.makedirs(faces_dir, exist_ok=True)
+        os.makedirs(self._avatars_dir, exist_ok=True)
 
     # --- CRUD ---------------------------------------------------------
 
@@ -207,6 +228,7 @@ class PetRegistry:
                     os.remove(face["photo_path"])
                 except OSError:
                     pass
+        self._remove_avatar_files(pet_id)
         await self._store.delete_pet(pet_id)
         return True
 
@@ -230,6 +252,82 @@ class PetRegistry:
     async def for_device(self, device_id: int) -> list[dict]:
         """The pets assigned to one device (its `device_ids_json` membership)."""
         return await self._store.pets_for_device(device_id)
+
+    # --- profile picture -------------------------------------------------
+    #
+    # Deliberately NOT a face. A face is a reference photo the device's NPU is
+    # fed (`dev_discern_pic`), normalised to a 224x224 crop, and the panel's
+    # first face doubled as the pet's picture -- so a nice full-body photo
+    # chosen as a profile picture would have become recognition input. The
+    # avatar is a file of its own, one per pet, that no device ever sees.
+    #
+    # Nor does it reuse the legacy `pets.photo_path` column: `EventStore`
+    # migrates anything left there into `pet_faces` at start-up, which is
+    # exactly the conversion this keeps from happening.
+
+    def _avatar_candidates(self, pet_id: int) -> list[str]:
+        out = []
+        for ext in AVATAR_TYPES.values():
+            try:
+                out.append(safe_join(self._avatars_dir, f"pet_{int(pet_id)}.{ext}"))
+            except (UnsafePathError, TypeError, ValueError):
+                continue
+        return out
+
+    def avatar_path(self, pet_id: int) -> str | None:
+        """The pet's profile picture on disk, or None if it has none."""
+        for path in self._avatar_candidates(pet_id):
+            if os.path.isfile(path):
+                return path
+        return None
+
+    def _remove_avatar_files(self, pet_id: int) -> bool:
+        removed = False
+        for path in self._avatar_candidates(pet_id):
+            try:
+                os.remove(path)
+                removed = True
+            except FileNotFoundError:
+                pass
+            except OSError:
+                log.warning("Could not remove avatar %s", path, exc_info=True)
+        return removed
+
+    async def set_avatar(self, pet_id: int, data: bytes) -> bool:
+        """Store `data` as the pet's profile picture, replacing any previous one.
+
+        False if the pet does not exist, the bytes are not a JPEG or PNG, or
+        they exceed `MAX_AVATAR_BYTES`. Written to a temp file and renamed, so
+        a reader never sees half an image; the old file of the other format is
+        removed only once the new one is in place.
+        """
+        if await self._store.get_pet(pet_id) is None:
+            return False
+        if not data or len(data) > MAX_AVATAR_BYTES:
+            return False
+        ext = next((e for magic, e in AVATAR_TYPES.items() if data.startswith(magic)), None)
+        if ext is None:
+            return False
+        try:
+            path = safe_join(self._avatars_dir, f"pet_{int(pet_id)}.{ext}")
+        except UnsafePathError:
+            return False
+        try:
+            await asyncio.to_thread(_write_atomic, path, data)
+        except OSError:
+            log.warning("Could not write the avatar for pet %s", pet_id, exc_info=True)
+            return False
+        for other in self._avatar_candidates(pet_id):
+            if other != path:
+                try:
+                    os.remove(other)
+                except OSError:
+                    pass
+        return True
+
+    async def delete_avatar(self, pet_id: int) -> bool:
+        """Remove the pet's profile picture. False if it had none."""
+        return self._remove_avatar_files(pet_id)
 
     # --- face photos ----------------------------------------------------
 

@@ -26,7 +26,7 @@ from petkit_local.http.cloud_fetch import CLOUD_TIMEOUT, CloudRefused, fetch_as_
 from petkit_local.utils.coerce import to_int
 from petkit_local.utils.paths import UnsafePathError, safe_join
 from petkit_local.web.api._common import (
-    _cloud_upstream, _face_summaries, _json_body, _path_id, _pets_by_id,
+    _avatar_url, _cloud_upstream, _face_summaries, _json_body, _path_id, _pets_by_id,
 )
 
 log = logging.getLogger(__name__)
@@ -84,6 +84,7 @@ async def api_pet_detail(request: web.Request) -> web.Response:
         pet = await pet_registry.get(pid)
         if pet is None:
             return web.json_response({"error": "not found"}, status=404)
+        pet["avatar_url"] = _avatar_url(pet_registry, pid)
         return web.json_response({"pet": pet})
 
     body = await _json_body(request)
@@ -168,7 +169,40 @@ async def api_pet_detail(request: web.Request) -> web.Response:
     ha_publisher = request.app.get("ha_publisher")
     if ha_publisher is not None:
         await ha_publisher.publish_pet_discovery(pet)
+    pet["avatar_url"] = _avatar_url(pet_registry, pid)
     return web.json_response({"pet": pet, "bound_events": bound})
+
+
+async def api_pet_avatar(request: web.Request) -> web.Response:
+    """A pet's profile picture: GET serves it, PUT replaces it, DELETE drops it.
+
+    PUT takes the raw image bytes (JPEG or PNG, not a multipart form) and
+    answers `{"avatar_url": ...}`. This is NOT a reference photo: it never
+    reaches a device and has no effect on recognition -- see
+    `ai/pets.py::PetRegistry.set_avatar`.
+    """
+    pet_registry = request.app.get("pet_registry")
+    if pet_registry is None:
+        return web.json_response({"error": "pet registry not available"}, status=400)
+    pid = _path_id(request)
+    if await pet_registry.get(pid) is None:
+        return web.json_response({"error": "not found"}, status=404)
+
+    if request.method == "GET":
+        path = pet_registry.avatar_path(pid)
+        if path is None:
+            return web.Response(status=404, text="not found")
+        # The URL carries ?v=<mtime>, so a cached copy can never be stale.
+        return web.FileResponse(path, headers={"Cache-Control": "private, max-age=31536000"})
+
+    if request.method == "DELETE":
+        return web.json_response({"ok": await pet_registry.delete_avatar(pid)})
+
+    data = await request.read()
+    if not await pet_registry.set_avatar(pid, data):
+        return web.json_response(
+            {"error": "expected a JPEG or PNG image of at most 8 MB"}, status=400)
+    return web.json_response({"avatar_url": _avatar_url(pet_registry, pid)})
 
 
 async def api_pet_faces(request: web.Request) -> web.Response:

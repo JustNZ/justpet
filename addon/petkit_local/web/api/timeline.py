@@ -15,7 +15,7 @@ from typing import Any
 
 from aiohttp import web
 
-from petkit_local.events import codes, decode, ingest
+from petkit_local.events import codes, decode, ingest, litter_analysis
 from petkit_local.utils.coerce import to_int
 from petkit_local.utils.const import device_display_name
 from petkit_local.utils.timeutil import local_day_bounds, local_offset_hours
@@ -115,6 +115,10 @@ async def api_timeline(request: web.Request) -> web.Response:
             # Confirmed facts worth putting on the card itself: waste weight,
             # litter level, a named fault. Everything else stays in Debug info.
             "bits": decode.summary_bits(s.get("event_type"), content),
+            # The box's own waste analysis for a visit (T5, Urine pH Detection
+            # on); None when none was reported. events/litter_analysis.py.
+            "analysis": (lambda a: a.as_dict() if a else None)(
+                litter_analysis.of_session(s) if s["kind"] == "visit" else None),
             "sub_events": sub_events,
             "media": _session_media_urls(s.get("media") or [], media_root),
         })

@@ -524,6 +524,10 @@ class HAPublisher:
                 "weightLoss": health.alerts["weight_loss"],
                 "noVisit": health.alerts["no_visit"],
                 "frequentVisits": health.alerts["frequent_visits"],
+                "urineClumpsToday": health.urine_clumps_today,
+                "softStools7d": health.soft_stools_7d,
+                "hardStools7d": health.hard_stools_7d,
+                "softStool": health.alerts["soft_stool"],
             }
         }
         topic = f"petkit-local/pet/{pet['id']}/state"

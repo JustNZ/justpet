@@ -512,13 +512,15 @@
   "today": {
     "litter": "Litter",
     "food": "Food g",
-    "water": "Drinks",
-    "waterAll": "Water (all cats)",
     "noVisitYet": "{{name}} hasn't used the litter box today.",
     "softStool": "{{name}} has had unusually soft stool lately.",
     "weightDown": "{{name}}'s weight dropped by {{pct}} %.",
     "weightUp": "{{name}}'s weight rose by {{pct}} %.",
     "lessFood": "{{name}} has been served {{g}} g of {{plan}} g today.",
-    "lessWater": "Only {{n}} drinks today – usually about {{avg}} a day."
+    "lessWater": "Only {{n}} drinks today – usually about {{avg}} a day.",
+    "waterTitle": "Water",
+    "waterAllCats": "all cats together",
+    "waterUsual": "all cats · usually ~{{n}}× a day",
+    "drinks": "drinks"
   }
 }

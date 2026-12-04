@@ -20,6 +20,7 @@ import type { PetOverview } from '../../addon/types';
 import { dailySeries } from '../../ha/history';
 import type { PkDevice } from '../../ha/petkit';
 import { useHA } from '../../ha/store';
+import { LucideDroplet } from 'lucide-react-native';
 import { PetAvatar } from '../pet-avatar';
 
 function Ring({ pct, tone, size = 46, label, value }: { pct: number | null; tone: string; size?: number; label: string; value: string }) {
@@ -167,20 +168,7 @@ export function TodayCard({ pets }: { pets: PkDevice[] }) {
             </Pressable>
           );
         })}
-        {water ? (
-          <View className="flex-row items-center gap-3 border-t border-border px-2 py-2">
-            <View className="h-11 w-11" />
-            <Text weight="semibold" className="flex-1" numberOfLines={2}>
-              {t('today.waterAll')}
-            </Text>
-            <Ring
-              pct={water.avg ? water.today / water.avg : null}
-              tone="--color-info"
-              label={t('today.water')}
-              value={String(water.today)}
-            />
-          </View>
-        ) : null}
+        {water ? <WaterRow today={water.today} avg={water.avg} /> : null}
       </Card>
       {notes.length ? (
         <View className="gap-2">
@@ -191,6 +179,49 @@ export function TodayCard({ pets }: { pets: PkDevice[] }) {
           ))}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * The household's water, as the card's footer rather than a fourth "cat":
+ * the fountain cannot tell cats apart, so it gets an icon where a cat has her
+ * face, the count large on the right, and -- once there is a week to compare
+ * with -- a thin bar of today against the usual day.
+ */
+function WaterRow({ today, avg }: { today: number; avg: number }) {
+  const { t } = useTranslation();
+  const [info, track] = useCSSVariable(['--color-info', '--color-muted']) as string[];
+  const pct = avg > 0 ? Math.min(1, today / avg) : null;
+  return (
+    <View className="flex-row items-center gap-3 border-t border-border px-2 pb-2 pt-3">
+      <View
+        className="h-11 w-11 items-center justify-center rounded-full"
+        style={{ backgroundColor: info ? `${info}22` : undefined }}
+      >
+        <LucideDroplet size={20} color={info} />
+      </View>
+      <View className="flex-1 gap-1.5">
+        <View>
+          <Text weight="semibold">{t('today.waterTitle')}</Text>
+          <Text size="xs" muted numberOfLines={1}>
+            {avg > 0 ? t('today.waterUsual', { n: Math.round(avg) }) : t('today.waterAllCats')}
+          </Text>
+        </View>
+        {pct !== null ? (
+          <View className="h-1.5 overflow-hidden rounded-full" style={{ backgroundColor: track }}>
+            <View className="h-full rounded-full" style={{ width: `${Math.max(4, pct * 100)}%`, backgroundColor: info }} />
+          </View>
+        ) : null}
+      </View>
+      <View className="min-w-14 items-end">
+        <Text size="xl" weight="bold">
+          {`${today}×`}
+        </Text>
+        <Text size="xs" muted>
+          {t('today.drinks')}
+        </Text>
+      </View>
     </View>
   );
 }

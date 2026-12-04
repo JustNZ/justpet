@@ -512,13 +512,15 @@
   "today": {
     "litter": "Klo",
     "food": "Futter g",
-    "water": "Trinken",
-    "waterAll": "Wasser (alle Katzen)",
     "noVisitYet": "{{name}} war heute noch nicht auf dem Klo.",
     "softStool": "{{name}} hatte zuletzt auffällig oft weichen Kot.",
     "weightDown": "{{name}}s Gewicht ist um {{pct}} % gesunken.",
     "weightUp": "{{name}}s Gewicht ist um {{pct}} % gestiegen.",
     "lessFood": "Für {{name}} wurden heute erst {{g}} g von {{plan}} g ausgegeben.",
-    "lessWater": "Heute erst {{n}}× getrunken – sonst etwa {{avg}}× am Tag."
+    "lessWater": "Heute erst {{n}}× getrunken – sonst etwa {{avg}}× am Tag.",
+    "waterTitle": "Wasser",
+    "waterAllCats": "alle Katzen zusammen",
+    "waterUsual": "alle Katzen · sonst ~{{n}}× am Tag",
+    "drinks": "getrunken"
   }
 }

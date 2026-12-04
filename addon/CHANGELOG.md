@@ -1,5 +1,54 @@
 # Changelog
 
+## 2.6.0 — 2026-12-04
+
+Keep an eye on each cat's health, and correct the litter box when it gets a
+cat wrong.
+
+### New
+
+- **Health signs per cat.** You get a note on Home and on the cat's card when
+  a cat has lost 5 % or more of her weight over the last week, has not used
+  the litter box for 24 hours although she usually goes daily, or goes far more
+  often than usual. Each cat is compared only with her own past, so a new cat
+  needs no setup. The signs need a few days of history (weight: about four
+  weeks) before they speak up.
+- **"Who was this?"** In History, tap a visit's or sighting's cat to pick the
+  right one, or "Not one of my pets". This works for unrecognised visits and for
+  visits the box gave the wrong cat. Your choice is kept and updates the
+  statistics and Home Assistant straight away.
+- **A day at a glance on the Pets page.** Each cat shows her weight and trend,
+  litter visits today, food today and her last visit. A feeder whose name
+  contains the cat's name is linked to her automatically; you can choose a
+  different feeder or none on the cat's card.
+- **New Home Assistant entities per cat:** typical weight (7 days), weight
+  change, visits in the last 24 hours, usual visits per day, and three problem
+  sensors for the health signs, for your own notifications. Weight, visits and
+  visit length now keep long-term statistics in Home Assistant.
+
+### Improved
+
+- **Fewer wrong cats.** A visit where the face match was too weak to tell the
+  cats apart is now shown as "Not recognised" instead of guessing, so a guess
+  no longer ends up in a cat's weight history. Stored visits are re-checked once
+  after the update.
+- **The same numbers everywhere.** The litter box page, the Pets page, the
+  health signs and Home Assistant now count visits the same way. A visit with
+  several reports no longer counts twice in Home Assistant, and "Last visit"
+  shows when the cat went in.
+- The waste weight is no longer shown, because the T5 always reports the same
+  placeholder of 10 g; History says "Waste detected" instead.
+- Event history is kept for at least 31 days, whatever retention you set,
+  because the cat statistics and health signs are computed from it.
+
+### Fixed
+
+- **Visit length** in Home Assistant was unknown for T5 litter boxes.
+- After a restart, last visit, weight, last cleaning and last feeding stayed
+  empty until the next event; they are now restored from the history.
+- The litter box's device counter ("uses") is no longer shown as if it were a
+  count of visits; the T5 reports it as 0.
+
 ## 2.5.0 — 2026-12-03
 
 See at a glance how each cat is doing: how often it uses the litter box, how

@@ -75,6 +75,7 @@ from petkit_local.web.api.schedules import (
 )
 from petkit_local.web.api.feed_stats import api_feed_history_csv, api_feed_stats
 from petkit_local.web.api.litter_stats import api_litter_stats
+from petkit_local.web.api.pet_overview import api_pets_overview
 from petkit_local.web.api.home import api_home
 from petkit_local.web.api.settings import api_blocked, api_info, api_retention, api_settings
 from petkit_local.web.api.sounds import (
@@ -82,7 +83,7 @@ from petkit_local.web.api.sounds import (
     api_sounds_select, api_sounds_upload,
 )
 from petkit_local.web.api.talk import api_talk
-from petkit_local.web.api.timeline import api_event_detail, api_timeline
+from petkit_local.web.api.timeline import api_assign_pet, api_event_detail, api_timeline
 from petkit_local.web.appkeys import (
     BACKGROUND_TASKS, BLE_REGISTRY, BRIDGE, CFG, EVENT_STORE, HA_PUBLISHER, HUB,
     LIVE_CONFIG, PET_REGISTRY, REGISTRY, RETENTION_CONFIG,
@@ -285,6 +286,7 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     # Registered after the static "/api/events": aiohttp resolves a literal
     # path before a dynamic one, so this cannot shadow the hub's event list.
     app.router.add_get("/api/timeline/{id}", api_event_detail)
+    app.router.add_post("/api/timeline/{id}/pet", api_assign_pet)
     app.router.add_get("/api/media/thumb/{path:.*}", api_media_thumb)
     app.router.add_get("/api/media/{path:.*}", api_media_file)
 
@@ -294,6 +296,7 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     # Before "/api/pets/{id}", or the literal segment is swallowed by the
     # dynamic one and every request lands in api_pet_detail with id="unbound".
     app.router.add_get("/api/pets/unbound", api_pets_unbound)
+    app.router.add_get("/api/pets/overview", api_pets_overview)
     app.router.add_post("/api/pets/import", api_pets_import)
     app.router.add_get("/api/pets/{id}", api_pet_detail)
     app.router.add_post("/api/pets/{id}", api_pet_detail)

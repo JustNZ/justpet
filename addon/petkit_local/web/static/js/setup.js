@@ -172,7 +172,7 @@ async function loadSetup() {
         <td><input type="number" id="ret_${k}_days" value="${esc(c.max_days ?? '')}" min="0" style="width:100px"></td></tr>`;
         })
         .join('')}
-      <tr><td>Events (history)</td><td class="mut">—</td><td><input type="number" id="ret_events_days" value="${esc((rd.events || {}).max_days ?? '')}" min="0" style="width:100px"></td></tr>
+      <tr><td>Events (history)${help('Every visit, cleaning and meal. The cat statistics and health signs are computed from it, so it is never pruned below 31 days, whatever you enter. Empty keeps everything.')}</td><td class="mut">—</td><td><input type="number" id="ret_events_days" value="${esc((rd.events || {}).max_days ?? '')}" min="31" style="width:100px"></td></tr>
       <tr><td>Blocked attempts${help('How long to keep the record of instructions the real cloud sent that we refused. Rows are tiny and rare, so a long window costs almost nothing and is worth having if you ever need to show what happened.')}</td><td class="mut">—</td><td><input type="number" id="ret_blocked_days" value="${esc((rd.blocked || {}).max_days ?? '')}" min="0" style="width:100px"></td></tr>
     </tbody></table>
     <div style="margin-top:10px"><button class="act" data-action="save-retention">Save retention settings</button></div>

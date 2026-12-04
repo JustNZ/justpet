@@ -373,3 +373,19 @@ async def test_sweep_all_still_works_without_a_log_root(event_store):
     """Both existing call sites pass two arguments."""
     summary = await sweep_all(event_store, RetentionConfig())
     assert summary[retention.DEVICE_LOG_CATEGORY] == {"deleted": 0, "freed_bytes": 0}
+
+
+async def test_event_history_is_never_pruned_below_what_the_cat_statistics_need(event_store):
+    """A 7-day events cap would silently switch off the weight-loss sign (it
+    compares the last week with the three before it); the sweep keeps 31."""
+    from petkit_local.media.retention import EVENTS_MIN_DAYS, RetentionConfig, sweep_all
+    now = 100 * 86400.0
+    for age_days in (10, 30, 40):
+        await event_store.upsert_event({"device_id": 1, "event_type": "10",
+                                        "event_kind": "toilet_visit",
+                                        "ts": now - age_days * 86400})
+    cfg = RetentionConfig()
+    cfg.update({"events": {"max_days": 7}})
+    summary = await sweep_all(event_store, cfg, now=now)
+    assert EVENTS_MIN_DAYS == 31
+    assert summary["events"]["removed"] == 1

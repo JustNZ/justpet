@@ -94,6 +94,10 @@ class Event(Base):
     #: `ai/pets.py::PetRegistry.resolve_pet_ref` maps this to a real pet.
     pet_ref: Mapped[int | None] = mapped_column(Integer)
     pet_id: Mapped[int | None] = mapped_column(Integer)
+    #: 1 when the OWNER chose `pet_id` (or chose "nobody") in the panel. Every
+    #: automatic re-attribution -- the start-up backfill, binding a foreign
+    #: identity -- leaves such a row alone: the owner watched the clip.
+    pet_manual: Mapped[int | None] = mapped_column(Integer)
     score: Mapped[float | None] = mapped_column(REAL)
     content_json: Mapped[str | None] = mapped_column(Text)
     state_json: Mapped[str | None] = mapped_column(Text)
@@ -229,6 +233,10 @@ class Pet(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     device_ids_json: Mapped[str | None] = mapped_column(Text, server_default=text("'[]'"))
     device_pet_ids_json: Mapped[str | None] = mapped_column(Text, server_default=text("'[]'"))
+    #: Feeders this pet eats from, as a JSON list of device ids. NULL means
+    #: "never chosen", which the panel answers by matching the pet's name in a
+    #: feeder's name; `[]` means the owner said "none".
+    feeder_ids_json: Mapped[str | None] = mapped_column(Text)
     face_id: Mapped[str | None] = mapped_column(Text)
     photo_path: Mapped[str | None] = mapped_column(Text)
     weight: Mapped[float | None] = mapped_column(REAL)

@@ -166,7 +166,9 @@ def test_weight_of_junk_does_not_raise():
 # --- card summary ----------------------------------------------------------
 
 def test_summary_bits_surface_confirmed_facts_only():
-    assert decode.summary_bits("10", REAL_CONTENT["10"]) == ["waste 10 g"]
+    # 10 g is the placeholder every visit carries, so only "waste" is said.
+    assert decode.summary_bits("10", REAL_CONTENT["10"]) == ["waste"]
+    assert decode.summary_bits("10", {"is_shit": 1, "shit_weight": 23}) == ["waste 23 g"]
     # The fault cause is NOT repeated here; event_label already carries it.
     assert decode.summary_bits("1", REAL_CONTENT["1"]) == []
 

@@ -18,7 +18,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from petkit_local.events.normalize import (_as_dict, _extract_pet_ref, _parent_event_of,
-                                           classify_event_kind)
+                                           _weak_match, classify_event_kind)
 
 if TYPE_CHECKING:
     from petkit_local.events.store import EventStore
@@ -71,11 +71,18 @@ async def backfill_event_rows(store: EventStore) -> int:
             ref = _extract_pet_ref(content)
             if ref is not None and ref != row.get("pet_ref"):
                 updates["pet_ref"] = ref
+            # A row attributed before `MIN_MATCH_SCORE` existed, on a match
+            # too weak to believe: it goes back to "not recognised", pet_id
+            # included, or that cat keeps a visit (and a weight) it never made.
+            elif (ref is None and row.get("pet_ref") is not None and _weak_match(content)
+                  and not row.get("pet_manual")):
+                updates["pet_ref"] = None
+                updates["pet_id"] = None
 
             if updates:
                 await store.update_event_fields(row["id"], **updates)
                 fixed += 1
 
     if fixed:
-        log.info("Backfilled %d event rows (event_kind/parent_event/related_event/pet_ref)", fixed)
+        log.info("Backfilled %d event rows (event_kind/parent_event/related_event/pet_ref/pet_id)", fixed)
     return fixed

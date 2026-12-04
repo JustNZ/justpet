@@ -23,7 +23,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import URL, delete, event as sa_event, func, insert, select, update
+from sqlalchemy import URL, and_, delete, event as sa_event, func, insert, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
@@ -34,7 +34,6 @@ from sqlalchemy.ext.asyncio import (
 
 from petkit_local.events import codes
 from petkit_local.events.models import Base, BlockedAttempt, Event, Media, Pet, PetFace
-from petkit_local.utils.timeutil import local_day_start
 
 log = logging.getLogger(__name__)
 
@@ -51,9 +50,9 @@ _NO_SYNC = {"synchronize_session": False}
 # Columns added after the first release — SQLite has no "ADD COLUMN IF NOT
 # EXISTS", so `_migrate` adds any that a pre-existing database is missing.
 _ADDED_COLUMNS = {
-    "events": {"parent_event": "TEXT", "pet_ref": "INTEGER"},
+    "events": {"parent_event": "TEXT", "pet_ref": "INTEGER", "pet_manual": "INTEGER"},
     "media": {"stitch_state": "TEXT"},
-    "pets": {"device_pet_ids_json": "TEXT"},
+    "pets": {"device_pet_ids_json": "TEXT", "feeder_ids_json": "TEXT"},
 }
 
 
@@ -829,9 +828,41 @@ class EventStore:
         """
         async with self._write() as session:
             result = await session.execute(
-                update(Event).where(Event.pet_ref == pet_ref).values(pet_id=pet_id),
+                update(Event)
+                .where(Event.pet_ref == pet_ref,
+                       (Event.pet_manual.is_(None)) | (Event.pet_manual == 0))
+                .values(pet_id=pet_id),
                 execution_options=_NO_SYNC)
             return int(result.rowcount or 0)
+
+    async def assign_session_pet(self, event_id: int, pet_id: int | None) -> list[int]:
+        """The owner says which pet a session was -- or that it was nobody.
+
+        Applies to every row of the episode the event belongs to: its own
+        `related_event` and any episode nested under it (`parent_event`), so
+        `group_sessions` cannot fill the old pet back down from a step that
+        still carried it. Marks the rows `pet_manual` so no automatic pass
+        overrides the choice.
+
+        Returns the pet ids the episode was attributed to BEFORE, plus the new
+        one, so the caller can republish every pet whose statistics changed;
+        an empty list when there is no such event.
+        """
+        async with self._write() as session:
+            row = await session.get(Event, event_id)
+            if row is None:
+                return []
+            key = row.related_event
+            scope = (Event.id == event_id) if not key else (
+                (Event.device_id == row.device_id)
+                & ((Event.related_event == key) | (Event.parent_event == key)))
+            before = set(await session.scalars(
+                select(Event.pet_id).where(scope, Event.pet_id.isnot(None))))
+            await session.execute(
+                update(Event).where(scope).values(pet_id=pet_id, pet_manual=1),
+                execution_options=_NO_SYNC)
+        touched = before | ({pet_id} if pet_id is not None else set())
+        return sorted(touched)
 
     async def pets_claiming_ref(self, pet_ref: int) -> list[int]:
         """Ids of every pet whose alias list contains `pet_ref`.
@@ -851,77 +882,35 @@ class EventStore:
                 out.append(pet["id"])
         return out
 
-    async def pet_visit_stats(self, pet_id: int, now: float | None = None) -> dict[str, Any]:
-        """Aggregate stats backing one pet's virtual HA device.
-
-        Returns `{last_visit_ts, visits_today, last_visit_weight,
-        last_visit_duration, last_device_id}`, every value None/0 for a pet
-        that has never been recognised - the entities exist from the moment
-        the pet does (see ha/publisher.py::publish_pet_state).
-
-        `visits_today` counts from LOCAL midnight, which is the boundary the
-        owner means by "today". Counting from UTC midnight instead credits a
-        00:30 visit on a UTC+2 install to the previous day, and the sensor
-        reads low every morning until the offset has passed.
-        """
-        now = now if now is not None else time.time()
-        day_start = local_day_start(now)
-        visit = (Event.pet_id == pet_id, Event.event_kind == codes.KIND_TOILET)
-
+    async def last_toilet_ts(self, pet_id: int) -> float | None:
+        """When a toilet report last named this pet, however long ago."""
         async with self._read() as session:
-            latest_row = await session.scalar(
-                select(Event).where(*visit).order_by(Event.ts.desc()).limit(1))
-            latest = latest_row.as_dict() if latest_row else None
-            visits_today = await session.scalar(
-                select(func.count()).select_from(Event).where(*visit, Event.ts >= day_start))
+            return await session.scalar(
+                select(func.max(Event.ts))
+                .where(Event.pet_id == pet_id, Event.event_kind == codes.KIND_TOILET))
 
-            weight = None
-            duration = None
-            device_id = None
-            last_visit_ts = None
-            if latest:
-                device_id = latest.get("device_id")
-                last_visit_ts = latest.get("ts")
-                content = {}
-                if latest.get("content_json"):
-                    try:
-                        content = json.loads(latest["content_json"])
-                    except (json.JSONDecodeError, TypeError):
-                        content = {}
-                w = content.get("pet_weight", content.get("petWeight"))
-                try:
-                    # The scale reports WHOLE GRAMS -- all 58 `pet_weight`
-                    # values across the captures are integers. Going through
-                    # float() only to publish "2223.0 g" invents a decimal the
-                    # hardware never measured. Parsed as float first so a
-                    # numeric string still works.
-                    weight = round(float(w)) if w is not None else None
-                except (TypeError, ValueError):
-                    weight = None
-                if latest.get("related_event"):
-                    pet_in_ts = await session.scalar(
-                        select(Event.ts)
-                        .where(Event.related_event == latest["related_event"],
-                               Event.event_type == "pet_in")
-                        .order_by(Event.ts.asc())
-                        .limit(1))
-                    if pet_in_ts is not None and last_visit_ts is not None:
-                        # WHOLE SECONDS. Both stamps are report arrival times,
-                        # so the sub-second part is transport latency, not how
-                        # long the cat was in the box -- `codes.py` measures a
-                        # 3.8s median for `ts - start_time` on exactly this
-                        # kind of pair. Publishing the raw float subtraction
-                        # gave HA "57.317591428756714 s", which is fifteen
-                        # digits of precision the inputs cannot support.
-                        duration = round(max(0.0, last_visit_ts - pet_in_ts))
+    async def visit_episode_rows(self, start_ts: float, end_ts: float | None = None,
+                                 device_id: int | None = None) -> list[dict[str, Any]]:
+        """Every row of every episode with a toilet report in the window.
 
-        return {
-            "last_visit_ts": last_visit_ts,
-            "visits_today": visits_today,
-            "last_visit_weight": weight,
-            "last_visit_duration": duration,
-            "last_device_id": device_id,
-        }
+        The input `events/visits.py` groups into visits, exactly as the
+        Timeline would (`group_sessions`), without loading a feeder's or a
+        fountain's month of rows to get there. A whole episode comes back even
+        where a step lies outside the window, so the grouping sees what the
+        Timeline sees. A toilet report with no episode id is its own visit.
+        No media: nothing that counts visits looks at it.
+        """
+        window = [Event.event_kind == codes.KIND_TOILET, Event.ts >= start_ts]
+        if end_ts is not None:
+            window.append(Event.ts < end_ts)
+        if device_id is not None:
+            window.append(Event.device_id == device_id)
+        episodes = select(Event.related_event).where(*window, Event.related_event.is_not(None))
+        stmt = select(Event).where(or_(
+            Event.related_event.in_(episodes),
+            and_(*window, Event.related_event.is_(None))))
+        async with self._read() as session:
+            return [e.as_dict() for e in await session.scalars(stmt)]
 
     async def pets_for_device(self, device_id: int) -> list[dict[str, Any]]:
         """Pets linked to one device, filtered in Python rather than in SQL.

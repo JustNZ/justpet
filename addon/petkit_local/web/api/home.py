@@ -26,7 +26,10 @@ from petkit_local.web.api.devices import DESTRUCTIVE_ACTIONS, _state_doc
 
 #: The card's three values, best first; keys a model lacks are skipped.
 TILES: dict[str, tuple[str, ...]] = {
-    "litter": ("litter_percent", "n50_durability", "n60_spray_days", "used_times"),
+    # Not `used_times`: a live T5 reported usedTimes 0 all day while its own
+    # counter (`go_wc_cnt` in user.conf) stood at 9, so what the field counts is
+    # unknown. Home shows the visits it recorded itself instead.
+    "litter": ("litter_percent", "n50_durability", "n60_spray_days"),
     "feeder": ("food_lasts_until", "next_meal", "desiccant_days", "daily_plan_amount"),
     "fountain": ("water_lack", "filter_days", "filter_percent", "battery"),
     "purifier": ("liquid", "battery"),

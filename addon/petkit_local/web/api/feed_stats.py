@@ -37,11 +37,16 @@ def _content(row: dict[str, Any]) -> dict[str, Any]:
 
 async def _feeds(request: web.Request, days: int) -> tuple[Any, list[dict[str, Any]]]:
     d = _device_or_404(request)
-    store = request.app.get("event_store")
     if not d.is_feeder:
         raise web.HTTPBadRequest(text=json.dumps({"error": "not a feeder"}),
                                  content_type="application/json")
     start = feed_plan.local_midnight(time.time(), -(days - 1))
+    return d, await device_feeds(d, request.app.get("event_store"), start)
+
+
+async def device_feeds(d: Any, store: Any, start: float) -> list[dict[str, Any]]:
+    """Every finished feed of one feeder since `start`, oldest first:
+    `[{ts, manual, grams, estimated}]`."""
     rows = await store.query_timeline(device_id=d.petkit_id, start_ts=start,
                                       event_kind=codes.KIND_FEEDING,
                                       limit=20000) if store is not None else []
@@ -68,7 +73,7 @@ async def _feeds(request: web.Request, days: int) -> tuple[Any, list[dict[str, A
             "estimated": not has_real or codes.feed_amount_unit(d.device_type) != "grams",
         })
     feeds.sort(key=lambda f: f["ts"])
-    return d, feeds
+    return feeds
 
 
 def _days_param(request: web.Request) -> int:

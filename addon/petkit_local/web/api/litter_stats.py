@@ -1,7 +1,7 @@
 """A litter box's visits per pet: how often each cat went, how long, how heavy.
 
-Built from the same grouped sessions the Timeline shows (`events/sessions.py`),
-so a visit here is exactly a visit card there: `toiletEvent` episodes only,
+Built from `events/visits.py`, the visit list every other count uses too, so
+a visit here is exactly a visit card on the Timeline: `toiletEvent` episodes only,
 never a bare pet-appeared episode. Days are cut at LOCAL midnight, the end of a
 day re-localized (`feed_plan.local_midnight`), so a DST day is 23 or 25 hours.
 
@@ -17,13 +17,11 @@ from typing import Any
 from aiohttp import web
 
 from petkit_local.devices import feed_plan
-from petkit_local.events import ingest
+from petkit_local.events.visits import litter_visits
 from petkit_local.utils.coerce import to_int
 from petkit_local.web.api._common import _device_or_404, _pet_fields, _pets_by_id
 
 MAX_DAYS = 90
-#: A reading below this is the scale before the cat settled, not a cat.
-MIN_WEIGHT_G = 500
 
 
 def _mean(values: list[float]) -> float | None:
@@ -76,19 +74,12 @@ async def api_litter_stats(request: web.Request) -> web.Response:
     now = time.time()
     bounds = [(feed_plan.local_midnight(now, -offset), feed_plan.local_midnight(now, -offset + 1))
               for offset in range(days - 1, -1, -1)]
-    store = request.app.get("event_store")
-    rows = await store.query_timeline(device_id=d.petkit_id, start_ts=bounds[0][0],
-                                      end_ts=bounds[-1][1], limit=20000) if store else []
+    visits = await litter_visits(request.app.get("event_store"), bounds[0][0],
+                                 bounds[-1][1], device_id=d.petkit_id)
     by_pet: dict[Any, list[dict[str, Any]]] = {}
-    for s in ingest.group_sessions(rows):
-        if s.get("kind") != "visit":
-            continue
-        weight = s.get("weight")
-        by_pet.setdefault(s.get("pet_id"), []).append({
-            "at": float(s.get("display_ts") or s.get("ts") or 0),
-            "weight": float(weight) if weight and weight >= MIN_WEIGHT_G else None,
-            "duration": s.get("duration_sec"),
-        })
+    for v in visits:
+        by_pet.setdefault(v.pet_id, []).append(
+            {"at": v.at, "weight": v.weight, "duration": v.duration})
     pets = await _pets_by_id(request)
     out = []
     for pet_id, visits in by_pet.items():

@@ -3287,11 +3287,12 @@ button.pet-name {
   font-weight: 600;
   color: var(--mut);
 }
-.cat-trend.up {
-  color: var(--warn);
-}
+/* Neither direction is good or bad on its own -- a kitten should gain, an
+   overweight cat should lose -- so the arrow stays neutral. A change that
+   matters is said in words by the health notes. */
+.cat-trend.up,
 .cat-trend.down {
-  color: var(--accent);
+  color: var(--fg);
 }
 .cat-facts {
   display: grid;
@@ -3415,4 +3416,60 @@ button.pet-name {
   .cat-strip {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* ==== PET HEALTH, ASSIGNMENT, FEEDER ==== */
+.cat-health {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--warn) 12%, var(--card));
+}
+.cat-health .ic {
+  color: var(--warn);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.pet-feeder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.pet-feeder select {
+  flex: 1;
+  min-width: 0;
+}
+button.tl-assign {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+}
+button.tl-assign.unknown {
+  font-weight: 600;
+  color: var(--mut);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+button.tl-assign.manual::after {
+  content: ' ✓';
+  color: var(--accent);
+}
+button.tl-assign:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tl-assign-pick {
+  font-size: 12px;
+  margin-right: 7px;
+  max-width: 180px;
 }

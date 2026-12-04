@@ -100,7 +100,8 @@ async def api_timeline(request: web.Request) -> web.Response:
             # What to SHOW. For a visit this is when the pet entered; `ts` is
             # when the closing report reached us, several seconds later.
             "display_ts": s.get("display_ts") or s.get("ts"),
-            "pet_id": s.get("pet_id"), "event_type": s.get("event_type"),
+            "pet_id": s.get("pet_id"), "pet_manual": bool(s.get("pet_manual")),
+            "event_type": s.get("event_type"),
             **_pet_fields(pets, s.get("pet_id")),
             # A visit builds its own summary line (duration/weight); every
             # other card is titled by its event's label, now decoded from the
@@ -203,3 +204,38 @@ async def api_event_detail(request: web.Request) -> web.Response:
         "content": content,
         "state": state,
     })
+
+
+async def api_assign_pet(request: web.Request) -> web.Response:
+    """`POST /api/timeline/{id}/pet` with `{"pet_id": <id> | null}`.
+
+    The owner's word on who a session was: a cat the recognition missed, a cat
+    it got wrong, or `null` for "none of mine". Applies to the whole episode
+    (`EventStore.assign_session_pet`) and is never overridden automatically.
+    Every pet whose statistics changed -- the old one and the new one -- is
+    republished to Home Assistant at once.
+    """
+    store = request.app.get("event_store")
+    pet_registry = request.app.get("pet_registry")
+    if store is None or pet_registry is None:
+        return web.json_response({"error": "event store not available"}, status=400)
+    event_id = to_int(request.match_info.get("id"), None)
+    try:
+        body = await request.json()
+    except (ValueError, TypeError):
+        body = None
+    if event_id is None or not isinstance(body, dict) or "pet_id" not in body:
+        return web.json_response({"error": "expected {\"pet_id\": id or null}"}, status=400)
+    pet_id = None if body["pet_id"] is None else to_int(body["pet_id"], None)
+    if body["pet_id"] is not None and (pet_id is None or await pet_registry.get(pet_id) is None):
+        return web.json_response({"error": "unknown pet"}, status=400)
+    touched = await store.assign_session_pet(event_id, pet_id)
+    if not touched and await store.get_event(event_id) is None:
+        return web.json_response({"error": "not found"}, status=404)
+    ha_publisher = request.app.get("ha_publisher")
+    if ha_publisher is not None:
+        for pid in touched:
+            pet = await pet_registry.get(pid)
+            if pet:
+                await ha_publisher.publish_pet_state(pet, store)
+    return web.json_response({"ok": True, "pet_id": pet_id})

@@ -142,6 +142,7 @@ def _session_from_visit(anchor: dict, pet_in: dict | None, media: list[dict]) ->
         "ts": anchor.get("ts"),
         "display_ts": _started_at(anchor, pet_in) or anchor.get("ts"),
         "pet_id": anchor.get("pet_id"),
+        "pet_manual": bool(anchor.get("pet_manual")),
         "event_type": anchor.get("event_type"),
         "event_kind": codes.KIND_TOILET,
         "duration_sec": duration,
@@ -270,7 +271,9 @@ def _attach(session: dict, e: dict, used_ids: set) -> None:
     sighting. The line itself stays identity-free; only the card gets it.
     """
     used_ids.add(e["id"])
-    if session.get("pet_id") is None and e.get("pet_id") is not None:
+    # A session the owner attributed (to a pet or to nobody) keeps that answer.
+    if session.get("pet_id") is None and e.get("pet_id") is not None \
+            and not session.get("pet_manual"):
         session["pet_id"] = e["pet_id"]
     session["sub_events"].append({
         "id": e["id"], "event_type": e.get("event_type"), "ts": e.get("ts"),
@@ -462,6 +465,7 @@ def _standalone_rows(events: list[dict], used_ids: set) -> list[dict]:
             # the only time it has. Emitted anyway so every card has one shape.
             "display_ts": e.get("ts"),
             "pet_id": e.get("pet_id"),
+            "pet_manual": bool(e.get("pet_manual")),
             "event_type": e.get("event_type"),
             "event_kind": e.get("event_kind"),
             "duration_sec": None,

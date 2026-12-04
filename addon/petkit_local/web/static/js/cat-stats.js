@@ -146,50 +146,48 @@ function litterStatsHtml(data, days) {
   return `<div class="cat-grid">${pets.map(p => catCardHtml(p, days)).join('')}</div>`;
 }
 
-/** One cat across several boxes: visits add up, weights take the latest box. */
-function mergePet(perBox) {
-  const rows = perBox.filter(Boolean);
-  if (!rows.length) return null;
-  const days = rows[0].days.map((d, i) => {
-    const ws = rows.map(r => r.days[i]?.weight).filter(v => v != null);
-    return {
-      date: d.date,
-      visits: rows.reduce((a, r) => a + (r.days[i]?.visits || 0), 0),
-      weight: ws.length ? Math.round(ws.reduce((a, b) => a + b, 0) / ws.length) : null,
-    };
-  });
-  const newest = rows.reduce((a, r) => ((r.last_visit || 0) > (a.last_visit || 0) ? r : a));
-  const visits = rows.reduce((a, r) => a + r.visits, 0);
-  const durs = rows.filter(r => r.avg_duration_sec != null);
-  return {
-    ...newest,
-    visits,
-    visits_today: rows.reduce((a, r) => a + r.visits_today, 0),
-    avg_per_day: Math.round((visits / days.length) * 10) / 10,
-    avg_duration_sec: durs.length
-      ? Math.round(
-          durs.reduce((a, r) => a + r.avg_duration_sec * r.visits, 0) /
-            durs.reduce((a, r) => a + r.visits, 0),
-        )
-      : null,
-    latest_weight:
-      [...rows]
-        .sort((x, y) => (y.last_visit || 0) - (x.last_visit || 0))
-        .map(r => r.latest_weight)
-        .find(v => v != null) ?? null,
-    days,
-  };
+/** The health signs one pet's overview raises, as `[{key, text}]`.
+ *  Every sign compares the cat with her own past (events/pet_health.py). */
+function healthNotes(p) {
+  const h = p.health || {};
+  const a = h.alerts || {};
+  const out = [];
+  if (a.weight_loss)
+    out.push({
+      key: 'weight_loss',
+      text: t('health.weightLoss', num(Math.abs(h.weight_change_pct), 1)),
+    });
+  if (a.no_visit) out.push({ key: 'no_visit', text: t('health.noVisit') });
+  if (a.frequent_visits)
+    out.push({
+      key: 'frequent_visits',
+      text: t('health.frequent', { n: h.visits_24h, usual: num(h.visits_per_day, 1) }),
+    });
+  return out;
 }
 
-/** A compact strip for a pet's own card: weight, today, per day. */
+/** A pet card's strip, from `/api/pets/overview`: weight, litter, food, last. */
 function petStripHtml(p) {
-  if (!p) return `<p class="cat-strip mut">${esc(t('cats.noVisitsYet'))}</p>`;
+  const h = p.health || {};
+  const today = p.today || {};
+  const food =
+    p.feeder_ids && p.feeder_ids.length
+      ? `${today.meals}× · ${today.grams_estimated ? '~' : ''}${num(today.grams)} g`
+      : '—';
+  const change = h.weight_change_pct;
+  const trend =
+    change == null
+      ? ''
+      : Math.abs(change) < 1
+        ? `<span class="cat-trend flat">${esc(t('cats.stable'))}</span>`
+        : `<span class="cat-trend ${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${esc(num(Math.abs(change), 1))} %</span>`;
+  const notes = healthNotes(p);
   return `<div class="cat-strip">
-    <div><strong>${esc(kg(p.latest_weight))}</strong>${trendHtml(p.weight_change)}<span>${esc(t('cats.weight'))}</span></div>
-    <div><strong>${p.visits_today}×</strong><span>${esc(t('cats.today'))}</span></div>
-    <div><strong>${esc(num(p.avg_per_day, 1))}×</strong><span>${esc(t('cats.perDay'))}</span></div>
-    <div><strong>${esc(ago(p.last_visit))}</strong><span>${esc(t('cats.lastVisit'))}</span></div>
-  </div>`;
+    <div><strong>${esc(kg(p.latest_weight))}</strong>${trend}<span>${esc(t('cats.weight'))}</span></div>
+    <div><strong>${today.visits ?? 0}×</strong><span>${esc(t('cats.litterToday'))}</span></div>
+    <div><strong>${esc(food)}</strong><span>${esc(t('cats.foodToday'))}</span></div>
+    <div><strong>${esc(ago(h.last_visit))}</strong><span>${esc(t('cats.lastVisit'))}</span></div>
+  </div>${notes.map(n => `<p class="cat-health" role="status">${icon('alert')}<span>${esc(n.text)}</span></p>`).join('')}`;
 }
 
-export { fetchLitterStats, litterStatsHtml, rangeHtml, mergePet, petStripHtml, duration, kg };
+export { fetchLitterStats, litterStatsHtml, rangeHtml, petStripHtml, healthNotes, duration, kg };

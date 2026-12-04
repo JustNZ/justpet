@@ -1,6 +1,6 @@
 import { pageError } from './app-ui.js';
 import { t, getLang } from './i18n.js';
-import { BASE, api, esc } from './core.js';
+import { BASE, api, esc, toast } from './core.js';
 import { onAction, onChange } from './delegate.js';
 import { mediaThumbs, observeLazyVideos, _has } from './media.js';
 import { duration } from './cat-stats.js';
@@ -74,6 +74,8 @@ function setFlag(el, cls, on) {
 //: Last markup rendered per card id, so an unchanged card can be left alone.
 //: Keyed the same way `reconcile` keys the DOM, and pruned with it.
 const TL_CARD_HTML = new Map();
+//: The household's pets, for the "who was this?" picker on a card.
+let TL_PETS = [];
 
 /** Move any still-valid <video> from the old card into its replacement.
  *
@@ -239,6 +241,7 @@ async function loadTimeline() {
     return;
   }
   const pets = pd.pets || [];
+  TL_PETS = pets;
   // Only worth repeating the device name per-card when there's more than one.
   TL_MULTIDEV = ds.length > 1;
   // A pet that has been deleted must not keep filtering the view to nothing.
@@ -328,6 +331,40 @@ onChange('tl-debug', el => {
   loadTimeline();
 });
 onAction('tl-dbg', el => toggleDebug(Number(el.dataset.id)));
+
+// The chip turns into a picker in place; choosing sends it, Escape or leaving
+// it puts the chip back.
+onAction('tl-assign', el => {
+  const sel = document.createElement('select');
+  sel.className = 'tl-assign-pick';
+  sel.dataset.change = 'tl-assign-pet';
+  sel.dataset.id = el.dataset.id;
+  sel.setAttribute('aria-label', t('page.timeline.whoWasIt'));
+  const current = el.dataset.pet;
+  sel.innerHTML =
+    TL_PETS.map(
+      p =>
+        `<option value="${esc(p.id)}"${String(p.id) === current ? ' selected' : ''}>${esc(p.name)}</option>`,
+    ).join('') +
+    `<option value=""${current ? '' : ' selected'}>${esc(t('page.timeline.noneOfMine'))}</option>`;
+  sel.addEventListener('blur', () => sel.isConnected && sel.replaceWith(el));
+  sel.addEventListener('keydown', ev => ev.key === 'Escape' && sel.replaceWith(el));
+  el.replaceWith(sel);
+  sel.focus();
+});
+onChange('tl-assign-pet', async el => {
+  const r = await api('timeline/' + encodeURIComponent(el.dataset.id) + '/pet', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pet_id: el.value === '' ? null : Number(el.value) }),
+  });
+  toast(
+    r && r.ok
+      ? t('page.timeline.assigned')
+      : t('home.failed') + (r && r.error ? ': ' + r.error : ''),
+  );
+  loadTimeline();
+});
 
 // Keyed by event_kind (NOT s.kind) — the chip is the thing the card is about.
 const KIND_TAG = {
@@ -517,9 +554,18 @@ function sessionCard(s) {
   for (const b of s.bits || []) {
     // "waste 42 g" / "litter 40%" / "yowled 12s" — bold from the first digit,
     // matching the pattern above. A bit with no number ("waste", "yowled")
-    // has nothing to bold and is printed as-is.
-    const m = String(b).match(/^(\D+?)\s+(\d.*)$/);
-    facts.push(m ? `${esc(m[1])} <b>${esc(m[2])}</b>` : esc(b));
+    // has nothing to bold and is printed as-is. The leading word is the
+    // server's English; it is translated here, where the language is known.
+    const m = String(b).match(/^(\D+?)(?:\s+(\d.*))?$/);
+    // A fact with no number has its own wording ("Waste detected").
+    const word = !m
+      ? String(b)
+      : t(
+          'page.timeline.bit.' + m[1] + (m[2] ? '' : '.flag'),
+          undefined,
+          t('page.timeline.bit.' + m[1], undefined, m[1]),
+        );
+    facts.push(m && m[2] ? `${esc(word)} <b>${esc(m[2])}</b>` : esc(word));
   }
   const factsHtml = facts.map(f => `<span class="tl-nb">${f}</span>`).join(' · ');
 
@@ -532,9 +578,18 @@ function sessionCard(s) {
   }
   // Who the device's NPU recognised. Absent when it recognised nobody, which
   // is normal for a passing glance — most "appeared" episodes have no match.
-  const pet = s.pet_name
-    ? `<span class="tl-pet">${s.pet_photo_url ? `<img src="${BASE}${esc(s.pet_photo_url)}" alt="">` : ''}${esc(s.pet_name)}</span>`
-    : '';
+  // Who it was. On a visit or a pet episode the chip is a button: the owner
+  // can name a cat the recognition missed, correct one it got wrong, or say it
+  // was none of theirs (POST /api/timeline/{id}/pet).
+  const assignable = ['toilet_visit', 'pet'].includes(s.event_kind) && TL_PETS.length;
+  const face = s.pet_photo_url ? `<img src="${BASE}${esc(s.pet_photo_url)}" alt="">` : '';
+  const who = s.pet_name ? esc(s.pet_name) : esc(t('page.timeline.whoWasIt'));
+  const manual = s.pet_manual ? ` title="${esc(t('page.timeline.assignedByYou'))}"` : '';
+  const pet = assignable
+    ? `<button type="button" class="tl-pet tl-assign${s.pet_name ? '' : ' unknown'}${s.pet_manual ? ' manual' : ''}" data-action="tl-assign" data-id="${esc(s.id)}" data-pet="${esc(s.pet_id ?? '')}"${manual}>${face}${who}</button>`
+    : s.pet_name
+      ? `<span class="tl-pet">${face}${esc(s.pet_name)}</span>`
+      : '';
   const head = `<span class="tl-kind ${cls}">${esc(tag)}</span>${pet}${title}`;
   const subs = s.sub_events || [];
   const primary = subs.filter(e => !e.detail),

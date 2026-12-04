@@ -75,6 +75,15 @@ DEFAULT_RETENTION = {
 #: lower to zero.
 RAW_MIN_AGE_SEC = 3600.0
 
+#: Event history is what every per-cat number is computed from: the health
+#: signs compare a cat's last week with the three before it
+#: (`events/pet_health.py`, 28 days) and a box's page shows 30 days. A shorter
+#: cap would not save meaningful space (a busy box writes a few MB a month)
+#: but would silently switch those off, so the sweep never goes below this,
+#: whatever the panel says. Enforced here rather than as a default, like
+#: RAW_MIN_AGE_SEC.
+EVENTS_MIN_DAYS = 31
+
 #: Retention categories that sweep a DIRECTORY rather than a media table — the
 #: file is the record. `(category, min_age)`.
 RAW_CATEGORY = "rawUpload"
@@ -345,6 +354,8 @@ async def sweep_all(store: EventStore, config: RetentionConfig,
     now = now if now is not None else time.time()
     summary = {cat: await sweep_category(store, cat, config, now) for cat in MEDIA_CATEGORIES}
     events_max_age = config.max_age_sec("events")
+    if events_max_age:
+        events_max_age = max(events_max_age, EVENTS_MIN_DAYS * 86400)
     removed_events = await store.prune_events(now - events_max_age) if events_max_age else 0
     summary["events"] = {"removed": removed_events}
 

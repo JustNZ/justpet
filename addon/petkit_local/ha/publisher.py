@@ -29,6 +29,8 @@ from typing import TYPE_CHECKING, Any
 from petkit_local.devices import defaults, feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.devices.registry import DeviceRegistry
+from petkit_local.events import pet_health
+from petkit_local.events.visits import litter_visits, pet_summary
 from petkit_local.ha.state import entity_state
 from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.command_router import CommandRouter
@@ -104,6 +106,12 @@ class HAPublisher:
         #: built before it and works fine headless — with no sidecar the Camera
         #: Stream URL sensor simply stays empty.
         self.go2rtc: Any | None = None
+        #: `(PetRegistry, EventStore)`, assigned by wiring like `go2rtc`. With
+        #: it, a (re)connect also republishes every pet's statistics, which are
+        #: computed from stored events and would otherwise stay at whatever HA
+        #: last retained until that cat's next visit -- including after a
+        #: start-up repair changed which visits are hers.
+        self.pet_source: tuple[Any, EventStore] | None = None
         self._host = config.get("ha_mqtt_host", "localhost")
         self._port = config.get("ha_mqtt_port", 1883)
         self._user = config.get("ha_mqtt_user", "")
@@ -196,6 +204,25 @@ class HAPublisher:
                                 self._host, self._port, e, delay)
                 await asyncio.sleep(delay)
 
+    async def publish_all_pet_states(self) -> None:
+        """Recompute and republish every pet. Called on a timer as well as on
+        events: `no_visit` turns on by time passing, with no event to say so."""
+        if not self.pet_source:
+            return
+        pet_registry, store = self.pet_source
+        for pet in await pet_registry.all():
+            await self.publish_pet_state(pet, store)
+
+    async def health_loop(self, interval: float = 900.0) -> None:
+        """Republish pet health every `interval` seconds. Local only: it reads
+        the event store and talks to HA's broker, never to PetKit."""
+        while True:
+            await asyncio.sleep(interval)
+            try:
+                await self.publish_all_pet_states()
+            except Exception:  # noqa: BLE001 - one bad pass must not end the loop
+                log.exception("Pet health refresh failed")
+
     async def _publish_all_discovery(self) -> None:
         """Re-announce every known device and BLE accessory after a connect.
 
@@ -210,6 +237,11 @@ class HAPublisher:
             for ble_dev in self._ble_registry.all():
                 await self.publish_ble_discovery(ble_dev)
                 await self.publish_ble_state(ble_dev)
+        if self.pet_source:
+            pet_registry, store = self.pet_source
+            for pet in await pet_registry.all():
+                await self.publish_pet_discovery(pet)
+                await self.publish_pet_state(pet, store)
 
     async def availability_watchdog(self, timeout: int, interval: float | None = None) -> None:
         """Periodically flip stale devices to offline in HA. Runs forever.
@@ -445,13 +477,27 @@ class HAPublisher:
         """
         if not self._client or not self._connected:
             return
-        stats = await store.pet_visit_stats(pet["id"])
+        now = time.time()
+        # One read for both: the sensors and the health signs count the same
+        # visits (events/visits.py), so they cannot disagree with each other
+        # or with the panel.
+        visits = await litter_visits(store, now - pet_health.BASELINE_DAYS * pet_health.DAY)
+        stats = pet_summary(visits, pet["id"], now)
+        if stats["last_visit_ts"] is None:
+            # Away longer than the window (a holiday, a vet stay): "last
+            # visit" is still her last one, not unknown.
+            older = await store.last_toilet_ts(pet["id"])
+            if older is not None:
+                around = await litter_visits(store, older - pet_health.DAY, older + pet_health.DAY)
+                stats = pet_summary(around, pet["id"], now)
 
         last_device_used = ""
         if stats.get("last_device_id") is not None:
             dev = self._registry.get(stats["last_device_id"])
             if dev:
                 last_device_used = f"{dev.device_type.upper()} {dev.serial_number}".strip()
+
+        health = pet_health.assess_household(visits, [pet["id"]], now)[pet["id"]]
 
         last_visit_iso = None
         if stats.get("last_visit_ts"):
@@ -464,6 +510,13 @@ class HAPublisher:
                 "lastVisitWeight": stats.get("last_visit_weight"),
                 "lastVisitDuration": stats.get("last_visit_duration"),
                 "lastDeviceUsed": last_device_used,
+                "weight7d": health.weight_7d,
+                "weightChangePct": health.weight_change_pct,
+                "visits24h": health.visits_24h,
+                "usualVisits": health.visits_per_day,
+                "weightLoss": health.alerts["weight_loss"],
+                "noVisit": health.alerts["no_visit"],
+                "frequentVisits": health.alerts["frequent_visits"],
             }
         }
         topic = f"petkit-local/pet/{pet['id']}/state"

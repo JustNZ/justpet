@@ -155,6 +155,14 @@ EVENT_KINDS = frozenset({
     KIND_FEEDING, KIND_DRINKING, KIND_SYSTEM, KIND_OTHER,
 })
 
+#: The `shit_weight` a T5's visit summary carries whenever `is_shit` is set.
+#: Graded UNVERIFIED as a measurement: every one of the 8 visits on a live T5
+#: (2026-12-03) and every capture in the test corpus reads exactly 10, whatever
+#: the cat left. A scale that reads one value for every animal is not weighing
+#: anything, so this value is shown as "waste detected" with no weight; any
+#: OTHER value is still displayed, in case some firmware does measure it.
+SHIT_WEIGHT_PLACEHOLDER = 10
+
 # --- roles -----------------------------------------------------------------
 # What a code does within its episode. `group_sessions` uses `anchor`/`role`
 # to decide which event heads a Timeline card.

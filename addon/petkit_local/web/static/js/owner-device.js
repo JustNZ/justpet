@@ -12,7 +12,7 @@ const ACTIVITY = new Map();
 const IN_FLIGHT = new Set();
 const MAIN_ACTIONS = ['cleaning_start', 'maintenance_start', 'dump_litter', 'deodorize', 'feed'];
 const READINGS = {
-  litter: ['litter_percent', 'n50_durability', 'n60_spray_days', 'used_times'],
+  litter: ['litter_percent', 'n50_durability', 'n60_spray_days'],
   feeder: [
     'food_low',
     'hopper_level',

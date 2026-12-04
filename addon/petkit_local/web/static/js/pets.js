@@ -6,8 +6,7 @@ import { t } from './i18n.js';
 import { help } from './help.js';
 import { controlRow } from './entities.js';
 import { AI_ENTITY_KEYS, facesOnDevice, fetchDeviceDetail } from './devices.js';
-import { deviceKind } from './device-art.js';
-import { fetchLitterStats, mergePet, petStripHtml } from './cat-stats.js';
+import { petStripHtml } from './cat-stats.js';
 
 onChange('set-ai', el => setAiEnabled(Number(el.dataset.id), el.checked));
 async function setAiEnabled(id, on) {
@@ -75,21 +74,45 @@ async function loadPets() {
     ${aiDevices.length ? `<details class="app-disclosure pet-recognition" data-toggle="pet-recognition" ${RECOGNITION_OPEN ? 'open' : ''}><summary>${icon('settings')}<span>${esc(t('page.pets.recognition'))}</span>${icon('chevron')}</summary><div class="app-disclosure-body">${aiDetails.map(d => deviceAiCard(d, ourFaceIds)).join('')}${importPetsCard(aiDevices)}</div></details>` : ''}
     ${aiDevices.length && !recognising ? recognitionOffCard() : ''}
     ${recognising && unbound.length ? unboundCard(unbound, pets) : ''}`;
-  fillPetStats(ds);
+  fillPetStats();
 }
 
-// Each pet's week on the litter boxes, filled in after the cards are up so a
-// slow stats query never holds the page.
-async function fillPetStats(ds) {
-  const boxes = ds.filter(d => deviceKind(d.type) === 'litter');
-  const all = await Promise.all(boxes.map(d => fetchLitterStats(d.id, 7).catch(() => null)));
-  const rows = all.filter(r => r && !r.error);
-  document.querySelectorAll('.pet-stats[data-pet]').forEach(el => {
-    const id = Number(el.dataset.pet);
-    const per = rows.map(r => (r.pets || []).find(p => p.pet_id === id));
-    el.innerHTML = boxes.length ? petStripHtml(mergePet(per)) : '';
-  });
+// Each pet's day -- litter, food, health -- filled in after the cards are up
+// so a slow query never holds the page. One request for the household.
+async function fillPetStats() {
+  const ov = await api('pets/overview').catch(() => null);
+  if (!ov || ov.error) return;
+  for (const p of ov.pets || []) {
+    const el = document.querySelector(`.pet-stats[data-pet="${CSS.escape(String(p.id))}"]`);
+    if (el) el.innerHTML = petStripHtml(p) + feederPicker(p, ov.feeders || []);
+  }
 }
+
+// Which feeder is hers. "Automatic" matches her name in a feeder's name, and
+// says which one it found; the owner can pin one, or none.
+function feederPicker(p, feeders) {
+  if (!feeders.length) return '';
+  const guessed = p.feeders_auto ? feeders.filter(f => p.feeder_ids.includes(f.id)) : [];
+  const current = p.feeders_auto ? 'auto' : p.feeder_ids.length ? String(p.feeder_ids[0]) : 'none';
+  const opt = (v, label) =>
+    `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`;
+  return `<label class="pet-feeder"><span>${esc(t('cats.feeder'))}</span><select data-change="pet-feeder" data-id="${esc(p.id)}">${opt(
+    'auto',
+    t('cats.feederAuto', guessed.map(f => f.name).join(', ')),
+  )}${feeders.map(f => opt(String(f.id), f.name)).join('')}${opt('none', t('cats.feederNone'))}</select></label>`;
+}
+
+onChange('pet-feeder', async el => {
+  const v = el.value;
+  const feeder_ids = v === 'auto' ? null : v === 'none' ? [] : [Number(v)];
+  const r = await api('pets/' + encodeURIComponent(el.dataset.id), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ feeder_ids }),
+  });
+  toast(r && r.pet ? t('page.timeline.assigned') : 'Error: ' + ((r && r.error) || 'failed'));
+  fillPetStats();
+});
 
 // One button per recognising device. PetKit's account holds the reference
 // photos its NPU matches against, and the pet id it reports them under.

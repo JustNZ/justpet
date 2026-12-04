@@ -114,6 +114,16 @@ async def api_pet_detail(request: web.Request) -> web.Response:
             pass
     if "weight" in body:
         fields["weight"] = body["weight"]
+    if "feeder_ids" in body:
+        # `null` hands the choice back to the name match (see
+        # web/api/pet_overview.py); a list, even an empty one, is the owner's.
+        if body["feeder_ids"] is None:
+            fields["feeder_ids_json"] = None
+        else:
+            try:
+                fields["feeder_ids_json"] = json.dumps([int(x) for x in body["feeder_ids"]])
+            except (TypeError, ValueError):
+                pass
 
     pet = await pet_registry.update(pid, **fields)
     if pet is None:

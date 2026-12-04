@@ -232,30 +232,31 @@ console.log('APP_ERRORS_OK');
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_cat_stats_escape_names_and_merge_boxes(tmp_path):
+def test_cat_stats_escape_names_and_word_health_signs(tmp_path):
     js = JS_DIR / "cat-stats.js"
     harness = tmp_path / "cat_stats.mjs"
     harness.write_text(
         DOM_STUB
-        + f"const {{litterStatsHtml, mergePet, duration}} = await import({js.as_uri()!r});\n"
+        + f"const {{litterStatsHtml, petStripHtml, healthNotes, duration}} = await import({js.as_uri()!r});\n"
         + """
 const assert = (await import('node:assert/strict')).default;
 const day = (date, visits, weight) => ({date, visits, weight});
 const a = {pet_id: 1, pet_name: '<b>x</b>', visits: 3, visits_today: 1, avg_per_day: 1.5,
   avg_duration_sec: 60, latest_weight: 4200, avg_weight: 4150, weight_change: 100,
   last_visit: 100, days: [day('2026-12-02', 2, 4100), day('2026-12-03', 1, 4200)]};
-const b = {...a, visits: 1, visits_today: 1, avg_duration_sec: 120, latest_weight: 4300,
-  last_visit: 200, days: [day('2026-12-02', 0, null), day('2026-12-03', 1, 4300)]};
 const html = litterStatsHtml({pets: [a, {...a, pet_id: null}]}, 7);
 assert.ok(!html.includes('<b>x</b>') && html.includes('&lt;b&gt;x'), 'names are escaped');
 assert.equal((html.match(/cat-card/g) || []).length, 2);
-const m = mergePet([a, undefined, b]);
-assert.equal(m.visits, 4);
-assert.equal(m.visits_today, 2);
-assert.equal(m.latest_weight, 4300, 'the box the cat used last gives its weight');
-assert.equal(m.avg_duration_sec, 75, 'durations are weighted by visits');
-assert.deepEqual(m.days.map(d => d.visits), [2, 2]);
-assert.equal(mergePet([undefined]), null);
+const calm = {id: 1, latest_weight: 4000, feeder_ids: [],
+  today: {visits: 2, meals: 0, grams: 0},
+  health: {weight_change_pct: null, alerts: {weight_loss: false, no_visit: false, frequent_visits: false}}};
+assert.deepEqual(healthNotes(calm), []);
+assert.ok(!petStripHtml(calm).includes('cat-health'));
+const sick = {...calm, health: {weight_change_pct: -6.2, visits_24h: 9, visits_per_day: 2.5,
+  alerts: {weight_loss: true, no_visit: false, frequent_visits: true}}};
+assert.deepEqual(healthNotes(sick).map(n => n.key), ['weight_loss', 'frequent_visits']);
+assert.ok(healthNotes(sick)[0].text.includes('6.2') || healthNotes(sick)[0].text.includes('6,2'));
+assert.equal((petStripHtml(sick).match(/cat-health/g) || []).length, 2);
 assert.equal(duration(45), '45 sec');
 assert.equal(duration(null), '—');
 console.log('CATS_OK');

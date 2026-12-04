@@ -52,3 +52,22 @@ async def test_publish_pet_state_noop_without_client(event_store):
     reg = DeviceRegistry()
     pub = HAPublisher(reg, {})
     await pub.publish_pet_state({"id": 1, "name": "X"}, event_store)  # must not raise
+
+
+async def test_a_reconnect_republishes_every_pet_from_the_store(event_store):
+    """Pet stats are computed from events, so without this a start-up repair
+    that moves a visit off a cat stays invisible in HA until her next visit."""
+    reg, dev, pub = _setup()
+
+    class Pets:
+        async def all(self):
+            return [{"id": 7, "name": "Akari"}]
+
+    await event_store.upsert_event({"device_id": 1, "event_type": "pet_out",
+                                    "event_kind": "toilet_visit", "pet_id": 7, "ts": 1000.0,
+                                    "content_json": '{"pet_weight": 2960}'})
+    pub.pet_source = (Pets(), event_store)
+    await pub._publish_all_discovery()
+    topics = [t for t, _, _ in pub._client.published]
+    assert "petkit-local/pet/7/state" in topics
+    assert "petkit-local/pet/7/availability" in topics

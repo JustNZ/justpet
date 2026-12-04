@@ -18,7 +18,9 @@ from urllib.parse import urlparse
 from aiohttp import web
 
 from petkit_local.devices import feed_plan, t5_display
+from petkit_local.events.codes import KIND_CLEANING, KIND_FEEDING, KIND_TOILET
 from petkit_local.events.ingest import _MODULE_TYPE_TO_CATEGORY, backfill_event_rows
+from petkit_local.events.normalize import seed_derived_state
 from petkit_local.http.bucket import create_bucket_app
 from petkit_local.http.handlers.upload_file_info import wait_for_pending as wait_for_media_tasks
 from petkit_local.media.retention import RetentionSweeper
@@ -75,6 +77,25 @@ async def _stop_tasks(tasks: list[asyncio.Task[Any]]) -> None:
             log.exception("Background task %s failed during shutdown", task.get_name())
 
 
+async def seed_event_state(registry: Any, event_store: Any) -> None:
+    """Give every device back its Last Visit / Pet Weight / Last Clean / Last
+    Feed from stored events, so a restart does not blank them in HA.
+
+    A bounded read per kind: the newest qualifying event is almost always in the
+    last few rows, and a device that has not done something in its last 200
+    events of that kind can show it as unknown.
+    """
+    for device in registry.all():
+        rows: list[dict] = []
+        for kind in (KIND_TOILET, KIND_CLEANING, KIND_FEEDING):
+            rows += await event_store.query_timeline(device_id=device.petkit_id,
+                                                     event_kind=kind, limit=200)
+        restored = seed_derived_state(device, rows)
+        if restored:
+            log.info("Restored %s for %s from stored events", ", ".join(restored),
+                     device.petkit_id)
+
+
 async def start_background(services: Services, app_instance: web.Application) -> None:
     """aiohttp on_startup hook: open the store, then spawn every service.
 
@@ -117,6 +138,7 @@ async def start_background(services: Services, app_instance: web.Application) ->
     # `mark_dirty()` coalesces writes instead of fsyncing per message.
     await registry.start()
     await ble_registry.start()
+    await seed_event_state(registry, event_store)
 
     # Web panel, over HTTP only, and deliberately not served a SECOND time on
     # an HTTPS port of its own. A self-signed listener with no authentication
@@ -246,6 +268,7 @@ async def start_background(services: Services, app_instance: web.Application) ->
 
     if ha_publisher:
         _spawn(app_instance, "ha-publisher", ha_publisher.start())
+        _spawn(app_instance, "pet-health", ha_publisher.health_loop())
         _spawn(app_instance, "availability-watchdog",
                ha_publisher.availability_watchdog(config.offline_timeout))
 

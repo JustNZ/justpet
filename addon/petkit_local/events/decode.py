@@ -376,7 +376,10 @@ _FIELDS: dict[str, _FieldSpec] = {
     # -- weights and levels
     "pet_weight": _FieldSpec("Pet weight", _grams),
     "petWeight": _FieldSpec("Pet weight", _grams),
-    "shit_weight": _FieldSpec("Waste weight", _grams),
+    "shit_weight": _FieldSpec(
+        "Waste weight", _grams,
+        "Reads 10 on every visit seen so far, so 10 is not a measurement "
+        "(codes.SHIT_WEIGHT_PLACEHOLDER); it is left off the card."),
     "dump_weight": _FieldSpec("Dumped weight", _grams),
     "clean_weight": _FieldSpec(
         "Cleaned weight", _grams, "Read 0 in every capture; unit unconfirmed."),
@@ -572,6 +575,8 @@ def summary_bits(event_type: str | None,
     bits: list[str] = []
     if to_int(content.get("is_shit"), 0):
         weight = to_float(content.get("shit_weight"), None)
+        if weight == codes.SHIT_WEIGHT_PLACEHOLDER:
+            weight = None
         bits.append(f"waste {_grams(weight)[0]}" if weight else "waste")
     level = to_float(content.get("litter_percent"), None)
     if level is not None and to_int(content.get("result"), None) is not None:

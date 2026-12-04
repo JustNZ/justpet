@@ -249,7 +249,18 @@ and the code, not here. A release bumps the version in all three places
   that confusion is how the endpoint was misread for a year. `area` (6000) IS a floor on the
   detected bounding box in detector pixels, and both values persist to device flash
   (`user.conf` `other.minArea`). Confirmed in `ctrl`: `get_pet_discern_config_by_network`,
-  `get_update_face_score_info`.
+  `get_update_face_score_info`. Our own floor on the face-match scale is
+  `normalize.MIN_MATCH_SCORE` (20): a best match below it is "not recognised", and the start-up
+  backfill un-attributes stored rows the same way. A wrong cat costs her weight history; an
+  anonymous card costs nothing. Never tune it per cat or by weight.
+- **`events.pet_manual` is the owner's word and outranks everything automatic.** Set by the
+  Timeline's "who was this?" picker (`assign_session_pet`, whole episode incl. `parent_event`
+  children); the backfill, `bind_pet_ref` and `group_sessions`' fill-down all skip such rows.
+  Pet health (`events/pet_health.py`) compares each cat only with her own past — never add a
+  rule keyed on a fixed weight or count. Every count of litter visits (box page, Pets page,
+  health signs, a pet's HA sensors) comes from `events/visits.py::litter_visits`, i.e. the
+  Timeline's visit cards — never count toilet ROWS, a T5 visit is several. Event retention
+  never prunes below `retention.EVENTS_MIN_DAYS` (31), the history those numbers need.
 - **`score_info[].id` is the pet id we handed out**, copied verbatim from `dev_discern_pic`'s outer
   `list[].id`. It lands in `events.pet_ref`; only `PetRegistry.resolve_pet_ref` promotes it to
   `pet_id`, because a box still holding faces cached from PetKit's cloud reports THAT cloud's id.

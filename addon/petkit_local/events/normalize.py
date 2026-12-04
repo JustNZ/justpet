@@ -228,11 +228,36 @@ def _extract_score(content: dict) -> float | int | None:
     NOT comparable with `dev_discern_config`'s `score` threshold: that one
     gates BODY detection (whether an episode opens at all) on an entirely
     different scale. Observed values here run 9..1846 against a threshold of
-    25, which is why nothing filters on it — see `_extract_pet_ref`.
+    25, which is why that threshold filters nothing -- `MIN_MATCH_SCORE` is
+    the floor on THIS scale, see `_extract_pet_ref`.
     """
     match = _best_match(content)
     score = match.get("score") if match else None
     return score if isinstance(score, (int, float)) else None
+
+
+#: The weakest face match still believed. A best match below it is read as
+#: "recognised nobody", the same as an empty `score_info`.
+#:
+#: This is a floor on the face-match scale itself, which is why it does not
+#: conflict with `_extract_score`'s warning about `dev_discern_config.score`
+#: (a body-detection floor on a different scale). Chosen from a live T5
+#: (2026-12-03): every match whose pet weight agreed with that cat's other
+#: visits scored 25 or more (25, 30, 61, 62, 172), and the one that put a
+#: 4.18 kg visit on a 2.95 kg cat scored 9, with the runner-up at 7 -- a coin
+#: toss, not a recognition. Leaving a visit unattributed costs one anonymous
+#: card; attributing it to the wrong cat corrupts that cat's weight history,
+#: so the floor errs towards "not recognised".
+MIN_MATCH_SCORE = 20
+
+
+def _weak_match(content: dict) -> bool:
+    """Whether the device named a pet but only on a score below the floor."""
+    match = _best_match(content)
+    if not match or match.get("id") is None:
+        return False
+    score = to_float(match.get("score"), None)
+    return score is not None and score < MIN_MATCH_SCORE
 
 
 def _extract_pet_ref(content: dict) -> int | None:
@@ -245,9 +270,10 @@ def _extract_pet_ref(content: dict) -> int | None:
     none of our 308 captured event reports, which is precisely why nothing was
     ever attributed to a pet before.
 
-    Deliberately NOT filtered by score. The only threshold the cloud gives us
-    belongs to a different metric (see `_extract_score`), so discarding a match
-    on that comparison would be a category error dressed up as tuning.
+    A best match scoring below `MIN_MATCH_SCORE` is treated as no match. The
+    cloud's own threshold belongs to a different metric (see `_extract_score`)
+    and is NOT used for this; the floor is our own, on the match scale. A
+    match with no score at all (another model's bare `pet_id`) is kept.
 
     Zero is NOT an identity — it is the device saying it recognised nobody, and
     it must not be stored as one. A real W7H sent four `pet_discern` events
@@ -263,7 +289,7 @@ def _extract_pet_ref(content: dict) -> int | None:
     """
     match = _best_match(content)
     if match and match.get("id") is not None:
-        return _identity_or_none(match["id"])
+        return None if _weak_match(content) else _identity_or_none(match["id"])
     return _identity_or_none(content.get("petId", content.get("pet_id")))
 
 
@@ -492,6 +518,54 @@ def apply_derived_state(device: Device, event_type: str, content: dict) -> None:
         log.info("Feeder %s reported %s (%s)%s", feed_plan.device_name(device),
                  code.label, event_type,
                  " - manual" if to_int(content.get("manual"), 0) else "")
+
+
+def seed_derived_state(device: Device, rows: list[dict]) -> list[str]:
+    """Restore the event-only values after a restart, from stored events.
+
+    `apply_derived_state` keeps Last Visit, Pet Weight, Last Clean and Last
+    Feed in `device.state`, which is memory only -- so every restart (and every
+    add-on update) left all four reading unknown in Home Assistant until the
+    device happened to do each thing again, although the events were stored.
+
+    `rows` are this device's events, any order. Only the newest qualifying
+    event per value is used, stamped with ITS time rather than now, and a
+    value already present is never overwritten. Feed totals, the meal plan and
+    the motor clock are deliberately NOT replayed: those count or trigger,
+    and replaying them would count a meal twice or re-run the display re-init.
+    Returns the state keys it set.
+    """
+    newest: dict[str, tuple[float, dict]] = {}
+    for row in rows:
+        code = codes.lookup(row.get("event_type"), device.device_type)
+        if code is None:
+            continue
+        key = None
+        if code.kind == codes.KIND_CLEANING and code.role == codes.ROLE_DONE \
+                and code.done_word in _CLEAN_DONE_WORDS:
+            key = "lastClean"
+        elif code.kind == codes.KIND_TOILET and code.role == codes.ROLE_VISIT_SUMMARY:
+            key = "lastVisit"
+        elif code.kind == codes.KIND_FEEDING and code.role == codes.ROLE_DONE:
+            key = "lastFeed"
+        ts = to_float(row.get("ts"), None)
+        if key is None or ts is None:
+            continue
+        if key not in newest or ts > newest[key][0]:
+            newest[key] = (ts, row)
+    done = []
+    for key, (ts, row) in newest.items():
+        if device.state.get(key):
+            continue
+        device.state[key] = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+        done.append(key)
+        if key == "lastVisit" and device.state.get("petWeight") is None:
+            content = _as_dict(row.get("content_json") or row.get("content"))
+            weight = to_float(content.get("pet_weight", content.get("petWeight")), None)
+            if weight is not None:
+                device.state["petWeight"] = weight
+                done.append("petWeight")
+    return done
 
 
 def _accumulate_feed_totals(device: Device, content: dict) -> None:

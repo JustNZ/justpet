@@ -10,6 +10,7 @@ import { icon, KIND_ICON, ACTION_ICON } from './icons.js';
 import { t, has, cap, getLang, onLangChange } from './i18n.js';
 import { deviceArt } from './device-art.js';
 import { thumbUrl } from './media.js';
+import { healthNotes } from './cat-stats.js';
 
 //: How long a pressed quick-action stays disabled, against double presses.
 const REENABLE_MS = 1500;
@@ -196,11 +197,19 @@ function render() {
     return;
   }
   const problems = devices.flatMap(d => d.problems.map(p => ({ d, p })));
-  if (problems.length) {
+  // A cat's health signs sit with the device problems: both are "look at
+  // this", and a separate box would make Home louder, not clearer.
+  const petNotes = (LAST.pets || []).flatMap(p => healthNotes(p).map(n => ({ p, n })));
+  if (problems.length || petNotes.length) {
     html += `<div class="hm-alert" role="status">${icon('alert')}<div>${problems
       .map(
         ({ d, p }) =>
           `<div class="hm-alert-row" data-action="home-open" data-id="${esc(d.id)}" data-ble="${d.ble ? 1 : 0}"><b>${esc(d.name)}:</b> ${esc(problemText(p))}</div>`,
+      )
+      .join('')}${petNotes
+      .map(
+        ({ p, n }) =>
+          `<div class="hm-alert-row" data-action="goto-tab" data-tab="pets"><b>${esc(p.name)}:</b> ${esc(n.text)}</div>`,
       )
       .join('')}</div></div>`;
   }
@@ -209,8 +218,16 @@ function render() {
 }
 
 async function loadHome() {
-  const [home, timeline] = await Promise.all([api('home'), api('timeline?filter=toileting')]);
-  LAST = { home, visits: visitsByDevice(timeline.error ? null : timeline) };
+  const [home, timeline, overview] = await Promise.all([
+    api('home'),
+    api('timeline?filter=toileting'),
+    api('pets/overview').catch(() => null),
+  ]);
+  LAST = {
+    home,
+    visits: visitsByDevice(timeline.error ? null : timeline),
+    pets: overview && !overview.error ? overview.pets : [],
+  };
   render();
 }
 

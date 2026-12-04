@@ -93,6 +93,10 @@ USER_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/api/pets/{id}/faces"), ("POST", "/api/pets/{id}/faces"),
     ("DELETE", "/api/pets/{id}/faces/{face_id}"),
     ("GET", "/api/pets/{id}/faces/{face_id}/photo"),
+    # the JustPet app's push notifications (web/api/push.py)
+    ("POST", "/api/push/register"), ("POST", "/api/push/unregister"),
+    ("POST", "/api/push/status"), ("POST", "/api/push/test"),
+    ("GET", "/api/push/alerts"),
 })
 
 #: The command endpoint's raw `{"suffix", "payload"}` form publishes verbatim

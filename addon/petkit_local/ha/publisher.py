@@ -70,6 +70,20 @@ def device_is_stale(device: Device, now: float, timeout: int) -> bool:
     return (now - last_seen) > timeout
 
 
+def pet_alert_state(health: pet_health.Health) -> dict[str, bool]:
+    """A pet's health signs under the names `PET_SENSORS` reads them by.
+
+    Shared with `notify/watch.py`, so a push about a sign and the HA binary
+    sensor for it read one document and cannot disagree.
+    """
+    return {
+        "weightLoss": health.alerts["weight_loss"],
+        "noVisit": health.alerts["no_visit"],
+        "frequentVisits": health.alerts["frequent_visits"],
+        "softStool": health.alerts["soft_stool"],
+    }
+
+
 class HAPublisher:
     """Publishes devices to Home Assistant over MQTT and applies HA's commands.
 
@@ -521,13 +535,10 @@ class HAPublisher:
                 "weightChangePct": health.weight_change_pct,
                 "visits24h": health.visits_24h,
                 "usualVisits": health.visits_per_day,
-                "weightLoss": health.alerts["weight_loss"],
-                "noVisit": health.alerts["no_visit"],
-                "frequentVisits": health.alerts["frequent_visits"],
                 "urineClumpsToday": health.urine_clumps_today,
                 "softStools7d": health.soft_stools_7d,
                 "hardStools7d": health.hard_stools_7d,
-                "softStool": health.alerts["soft_stool"],
+                **pet_alert_state(health),
             }
         }
         topic = f"petkit-local/pet/{pet['id']}/state"
@@ -589,6 +600,14 @@ class HAPublisher:
         apply_fountain_care(ble_dev)
         topic = f"petkit-local/{ble_dev.petkit_id}/state"
         await self._emit(topic, json.dumps(ble_dev.state or {}), retain=True)
+
+    def state_document(self, device: Device) -> dict[str, Any]:
+        """The document every entity of `device` reads (see `_build_state`).
+
+        Public for `notify/watch.py`, which judges the same values the
+        entities show and must not build a second, drifting copy of them.
+        """
+        return self._build_state(device)
 
     def _build_state(self, device: Device) -> dict[str, Any]:
         """Assemble the one state document every entity template reads.

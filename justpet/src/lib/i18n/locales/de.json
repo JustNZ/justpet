@@ -165,6 +165,25 @@
       "panel": "Petrol",
       "moon": "Indigo",
       "grass": "Grün"
+    },
+    "push": {
+      "title": "Benachrichtigungen",
+      "enable": "Benachrichtigungen",
+      "enableHint": "Vom Add-on, auch wenn die App geschlossen ist.",
+      "health": "Gesundheit",
+      "healthHint": "Gewichtsverlust, weicher Kot, kein oder auffällig häufiger Klogang",
+      "fault": "Störungen",
+      "faultHint": "Gerätefehler, offline, Futter blockiert, Mahlzeit ausgefallen",
+      "care": "Pflege fällig",
+      "careHint": "Nachfüllen, Filter, Trockenmittel, Behälter leeren, Reinigung",
+      "denied": "Benachrichtigungen sind für JustPet in den iOS-Einstellungen ausgeschaltet.",
+      "openSettings": "Einstellungen öffnen",
+      "failed": "Anmeldung fehlgeschlagen: {{error}}",
+      "unavailable": "Auf diesem Gerät nicht verfügbar.",
+      "test": "Testnachricht senden",
+      "testSent": "Testnachricht gesendet",
+      "testFailed": "Testnachricht fehlgeschlagen",
+      "addonTooOld": "Das Add-on ist zu alt – bitte auf 2.10 oder neuer aktualisieren."
     }
   },
   "format": {

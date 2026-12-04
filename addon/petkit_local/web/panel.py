@@ -77,6 +77,13 @@ from petkit_local.web.api.feed_stats import api_feed_history_csv, api_feed_stats
 from petkit_local.web.api.litter_stats import api_litter_stats
 from petkit_local.web.api.live import api_live
 from petkit_local.web.api.pet_overview import api_pet_history, api_pets_overview
+from petkit_local.web.api.push import (
+    api_push_alerts,
+    api_push_register,
+    api_push_status,
+    api_push_test,
+    api_push_unregister,
+)
 from petkit_local.web.api.home import api_home
 from petkit_local.web.api.settings import api_blocked, api_info, api_retention, api_settings
 from petkit_local.web.api.sounds import (
@@ -296,6 +303,13 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     app.router.add_post("/api/timeline/{id}/pet", api_assign_pet)
     app.router.add_get("/api/media/thumb/{path:.*}", api_media_thumb)
     app.router.add_get("/api/media/{path:.*}", api_media_file)
+
+    # --- push notifications (the JustPet app) ---
+    app.router.add_post("/api/push/register", api_push_register)
+    app.router.add_post("/api/push/unregister", api_push_unregister)
+    app.router.add_post("/api/push/status", api_push_status)
+    app.router.add_post("/api/push/test", api_push_test)
+    app.router.add_get("/api/push/alerts", api_push_alerts)
 
     # --- pets ---
     app.router.add_get("/api/pets", api_pets_list_create)

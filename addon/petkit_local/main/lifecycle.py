@@ -25,8 +25,10 @@ from petkit_local.http.bucket import create_bucket_app
 from petkit_local.http.handlers.upload_file_info import wait_for_pending as wait_for_media_tasks
 from petkit_local.media.retention import RetentionSweeper
 from petkit_local.media.stitch import EpisodeStitcher
+from petkit_local.notify.watch import Notifier
 from petkit_local.mqtt.broker import ensure_self_signed, start_broker
 from petkit_local.mqtt.topics import USER_GET_SUFFIX
+from petkit_local.web.appkeys import NOTIFIER
 from petkit_local.web.panel import create_panel_app
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -174,6 +176,15 @@ async def start_background(services: Services, app_instance: web.Application) ->
     # BEFORE `runner.setup()`, which freezes the Application and makes a new
     # key a DeprecationWarning today and an error under aiohttp 4.
     panel["go2rtc"] = go2rtc
+    # Push notifications for the JustPet app. It judges the documents the HA
+    # entities read, so without a publisher (`--no-ha`) it watches only the
+    # accessories and the pets.
+    notifier = Notifier(
+        data_dir=config.data_dir, registry=registry, ble_registry=ble_registry,
+        pet_registry=pet_registry, event_store=event_store,
+        state_document=ha_publisher.state_document if ha_publisher else None,
+    )
+    panel[NOTIFIER] = notifier
     runner = web.AppRunner(panel)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", config.web_port).start()
@@ -246,6 +257,8 @@ async def start_background(services: Services, app_instance: web.Application) ->
 
     # Compares each feeder's plan with what it reported: the only way to
     # notice a meal that never happened (devices/feed_plan.py).
+    _spawn(app_instance, "notify-watch", notifier.run())
+
     _spawn(app_instance, "feed-watch", feed_plan.watch_loop(registry, ha_publisher, hub))
 
     # The opt-in hourly-or-so T5 display re-init (devices/t5_display.py).

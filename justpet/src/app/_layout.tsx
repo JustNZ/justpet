@@ -20,6 +20,7 @@ import { PanelUIProvider, Spinner, useThemeMode } from 'panelui-native';
 import { View } from 'react-native';
 import { AddonProvider } from '../addon/store';
 import { HAProvider, useHA } from '../ha/store';
+import { NotificationTaps, PushProvider } from '../notifications/push';
 import { restoreTheme } from '../lib/theme-pref';
 
 /**
@@ -71,6 +72,7 @@ function ThemedNavigation() {
   return (
     <ThemeProvider value={navigationTheme}>
       <AppStack />
+      <NotificationTaps />
       {/* Not style="auto": that reads the OS appearance, which is left
           unspecified for the named themes. */}
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
@@ -131,9 +133,11 @@ export default function RootLayout() {
           cut off from HA and the add-on. */}
       <HAProvider>
         <AddonProvider>
-          <PanelUIProvider>
-            <ThemedNavigation />
-          </PanelUIProvider>
+          <PushProvider>
+            <PanelUIProvider>
+              <ThemedNavigation />
+            </PanelUIProvider>
+          </PushProvider>
         </AddonProvider>
       </HAProvider>
     </SafeAreaProvider>

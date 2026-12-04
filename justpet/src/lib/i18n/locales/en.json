@@ -165,6 +165,25 @@
       "panel": "Teal",
       "moon": "Indigo",
       "grass": "Green"
+    },
+    "push": {
+      "title": "Notifications",
+      "enable": "Notifications",
+      "enableHint": "From the add-on, even while the app is closed.",
+      "health": "Health",
+      "healthHint": "Weight loss, soft stool, no or unusually frequent litter visits",
+      "fault": "Faults",
+      "faultHint": "Device errors, offline, food blocked, meal missed",
+      "care": "Care due",
+      "careHint": "Refills, filters, desiccant, emptying, cleaning",
+      "denied": "Notifications for JustPet are turned off in iOS Settings.",
+      "openSettings": "Open Settings",
+      "failed": "Registration failed: {{error}}",
+      "unavailable": "Not available on this device.",
+      "test": "Send a test notification",
+      "testSent": "Test notification sent",
+      "testFailed": "Test notification failed",
+      "addonTooOld": "The add-on is too old – update it to 2.10 or later."
     }
   },
   "format": {

@@ -106,6 +106,12 @@ Two rules about placement that the map does not make obvious:
   own. A pet imports under a NEW local id with PetKit's id bound as a `device_pet_ids_json` alias,
   because that foreign id is what a box matching against cloud-cached faces actually reports
   (`resolve_pet_ref`); `bind_pet_ref` then names the history retroactively.
+- **A push says what an HA entity already shows, once.** `notify/rules.py` reads the same
+  `state_document` / pet-health / BLE documents the entities read, by `EntityDef.value_path`,
+  so a push can never disagree with the sensor it is about. `notify/watch.py` is edge-triggered on
+  persisted state (`notify_state.json`): a restart sends nothing for what was already on, the first
+  pass ever only records, an absent value is unknown (never "off"), and one alert is pushed at most
+  once per `COOLDOWN`. Expo is reached only to deliver a push that is due -- never on a timer.
 - **Never 404 a device.** Unhandled endpoints fall through to `handle_catchall`; firmware reads 4xx
   as a server fault and retries forever. The `/{path:.*}` route stays registered last. Proxy mode
   holds the same line from the far side: an upstream that is unreachable, slow, or that REFUSES

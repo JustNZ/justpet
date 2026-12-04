@@ -1,11 +1,13 @@
 import Constants from 'expo-constants';
-import { Button, Card, Item, PANEL_THEMES, Switch, Text, useThemeMode } from 'panelui-native';
-import { Pressable, View } from 'react-native';
+import { Button, Card, Item, PANEL_THEMES, Switch, Text, toast, useThemeMode } from 'panelui-native';
+import { useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 import { saveTheme } from '../../lib/theme-pref';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Screen, Section } from '../../components/screen';
 import { useHA } from '../../ha/store';
+import { PUSH_CATEGORIES, usePush } from '../../notifications/push';
 
 function Row({ title, value, description }: { title: string; value?: ReactNode; description?: string }) {
   return (
@@ -16,6 +18,99 @@ function Row({ title, value, description }: { title: string; value?: ReactNode; 
       </Item.Content>
       {value !== undefined ? <Item.Actions>{value}</Item.Actions> : null}
     </Item>
+  );
+}
+
+function Notifications() {
+  const { t } = useTranslation();
+  const { pref, state, error, setEnabled, setCategory, sendTest } = usePush();
+  const [testing, setTesting] = useState(false);
+  const on = pref.enabled;
+
+  const note =
+    state === 'denied'
+      ? t('settings.push.denied')
+      : state === 'failed'
+        ? t('settings.push.failed', { error: error ?? '' })
+        : state === 'unavailable'
+          ? t('settings.push.unavailable')
+          : null;
+
+  return (
+    <Section title={t('settings.push.title')}>
+      <Card>
+        <Item.Group>
+          <Row
+            title={t('settings.push.enable')}
+            description={t('settings.push.enableHint')}
+            value={
+              <Switch
+                value={on && state !== 'denied'}
+                disabled={state === 'working'}
+                onValueChange={(v) => void setEnabled(v)}
+                accessibilityLabel={t('settings.push.enable')}
+              />
+            }
+          />
+          {on && state !== 'denied'
+            ? PUSH_CATEGORIES.map((c) => (
+                <View key={c}>
+                  <Item.Separator />
+                  <Row
+                    title={t(`settings.push.${c}`)}
+                    description={t(`settings.push.${c}Hint`)}
+                    value={
+                      <Switch
+                        value={pref.categories.includes(c)}
+                        onValueChange={(v) => void setCategory(c, v)}
+                        accessibilityLabel={t(`settings.push.${c}`)}
+                      />
+                    }
+                  />
+                </View>
+              ))
+            : null}
+        </Item.Group>
+        {note ? (
+          <View className="gap-3 px-4 pb-4">
+            <Text size="sm" muted>
+              {note}
+            </Text>
+            {state === 'denied' ? (
+              <Button size="sm" variant="outline" onPress={() => void Linking.openSettings()}>
+                {t('settings.push.openSettings')}
+              </Button>
+            ) : null}
+          </View>
+        ) : null}
+        {state === 'on' ? (
+          <View className="px-4 pb-4">
+            <Button
+              size="sm"
+              variant="outline"
+              loading={testing}
+              onPress={async () => {
+                setTesting(true);
+                try {
+                  await sendTest();
+                  toast.show({ variant: 'success', label: t('settings.push.testSent') });
+                } catch (e) {
+                  toast.show({
+                    variant: 'destructive',
+                    label: t('settings.push.testFailed'),
+                    description: String((e as Error).message ?? e),
+                  });
+                } finally {
+                  setTesting(false);
+                }
+              }}
+            >
+              {t('settings.push.test')}
+            </Button>
+          </View>
+        ) : null}
+      </Card>
+    </Section>
   );
 }
 
@@ -50,6 +145,8 @@ export default function Settings() {
           </Item.Group>
         </Card>
       </Section>
+
+      <Notifications />
 
       <Section title={t('settings.appearance')}>
         <Card>

@@ -103,7 +103,8 @@
     "flags": {
       "weight_loss": "Gewichtsverlust",
       "no_visit": "Seit 24 h nicht auf dem Klo",
-      "frequent_visits": "Auffällig häufig auf dem Klo"
+      "frequent_visits": "Auffällig häufig auf dem Klo",
+      "soft_stool": "Auffällig oft weicher Kot"
     },
     "tiles": {
       "visits_today": "Klo-Besuche heute",
@@ -113,7 +114,10 @@
       "weight_change": "Gewichtsveränderung",
       "last_visit_weight": "Gewicht beim letzten Besuch",
       "last_visit_duration": "Dauer des letzten Besuchs",
-      "last_device_used": "Zuletzt benutzt"
+      "last_device_used": "Zuletzt benutzt",
+      "urine_clumps_today": "Urinklumpen heute",
+      "soft_stools_7d": "Weicher Kot (7 Tage)",
+      "hard_stools_7d": "Fester Kot (7 Tage)"
     },
     "showTimeline": "Verlauf anzeigen",
     "avatar": {
@@ -318,7 +322,10 @@
     "unavailableTitle": "Verlauf nicht erreichbar",
     "unavailableBody": "Das petkit-local Add-on konnte über Home Assistant (Ingress) nicht erreicht werden. Läuft es, und ist es in der Seitenleiste sichtbar?",
     "forbidden": "Dein Home-Assistant-Benutzer darf den Verlauf nicht öffnen.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "softStool": "Weicher Kot",
+    "stool": "Kot ×{{n}}",
+    "urine": "Urin ×{{n}}"
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",
@@ -349,7 +356,7 @@
     "health_urine": "Urinklumpen",
     "health_soft": "Weicher Kot",
     "health_hard": "Harter Kot",
-    "healthNote": "So gemeldet, wie die T5 es berechnet – die Bedeutung der Werte ist noch nicht bestätigt.",
+    "healthNote": "Urinklumpen und Kot erkennt die T5 mit ihrer Kamera. Der pH-Wert ist nur mit PetKits pH-Indikator-Streu aussagekräftig – mit normaler Streu meldet sie immer 7,0.",
     "healthNone": "Keine Gesundheitsanalyse in dieser Meldung (ph_reason {{reason}}).",
     "showRaw": "Debug-Info ({{n}} Meldungen)",
     "hideRaw": "Debug-Info ausblenden"

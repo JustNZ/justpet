@@ -15,7 +15,7 @@ import { formatState } from '../lib/format';
 import { DeviceIcon } from './device-icon';
 
 /** Problem flags on a pet device; labels under `pet.flags.<key>`. */
-export const PET_FLAGS = ['weight_loss', 'no_visit', 'frequent_visits'] as const;
+export const PET_FLAGS = ['weight_loss', 'no_visit', 'frequent_visits', 'soft_stool'] as const;
 
 export function PetCard({ pet }: { pet: PkDevice }) {
   const { t } = useTranslation();

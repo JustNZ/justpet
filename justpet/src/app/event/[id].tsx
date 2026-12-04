@@ -243,10 +243,19 @@ function HealthAndRaw({ s }: { s: TimelineSession }) {
     };
   }, [s.id, s.sub_events, eventDetail]);
 
-  if (!details) return null;
-  const health = details.find((d) => HEALTH_KEYS.some((k) => k in (d.content ?? {})));
-  const phReason = details.map((d) => d.content?.ph_reason).find((v) => v !== undefined);
-  const c = health?.content ?? {};
+  // The add-on reads the analysis off the visit already (`analysis`); the
+  // stored reports are the fallback for a session from before it did.
+  const fromReports = details?.find((d) => HEALTH_KEYS.some((k) => k in (d.content ?? {})));
+  const c: Record<string, unknown> = s.analysis
+    ? {
+        ph: s.analysis.ph,
+        urine_bolus: s.analysis.urine_clumps,
+        soft_stools: s.analysis.soft_stools,
+        hard_stools: s.analysis.hard_stools,
+      }
+    : (fromReports?.content ?? {});
+  const health = s.analysis ?? fromReports;
+  const phReason = details?.map((d) => d.content?.ph_reason).find((v) => v !== undefined);
   const num = (k: string) => (typeof c[k] === 'number' ? (c[k] as number) : null);
 
   return (
@@ -256,10 +265,10 @@ function HealthAndRaw({ s }: { s: TimelineSession }) {
           <Card>
             <Item.Group>
               {[
-                ['ph', t('event.health_ph'), num('ph') !== null ? num('ph')!.toFixed(1) : '–'],
                 ['urine_bolus', t('event.health_urine'), num('urine_bolus') ?? '–'],
                 ['soft_stools', t('event.health_soft'), num('soft_stools') ?? '–'],
                 ['hard_stools', t('event.health_hard'), num('hard_stools') ?? '–'],
+                ['ph', t('event.health_ph'), num('ph') !== null ? num('ph')!.toFixed(1) : '–'],
               ].map(([k, label, value], i) => (
                 <View key={k as string}>
                   {i > 0 ? <Item.Separator /> : null}
@@ -289,10 +298,10 @@ function HealthAndRaw({ s }: { s: TimelineSession }) {
 
       <Pressable onPress={() => setOpen((o) => !o)} className="items-center py-2">
         <Text size="sm" muted>
-          {open ? t('event.hideRaw') : t('event.showRaw', { n: details.length })}
+          {open ? t('event.hideRaw') : t('event.showRaw', { n: details?.length ?? 0 })}
         </Text>
       </Pressable>
-      {open
+      {open && details
         ? details.map((d) => (
             <Card key={d.event.id} className="gap-1 p-3">
               <Text size="xs" weight="semibold">

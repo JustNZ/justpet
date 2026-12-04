@@ -25,6 +25,11 @@ const TILES = [
   'last_visit_weight',
   'last_visit_duration',
   'last_device_used',
+  // From the litter box's own waste analysis (T5, Urine pH Detection on);
+  // a tile appears only once HA has the sensor.
+  'urine_clumps_today',
+  'soft_stools_7d',
+  'hard_stools_7d',
 ] as const;
 
 export default function PetScreen() {

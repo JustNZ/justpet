@@ -103,7 +103,8 @@
     "flags": {
       "weight_loss": "Weight loss",
       "no_visit": "No litter visit for 24 h",
-      "frequent_visits": "Unusually frequent litter visits"
+      "frequent_visits": "Unusually frequent litter visits",
+      "soft_stool": "Unusually soft stool"
     },
     "tiles": {
       "visits_today": "Litter visits today",
@@ -113,7 +114,10 @@
       "weight_change": "Weight change",
       "last_visit_weight": "Weight at last visit",
       "last_visit_duration": "Last visit duration",
-      "last_device_used": "Last used"
+      "last_device_used": "Last used",
+      "urine_clumps_today": "Urine clumps today",
+      "soft_stools_7d": "Soft stools (7 days)",
+      "hard_stools_7d": "Firm stools (7 days)"
     },
     "showTimeline": "Show timeline",
     "avatar": {
@@ -318,7 +322,10 @@
     "unavailableTitle": "Timeline unavailable",
     "unavailableBody": "The petkit-local add-on could not be reached through Home Assistant (Ingress). Is it running and shown in the sidebar?",
     "forbidden": "Your Home Assistant user may not open the timeline.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "softStool": "Soft stool",
+    "stool": "Stool ×{{n}}",
+    "urine": "Urine ×{{n}}"
   },
   "event": {
     "notFound": "Event not found",
@@ -349,7 +356,7 @@
     "health_urine": "Urine clumps",
     "health_soft": "Soft stool",
     "health_hard": "Hard stool",
-    "healthNote": "As the T5 reports it – what the values mean is not confirmed yet.",
+    "healthNote": "The T5 spots urine clumps and stool with its camera. The pH is only meaningful with PetKit's pH indicator litter – on ordinary litter it always reports 7.0.",
     "healthNone": "No health analysis in this report (ph_reason {{reason}}).",
     "showRaw": "Debug info ({{n}} reports)",
     "hideRaw": "Hide debug info"

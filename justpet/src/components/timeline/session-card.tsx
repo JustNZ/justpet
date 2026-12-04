@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { LucidePlay } from 'lucide-react-native';
 import { Badge, Text } from 'panelui-native';
+import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 import { useAddon } from '../../addon/store';
@@ -15,6 +16,7 @@ import { PetAvatar } from '../pet-avatar';
 import { facts, hasVideo, hhmm, kindOf, subtitleOf, thumbPath, titleOf, TONE_VAR } from './present';
 
 export function SessionCard({ s, last }: { s: TimelineSession; last: boolean }) {
+  const { t } = useTranslation();
   const { thumb } = useAddon();
   const k = kindOf(s);
   const [tone, rail] = useCSSVariable([TONE_VAR[k.tone], '--color-border']) as string[];
@@ -64,13 +66,31 @@ export function SessionCard({ s, last }: { s: TimelineSession; last: boolean }) 
           <Text size="xs" muted numberOfLines={1}>
             {[s.device_name, ...f].filter(Boolean).join(' · ')}
           </Text>
-          {s.bits.length ? (
+          {s.analysis || s.bits.length ? (
             <View className="flex-row flex-wrap gap-1">
-              {s.bits.map((b) => (
-                <Badge key={b} size="sm" variant="secondary">
-                  {b}
+              {s.analysis && s.analysis.soft_stools > 0 ? (
+                <Badge size="sm" variant="warning">
+                  {t('timeline.softStool')}
                 </Badge>
-              ))}
+              ) : null}
+              {s.analysis && s.analysis.hard_stools > 0 ? (
+                <Badge size="sm" variant="secondary">
+                  {t('timeline.stool', { n: s.analysis.hard_stools })}
+                </Badge>
+              ) : null}
+              {s.analysis && s.analysis.urine_clumps > 0 ? (
+                <Badge size="sm" variant="info">
+                  {t('timeline.urine', { n: s.analysis.urine_clumps })}
+                </Badge>
+              ) : null}
+              {/* "waste" is what the analysis already says in detail. */}
+              {s.bits
+                .filter((b) => !(s.analysis && b.startsWith('waste')))
+                .map((b) => (
+                  <Badge key={b} size="sm" variant="secondary">
+                    {b}
+                  </Badge>
+                ))}
             </View>
           ) : null}
         </View>

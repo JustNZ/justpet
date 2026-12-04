@@ -59,6 +59,17 @@ export interface TimelineSession {
   bits: string[];
   sub_events: SubEvent[];
   media: MediaSlots;
+  /** The box's own waste analysis for a visit (T5, Urine pH Detection on). */
+  analysis: LitterAnalysis | null;
+}
+
+export interface LitterAnalysis {
+  urine_clumps: number;
+  soft_stools: number;
+  hard_stools: number;
+  /** Read from the litter's colour: meaningful only on pH indicator litter. */
+  ph: number | null;
+  ph_readings: number[];
 }
 
 export type FilterKey =

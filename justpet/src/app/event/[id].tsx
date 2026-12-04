@@ -14,7 +14,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useAddon } from '../../addon/store';
-import type { EventDetail, TimelineSession } from '../../addon/types';
+import type { EventDetail, LitterAnalysis, TimelineSession } from '../../addon/types';
+import { HealthCard } from '../../components/timeline/health-card';
 import { PetAvatar } from '../../components/pet-avatar';
 import { Screen, Section } from '../../components/screen';
 import { dayLabel, duration, hhmm, isoDay, kilos, subtitleOf, titleOf } from '../../components/timeline/present';
@@ -246,49 +247,29 @@ function HealthAndRaw({ s }: { s: TimelineSession }) {
   // The add-on reads the analysis off the visit already (`analysis`); the
   // stored reports are the fallback for a session from before it did.
   const fromReports = details?.find((d) => HEALTH_KEYS.some((k) => k in (d.content ?? {})));
-  const c: Record<string, unknown> = s.analysis
-    ? {
-        ph: s.analysis.ph,
-        urine_bolus: s.analysis.urine_clumps,
-        soft_stools: s.analysis.soft_stools,
-        hard_stools: s.analysis.hard_stools,
-      }
-    : (fromReports?.content ?? {});
-  const health = s.analysis ?? fromReports;
-  const phReason = details?.map((d) => d.content?.ph_reason).find((v) => v !== undefined);
+  const c: Record<string, unknown> = fromReports?.content ?? {};
   const num = (k: string) => (typeof c[k] === 'number' ? (c[k] as number) : null);
+  const readings = Array.isArray(c.detection_info)
+    ? (c.detection_info as { ph?: unknown }[]).map((d) => d?.ph).filter((v): v is number => typeof v === 'number')
+    : [];
+  const analysis: LitterAnalysis | null =
+    s.analysis ??
+    (fromReports
+      ? {
+          urine_clumps: num('urine_bolus') ?? 0,
+          soft_stools: num('soft_stools') ?? 0,
+          hard_stools: num('hard_stools') ?? 0,
+          ph: (num('ph_reason') ?? 0) === 0 ? num('ph') : null,
+          ph_readings: readings,
+        }
+      : null);
+  const phReason = details?.map((d) => d.content?.ph_reason).find((v) => v !== undefined);
 
   return (
     <>
-      {health ? (
+      {analysis ? (
         <Section title={t('event.healthTitle')}>
-          <Card>
-            <Item.Group>
-              {[
-                ['urine_bolus', t('event.health_urine'), num('urine_bolus') ?? '–'],
-                ['soft_stools', t('event.health_soft'), num('soft_stools') ?? '–'],
-                ['hard_stools', t('event.health_hard'), num('hard_stools') ?? '–'],
-                ['ph', t('event.health_ph'), num('ph') !== null ? num('ph')!.toFixed(1) : '–'],
-              ].map(([k, label, value], i) => (
-                <View key={k as string}>
-                  {i > 0 ? <Item.Separator /> : null}
-                  <Item size="sm">
-                    <Item.Content>
-                      <Item.Title>{label as string}</Item.Title>
-                    </Item.Content>
-                    <Item.Actions>
-                      <Text muted size="sm">
-                        {String(value)}
-                      </Text>
-                    </Item.Actions>
-                  </Item>
-                </View>
-              ))}
-            </Item.Group>
-          </Card>
-          <Text size="xs" muted className="px-1">
-            {t('event.healthNote')}
-          </Text>
+          <HealthCard a={analysis} />
         </Section>
       ) : phReason !== undefined ? (
         <Text size="xs" muted className="px-1">

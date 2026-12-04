@@ -353,13 +353,19 @@
     "hideDetail": "Hide technical steps",
     "healthTitle": "Litter box health analysis",
     "health_ph": "Urine pH",
-    "health_urine": "Urine clumps",
-    "health_soft": "Soft stool",
-    "health_hard": "Hard stool",
-    "healthNote": "The T5 spots urine clumps and stool with its camera. The pH is only meaningful with PetKit's pH indicator litter – on ordinary litter it always reports 7.0.",
     "healthNone": "No health analysis in this report (ph_reason {{reason}}).",
     "showRaw": "Debug info ({{n}} reports)",
-    "hideRaw": "Hide debug info"
+    "hideRaw": "Hide debug info",
+    "findSoft": "{{n}}× soft stool",
+    "findHard": "{{n}}× firm stool",
+    "findUrine": "{{n}}× urine",
+    "findNothing": "Nothing detected",
+    "phDefault": "On ordinary litter the T5 always reports 7.0 – most likely not a real measurement. It is only meaningful with PetKit's pH indicator litter.",
+    "phZone": {
+      "acidic": "Rather acidic – below the usual 6 to 7.",
+      "usual": "Within the usual range for cats (6 to 7).",
+      "alkaline": "Rather alkaline – above the usual 6 to 7."
+    }
   },
   "care": {
     "title": "Care",

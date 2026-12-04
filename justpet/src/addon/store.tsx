@@ -41,6 +41,12 @@ interface AddonContextValue {
   removeAvatar: (petId: number) => Promise<void>;
   reloadPets: () => Promise<void>;
   retry: () => void;
+  /**
+   * Litter visits recorded today, per add-on device id -- the Timeline's own
+   * visit cards. A T5's `usedTimes` stays 0 all day (see the add-on's
+   * web/api/home.py), so this is the count to show instead.
+   */
+  visitsToday: Record<number, number>;
 }
 
 const AddonContext = createContext<AddonContextValue | null>(null);
@@ -60,6 +66,12 @@ export function deviceIdOf(device: PkDevice): number | null {
 /** Media paths are relative to the media root; each segment is encoded. */
 function mediaPath(rel: string): string {
   return rel.split('/').map(encodeURIComponent).join('/');
+}
+
+function localToday(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 function base64ToBytes(b64: string): Uint8Array {
@@ -86,6 +98,7 @@ export function AddonProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [pets, setPets] = useState<AddonPet[]>([]);
   const [attempt, setAttempt] = useState(0);
+  const [visitsToday, setVisitsToday] = useState<Record<number, number>>({});
   // Bumped whenever the client gets a session, so image sources re-render
   // with the fresh cookie.
   const [, setEpoch] = useState(0);
@@ -120,6 +133,32 @@ export function AddonProvider({ children }: { children: ReactNode }) {
       client.dispose();
     };
   }, [baseUrl, haStatus, ws, attempt]);
+
+  // Today's visits per device, refreshed every two minutes once connected.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    let cancelled = false;
+    const tick = async () => {
+      try {
+        const q = new URLSearchParams({ date: localToday(), filter: 'toileting' });
+        const day = await clientRef.current?.json<TimelineDay>(`api/timeline?${q.toString()}`);
+        if (cancelled || !day) return;
+        const counts: Record<number, number> = {};
+        for (const s of day.sessions) {
+          if (s.kind === 'visit' && s.device_id != null) counts[s.device_id] = (counts[s.device_id] ?? 0) + 1;
+        }
+        setVisitsToday(counts);
+      } catch {
+        // Keep the last counts; the next tick tries again.
+      }
+    };
+    void tick();
+    const id = setInterval(() => void tick(), 120_000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [status]);
 
   const client = () => {
     const c = clientRef.current;
@@ -235,8 +274,9 @@ export function AddonProvider({ children }: { children: ReactNode }) {
       removeAvatar,
       reloadPets,
       retry: () => setAttempt((a) => a + 1),
+      visitsToday,
     }),
-    [status, error, pets, media, thumb, avatarOf, loadDay, assignPet, setAvatar, removeAvatar, reloadPets],
+    [status, error, pets, media, thumb, avatarOf, loadDay, assignPet, setAvatar, removeAvatar, reloadPets, visitsToday],
   );
 
   return <AddonContext.Provider value={value}>{children}</AddonContext.Provider>;

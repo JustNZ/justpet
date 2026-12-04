@@ -13,7 +13,8 @@
       "home": "Zuhause",
       "devices": "Geräte",
       "settings": "Einstellungen",
-      "timeline": "Verlauf"
+      "timeline": "Verlauf",
+      "care": "Pflege"
     }
   },
   "auth": {
@@ -222,7 +223,8 @@
         "calibrating": "Kalibriert …",
         "maintenance": "Wartungsmodus",
         "light cycle": "Licht an"
-      }
+      },
+      "visitsToday": "Heute benutzt"
     },
     "fountain": {
       "off": "Ausgeschaltet",
@@ -250,7 +252,11 @@
     "resetFilter": "Filter getauscht",
     "done": "{{name}} gestartet",
     "more": "Alle Werte",
-    "controls": "Steuerung"
+    "controls": "Steuerung",
+    "refill": "Nachfüllen",
+    "waterChange": "Wasserwechsel",
+    "flush": "Spülen",
+    "replaced": "Getauscht"
   },
   "timeline": {
     "title": "Verlauf",
@@ -336,5 +342,35 @@
     "steps": "Ablauf",
     "showDetail": "{{n}} technische Schritte zeigen",
     "hideDetail": "Technische Schritte ausblenden"
+  },
+  "care": {
+    "title": "Pflege",
+    "attention": "{{n}} × Aufmerksamkeit nötig",
+    "allGood": "Alles in Ordnung",
+    "allGoodBody": "Filter, Trockenmittel, Duftspender und Wasserstand sind im grünen Bereich.",
+    "now": "Jetzt erledigen",
+    "devices": "Alle Geräte",
+    "decimal": ",",
+    "water": "Wasserstand",
+    "waterOk": "OK",
+    "waterLow": "Nachfüllen",
+    "waterHint": "Der Tank ist fast leer – frisches Wasser einfüllen.",
+    "filter": "Filter",
+    "filterHint": "Filter tauschen und danach hier bestätigen, damit der Zähler neu startet.",
+    "battery": "Akku",
+    "batteryHint": "Bald aufladen.",
+    "food": "Futtervorrat",
+    "foodHint": "Futter nachfüllen.",
+    "desiccant": "Trockenmittel",
+    "desiccantHint": "Trockenmittel tauschen (alle 30 Tage) und hier bestätigen.",
+    "waste": "Abfallbehälter",
+    "wasteHint": "Abfallbehälter leeren.",
+    "n50": "Geruchsneutralisierer (N50)",
+    "n50Hint": "N50 tauschen (alle 30 Tage) und hier bestätigen.",
+    "n60": "Duftspray (N60)",
+    "n60Hint": "N60 tauschen (alle 45 Tage) und hier bestätigen.",
+    "litter": "Streu im Behälter",
+    "confirmTitle": "{{what}} getauscht?",
+    "confirmBody": "Der Zähler für {{device}} startet dann neu."
   }
 }

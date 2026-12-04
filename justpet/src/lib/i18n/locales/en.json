@@ -13,7 +13,8 @@
       "home": "Home",
       "devices": "Devices",
       "settings": "Settings",
-      "timeline": "Timeline"
+      "timeline": "Timeline",
+      "care": "Care"
     }
   },
   "auth": {
@@ -222,7 +223,8 @@
         "calibrating": "Calibrating …",
         "maintenance": "Maintenance mode",
         "light cycle": "Light on"
-      }
+      },
+      "visitsToday": "Uses today"
     },
     "fountain": {
       "off": "Switched off",
@@ -250,7 +252,11 @@
     "resetFilter": "Filter replaced",
     "done": "{{name}} started",
     "more": "All values",
-    "controls": "Controls"
+    "controls": "Controls",
+    "refill": "Refill",
+    "waterChange": "Water change",
+    "flush": "Flush",
+    "replaced": "Replaced"
   },
   "timeline": {
     "title": "Timeline",
@@ -336,5 +342,35 @@
     "steps": "Steps",
     "showDetail": "Show {{n}} technical steps",
     "hideDetail": "Hide technical steps"
+  },
+  "care": {
+    "title": "Care",
+    "attention": "{{n}} × needs attention",
+    "allGood": "All good",
+    "allGoodBody": "Filters, desiccant, deodorizers and water level are all fine.",
+    "now": "To do now",
+    "devices": "All devices",
+    "decimal": ".",
+    "water": "Water level",
+    "waterOk": "OK",
+    "waterLow": "Refill",
+    "waterHint": "The tank is almost empty – add fresh water.",
+    "filter": "Filter",
+    "filterHint": "Replace the filter, then confirm here so the counter restarts.",
+    "battery": "Battery",
+    "batteryHint": "Charge it soon.",
+    "food": "Food supply",
+    "foodHint": "Top up the food.",
+    "desiccant": "Desiccant",
+    "desiccantHint": "Replace the desiccant (every 30 days) and confirm here.",
+    "waste": "Waste bin",
+    "wasteHint": "Empty the waste bin.",
+    "n50": "Odour eliminator (N50)",
+    "n50Hint": "Replace the N50 (every 30 days) and confirm here.",
+    "n60": "Deodorizing spray (N60)",
+    "n60Hint": "Replace the N60 (every 45 days) and confirm here.",
+    "litter": "Litter in the box",
+    "confirmTitle": "{{what}} replaced?",
+    "confirmBody": "The counter for {{device}} will restart."
   }
 }

@@ -1,6 +1,10 @@
-import { EmptyState, Skeleton } from 'panelui-native';
+import { router } from 'expo-router';
+import { LucideChevronRight, LucideWrench } from 'lucide-react-native';
+import { EmptyState, Skeleton, Text } from 'panelui-native';
+import { useCSSVariable } from 'uniwind';
+import { useCare } from '../../devices/maintenance';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { DeviceCard } from '../../components/device-card';
 import { PetStrip } from '../../components/pet-strip';
 import { Screen, Section } from '../../components/screen';
@@ -42,6 +46,7 @@ export default function Home() {
         </EmptyState>
       ) : (
         <>
+          <CareBanner />
           {pets.length ? (
             <Section title={t('home.pets')}>
               <PetStrip pets={pets} />
@@ -59,5 +64,32 @@ export default function Home() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** "2 things need attention" -> the Care tab; nothing when all is well. */
+function CareBanner() {
+  const { t } = useTranslation();
+  const items = useCare().filter((i) => i.urgency !== 'ok');
+  const [warn, danger] = useCSSVariable(['--color-warning', '--color-destructive']) as string[];
+  if (!items.length) return null;
+  const due = items.some((i) => i.urgency === 'due');
+  const color = due ? danger : warn;
+  return (
+    <Pressable
+      onPress={() => router.navigate('/care')}
+      accessibilityRole="button"
+      className="flex-row items-center gap-3 rounded-2xl border px-4 py-3"
+      style={{ borderColor: `${color}66`, backgroundColor: `${color}1A` }}
+    >
+      <LucideWrench size={20} color={color} />
+      <View className="flex-1">
+        <Text weight="semibold">{t('care.attention', { n: items.length })}</Text>
+        <Text size="sm" muted numberOfLines={1}>
+          {items.slice(0, 3).map((i) => `${i.label} · ${i.device.name}`).join(', ')}
+        </Text>
+      </View>
+      <LucideChevronRight size={18} color={color} />
+    </Pressable>
   );
 }

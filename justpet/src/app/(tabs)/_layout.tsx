@@ -1,12 +1,14 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { LucideHistory, LucideLayoutGrid, LucidePawPrint, LucideSettings } from 'lucide-react-native';
+import { LucideHistory, LucideLayoutGrid, LucidePawPrint, LucideSettings, LucideWrench } from 'lucide-react-native';
+import { useCareCount } from '../../devices/maintenance';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const care = useCareCount();
   const isIos = Platform.OS === 'ios';
   const [active, activeFg, inactive, background] = useCSSVariable([
     '--color-primary',
@@ -17,6 +19,13 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs
+      tintColor={active}
+      {...(isIos && {
+        // The selected tab in the accent, like the rest of the app; iOS 26
+        // tab bars ignore `tintColor` alone for icon and label.
+        iconColor: { selected: active },
+        labelStyle: { selected: { color: active } },
+      })}
       {...(!isIos && {
         backgroundColor: background,
         iconColor: { default: inactive, selected: activeFg },
@@ -47,6 +56,25 @@ export default function TabsLayout() {
               <LucideHistory color={inactive} size={24} />
             ) : (
               <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="history" />
+            )
+          }
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger
+        name="care"
+        // An empty string (not undefined) clears a badge already set on the
+        // native tab item -- same note as in JustUs.
+        unstable_nativeProps={{ badgeValue: care.due ? String(care.due) : '' }}
+      >
+        <NativeTabs.Trigger.Label>{t('navigation.tabs.care')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={isIos ? 'wrench.and.screwdriver' : undefined}
+          src={
+            isIos ? (
+              <LucideWrench color={inactive} size={24} />
+            ) : (
+              <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="wrench-outline" />
             )
           }
         />

@@ -6,3 +6,26 @@
    the package rather than in this project — without this line every one of
    them renders unstyled, which reads like a broken install. */
 @source './node_modules/panelui-native/src';
+
+/*
+ * JustPet's accent. PanelUI's neutral palette makes `primary` near-white in
+ * dark mode, so an active switch, the main buttons and a selected filter all
+ * rendered white on graphite. A teal reads as "on" in both modes; dark mode
+ * uses a brighter shade with dark text on it for contrast.
+ * Same pattern as JustUs: values per @variant inside :root.
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-primary: #0f9488;
+      --color-primary-foreground: #ffffff;
+      --color-ring: #0f9488;
+    }
+
+    @variant dark {
+      --color-primary: #2dd4bf;
+      --color-primary-foreground: #042f2a;
+      --color-ring: #2dd4bf;
+    }
+  }
+}

@@ -5,6 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { PkDevice } from '../ha/petkit';
+import { deviceIdOf, useAddon } from '../addon/store';
 import { useHA } from '../ha/store';
 import { relativeTime } from '../lib/format';
 import { feederView, fountainView, isOnline, litterView, reader } from './view-models';
@@ -49,6 +50,7 @@ export function clock(ms: number): string {
 export function useSummary(device: PkDevice): Summary {
   const { t } = useTranslation();
   const { states } = useHA();
+  const { visitsToday, status: addonStatus } = useAddon();
   const r = reader(device, states);
   const online = isOnline(device, states);
   const button = (key: string, label: string): Action | null =>
@@ -122,13 +124,22 @@ export function useSummary(device: PkDevice): Summary {
       headline,
       tone: v.error || v.wasteFull ? 'danger' : v.working || v.occupied ? 'warning' : 'default',
       stats: [
-        {
-          key: 'litter',
-          label: t('summary.litter.litter'),
-          value: v.litterPct !== null ? `${Math.round(v.litterPct)} %` : '–',
-          tone: v.litterPct !== null && v.litterPct < 25 ? 'warning' : 'default',
-          pct: v.litterPct,
-        },
+        // A box whose `sandPercent` has never been above 0 is not measuring it
+        // (the add-on's devices/consumables.py); its litter WEIGHT is real.
+        v.litterPct !== null && (v.litterPct > 0 || !v.litterGrams)
+          ? {
+              key: 'litter',
+              label: t('summary.litter.litter'),
+              value: `${Math.round(v.litterPct)} %`,
+              tone: v.litterPct < 25 ? 'warning' : 'default',
+              pct: v.litterPct,
+            }
+          : {
+              key: 'litter',
+              label: t('summary.litter.litter'),
+              value: v.litterGrams ? `${(v.litterGrams / 1000).toFixed(1).replace('.', t('care.decimal'))} kg` : '–',
+              tone: 'default',
+            },
         {
           key: 'waste',
           label: t('summary.litter.waste'),
@@ -136,9 +147,16 @@ export function useSummary(device: PkDevice): Summary {
           tone: v.wasteFull ? 'danger' : 'success',
         },
         {
-          key: 'uses',
-          label: t('summary.litter.uses'),
-          value: v.usedTimes !== null ? String(Math.round(v.usedTimes)) : '–',
+          // The box's own `usedTimes` stays 0 all day on a T5, so this counts
+          // the visits the add-on recorded today instead.
+          key: 'visits',
+          label: t('summary.litter.visitsToday'),
+          value:
+            addonStatus === 'ready'
+              ? String(visitsToday[deviceIdOf(device) ?? -1] ?? 0)
+              : v.usedTimes
+                ? String(Math.round(v.usedTimes))
+                : '–',
           tone: 'default',
         },
       ],
@@ -204,9 +222,14 @@ export function useSummary(device: PkDevice): Summary {
         },
       ],
       primary,
-      secondary: [button(`${p}reset_filter`, t('actions.resetFilter')), button('reset_filter', t('actions.resetFilter'))]
-        .filter(Boolean)
-        .slice(0, 1) as Action[],
+      // Refill, flush and water change exist only on fountains with their own
+      // tanks and pump (W7H); a CTW3 is filled by hand and has none of them.
+      secondary: [
+        button('fountain_refill', t('actions.refill')),
+        button('fountain_water_change', t('actions.waterChange')),
+        button('fountain_flush', t('actions.flush')),
+        button(`${p}reset_filter`, t('actions.resetFilter')) ?? button('reset_filter', t('actions.resetFilter')),
+      ].filter(Boolean) as Action[],
       covered: [`${p}drinks_today`, `${p}filter`, `${p}battery`, `${p}running`, `${p}drinking`, `${p}water_lack`, `${p}power`, `${p}last_drink`],
     };
   }

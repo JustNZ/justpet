@@ -112,12 +112,12 @@ export function EntitySections({ device }: { device: PkDevice }) {
         </Section>
       ) : null}
       {g.config.length ? (
-        <Collapsible title={t('device.settings', { count: g.config.length })}>
+        <Collapsible title={t('device.settings', { n: g.config.length })}>
           <EntityCard entities={g.config} />
         </Collapsible>
       ) : null}
       {g.diagnostic.length ? (
-        <Collapsible title={t('device.diagnostics', { count: g.diagnostic.length })}>
+        <Collapsible title={t('device.diagnostics', { n: g.diagnostic.length })}>
           <EntityCard entities={g.diagnostic} />
         </Collapsible>
       ) : null}

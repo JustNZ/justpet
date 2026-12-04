@@ -9,7 +9,11 @@
     "offline": "Offline"
   },
   "navigation": {
-    "tabs": { "home": "Zuhause", "devices": "Geräte", "settings": "Einstellungen" }
+    "tabs": {
+      "home": "Zuhause",
+      "devices": "Geräte",
+      "settings": "Einstellungen"
+    }
   },
   "auth": {
     "tagline": "Deine PetKit-Geräte, lokal über Home Assistant.",
@@ -82,8 +86,8 @@
     "actions": "Aktionen",
     "status": "Status",
     "controls": "Steuerung",
-    "settings": "Einstellungen ({{count}})",
-    "diagnostics": "Diagnose ({{count}})"
+    "settings": "Einstellungen ({{n}})",
+    "diagnostics": "Diagnose ({{n}})"
   },
   "pet": {
     "notFound": "Tier nicht gefunden",
@@ -124,18 +128,50 @@
   },
   "format": {
     "justNow": "gerade eben",
+    "minutesAgo": "vor {{n}} Min.",
+    "hoursAgo": "vor {{n}} Std.",
+    "yesterday": "gestern",
+    "daysAgo": "vor {{n}} Tagen",
+    "inMinutes": "in {{n}} Min.",
+    "inHours": "in {{n}} Std.",
+    "tomorrow": "morgen",
+    "inDays": "in {{n}} Tagen",
     "unavailable": "nicht verfügbar",
     "on": "An",
     "off": "Aus",
     "binary": {
-      "problem": ["Problem", "OK"],
-      "connectivity": ["Verbunden", "Getrennt"],
-      "door": ["Offen", "Geschlossen"],
-      "occupancy": ["Belegt", "Frei"],
-      "presence": ["Anwesend", "Abwesend"],
-      "running": ["Läuft", "Aus"],
-      "moving": ["In Bewegung", "Ruhig"],
-      "battery": ["Niedrig", "Normal"]
+      "problem": [
+        "Problem",
+        "OK"
+      ],
+      "connectivity": [
+        "Verbunden",
+        "Getrennt"
+      ],
+      "door": [
+        "Offen",
+        "Geschlossen"
+      ],
+      "occupancy": [
+        "Belegt",
+        "Frei"
+      ],
+      "presence": [
+        "Anwesend",
+        "Abwesend"
+      ],
+      "running": [
+        "Läuft",
+        "Aus"
+      ],
+      "moving": [
+        "In Bewegung",
+        "Ruhig"
+      ],
+      "battery": [
+        "Niedrig",
+        "Normal"
+      ]
     }
   }
 }

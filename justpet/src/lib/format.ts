@@ -3,19 +3,35 @@ import type { EntityState } from '../ha/entities';
 import { domainOf } from '../ha/entities';
 import i18n, { locale } from './i18n';
 
-/** "5 minutes ago", "yesterday", "in 2 hours". */
+/**
+ * "5 min ago", "yesterday", "in 2 h".
+ *
+ * Hand-rolled on purpose: Hermes ships no `Intl.RelativeTimeFormat` (calling
+ * it throws "undefined cannot be used as a constructor"), and `Intl.PluralRules`
+ * is not something to rely on either, so the strings avoid plural forms.
+ */
 export function relativeTime(date: Date | number, now = Date.now()): string {
   const ms = (typeof date === 'number' ? date : date.getTime()) - now;
+  const past = ms <= 0;
   const abs = Math.abs(ms);
   const min = 60_000;
   const hour = 60 * min;
   const day = 24 * hour;
-  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
   if (abs < min) return i18n.t('format.justNow');
-  if (abs < hour) return rtf.format(Math.round(ms / min), 'minute');
-  if (abs < day) return rtf.format(Math.round(ms / hour), 'hour');
-  if (abs < 30 * day) return rtf.format(Math.round(ms / day), 'day');
+  if (abs < hour) return i18n.t(past ? 'format.minutesAgo' : 'format.inMinutes', { n: Math.round(abs / min) });
+  if (abs < day) return i18n.t(past ? 'format.hoursAgo' : 'format.inHours', { n: Math.round(abs / hour) });
+  const days = Math.round(abs / day);
+  if (days === 1) return i18n.t(past ? 'format.yesterday' : 'format.tomorrow');
+  if (days < 30) return i18n.t(past ? 'format.daysAgo' : 'format.inDays', { n: days });
   return new Date(now + ms).toLocaleDateString(locale());
+}
+
+function formatNumber(num: number): string {
+  try {
+    return new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(num);
+  } catch {
+    return String(Math.round(num * 100) / 100);
+  }
 }
 
 function formatDuration(value: number, unit: string | undefined): string {
@@ -59,7 +75,7 @@ export function formatState(s: EntityState | undefined): string {
   const num = Number(s.state);
   if (s.state.trim() !== '' && !Number.isNaN(num)) {
     if (dc === 'duration') return formatDuration(num, unit);
-    const n = new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(num);
+    const n = formatNumber(num);
     return unit ? `${n} ${unit}` : n;
   }
   return s.state;

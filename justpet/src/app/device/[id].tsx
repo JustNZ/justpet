@@ -20,7 +20,7 @@ export default function DeviceScreen() {
 
   if (!device) {
     return (
-      <Screen>
+      <Screen withHeader>
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Title>{t('device.notFound')}</EmptyState.Title>
@@ -30,7 +30,7 @@ export default function DeviceScreen() {
     );
   }
   return (
-    <Screen>
+    <Screen withHeader>
       <Stack.Screen options={{ title: device.name, headerTransparent: true }} />
       <DeviceBody device={device} />
     </Screen>

@@ -8,8 +8,8 @@ import { useHA } from '../ha/store';
 
 /**
  * A scrolling page: optional large title, pull-to-refresh, and the connection
- * banner. Clears a native header when there is one, the status bar otherwise
- * (same rule as JustUs's ScreenScrollView).
+ * banner. Clears the navigation header on pages that have one (`withHeader`),
+ * otherwise just the status bar.
  */
 export function Screen({
   title,
@@ -18,6 +18,7 @@ export function Screen({
   className,
   onRefresh,
   header,
+  withHeader = false,
 }: {
   title?: string;
   subtitle?: string;
@@ -27,14 +28,29 @@ export function Screen({
   onRefresh?: () => Promise<unknown>;
   /** Rendered beside the title, e.g. a date switcher. */
   header?: ReactNode;
+  /**
+   * The screen shows a navigation header (device, pet, event pages). Only then
+   * is the content pushed below it. `HeaderHeightContext` alone cannot decide
+   * this: under NativeTabs it still reports the hidden root stack's header
+   * height, which left ~66 pt of empty space above every tab's title.
+   */
+  withHeader?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const headerHeight = useContext(HeaderHeightContext) || 0;
   const { refresh } = useHA();
   const [refreshing, setRefreshing] = useState(false);
 
-  const paddingTop =
-    Platform.OS === 'ios' ? (headerHeight > 0 ? headerHeight : insets.top) + 10 : 10;
+  // On iOS, NativeTabs (react-native-screens) sets the first ScrollView of
+  // each tab to adjust its content insets automatically -- overriding
+  // `contentInsetAdjustmentBehavior` below -- so the status bar and the
+  // floating tab bar are already cleared there. Adding `insets.top` on top of
+  // that counted the status bar twice: 62 pt of empty space above every title.
+  const paddingTop = withHeader
+    ? (Platform.OS === 'ios' ? (headerHeight > 0 ? headerHeight : insets.top + 44) : 0) + 10
+    : Platform.OS === 'ios'
+      ? 10
+      : insets.top + 10;
 
   return (
     <ScrollView

@@ -33,7 +33,7 @@ export default function PetScreen() {
   const pet = useDevice(id);
   if (!pet) {
     return (
-      <Screen>
+      <Screen withHeader>
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Title>{t('pet.notFound')}</EmptyState.Title>
@@ -43,7 +43,7 @@ export default function PetScreen() {
     );
   }
   return (
-    <Screen>
+    <Screen withHeader>
       <Stack.Screen options={{ title: pet.name }} />
       <PetBody pet={pet} />
     </Screen>

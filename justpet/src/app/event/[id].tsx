@@ -232,7 +232,7 @@ export default function EventScreen() {
 
   if (!s) {
     return (
-      <Screen>
+      <Screen withHeader>
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Title>{t('event.notFound')}</EmptyState.Title>
@@ -247,7 +247,7 @@ export default function EventScreen() {
   const sub = subtitleOf(s);
 
   return (
-    <Screen>
+    <Screen withHeader>
       <Stack.Screen options={{ title: hhmm(when) }} />
       <Recording s={s} />
 

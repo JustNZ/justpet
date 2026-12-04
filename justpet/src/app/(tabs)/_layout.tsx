@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { LucideHistory, LucideLayoutGrid, LucidePawPrint, LucideSettings, LucideWrench } from 'lucide-react-native';
+import { LucideHistory, LucidePawPrint, LucideSettings, LucideSlidersHorizontal, LucideSparkles } from 'lucide-react-native';
 import { useCareCount } from '../../devices/maintenance';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
@@ -69,12 +69,12 @@ export default function TabsLayout() {
       >
         <NativeTabs.Trigger.Label>{t('navigation.tabs.care')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={isIos ? 'wrench.and.screwdriver' : undefined}
+          sf={isIos ? { default: 'bubbles.and.sparkles', selected: 'bubbles.and.sparkles.fill' } : undefined}
           src={
             isIos ? (
-              <LucideWrench color={inactive} size={24} />
+              <LucideSparkles color={inactive} size={24} />
             ) : (
-              <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="wrench-outline" />
+              <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="shimmer" />
             )
           }
         />
@@ -83,12 +83,12 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="devices">
         <NativeTabs.Trigger.Label>{t('navigation.tabs.devices')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={isIos ? 'square.grid.2x2' : undefined}
+          sf={isIos ? 'slider.horizontal.3' : undefined}
           src={
             isIos ? (
-              <LucideLayoutGrid color={inactive} size={24} />
+              <LucideSlidersHorizontal color={inactive} size={24} />
             ) : (
-              <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="view-grid-outline" />
+              <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="tune-variant" />
             )
           }
         />

@@ -173,9 +173,11 @@ export function useSummary(device: PkDevice): Summary {
   if (device.kind === 'fountain') {
     const v = fountainView(device, states);
     const p = r.has('ctw3_power') ? 'ctw3_' : r.has('w5_power') ? 'w5_' : '';
+    const cleanLeft = r.num(`${p}clean_days`);
     let headline: string;
     if (v.powered === false) headline = t('summary.fountain.off');
     else if (v.waterLow) headline = t('summary.fountain.waterLow');
+    else if (cleanLeft === 0) headline = t('summary.fountain.cleanDue');
     else if (v.drinking) headline = t('summary.fountain.drinking');
     else if (v.running) headline = t('summary.fountain.running');
     // Powered but not pumping is not "paused": in smart mode the pump only
@@ -198,7 +200,7 @@ export function useSummary(device: PkDevice): Summary {
     return {
       ...base,
       headline,
-      tone: v.waterLow ? 'warning' : 'default',
+      tone: v.waterLow || cleanLeft === 0 ? 'warning' : 'default',
       stats: [
         {
           key: 'drinks',
@@ -228,9 +230,10 @@ export function useSummary(device: PkDevice): Summary {
         button('fountain_refill', t('actions.refill')),
         button('fountain_water_change', t('actions.waterChange')),
         button('fountain_flush', t('actions.flush')),
+        button(`${p}mark_cleaned`, t('actions.cleaned')),
         button(`${p}reset_filter`, t('actions.resetFilter')) ?? button('reset_filter', t('actions.resetFilter')),
       ].filter(Boolean) as Action[],
-      covered: [`${p}drinks_today`, `${p}filter`, `${p}battery`, `${p}running`, `${p}drinking`, `${p}water_lack`, `${p}power`, `${p}last_drink`],
+      covered: [`${p}clean_days`, `${p}mark_cleaned`, `${p}drinks_today`, `${p}filter`, `${p}battery`, `${p}running`, `${p}drinking`, `${p}water_lack`, `${p}power`, `${p}last_drink`],
     };
   }
 

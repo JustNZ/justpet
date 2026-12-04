@@ -236,7 +236,8 @@
       "filter": "Filter",
       "battery": "Akku",
       "smartIdle": "Smart-Modus · pumpt, wenn eine Katze kommt",
-      "idle": "Pumpe ruht"
+      "idle": "Pumpe ruht",
+      "cleanDue": "Reinigung fällig"
     }
   },
   "actions": {
@@ -256,7 +257,8 @@
     "refill": "Nachfüllen",
     "waterChange": "Wasserwechsel",
     "flush": "Spülen",
-    "replaced": "Getauscht"
+    "replaced": "Getauscht",
+    "cleaned": "Gereinigt"
   },
   "timeline": {
     "title": "Verlauf",
@@ -371,6 +373,12 @@
     "n60Hint": "N60 tauschen (alle 45 Tage) und hier bestätigen.",
     "litter": "Streu im Behälter",
     "confirmTitle": "{{what}} getauscht?",
-    "confirmBody": "Der Zähler für {{device}} startet dann neu."
+    "confirmBody": "Der Zähler für {{device}} startet dann neu.",
+    "clean": "Reinigung",
+    "notRecorded": "Noch nicht erfasst",
+    "dueNow": "Jetzt fällig",
+    "cleanHint": "Brunnen zerlegen, Pumpe, Schale und Tank reinigen und hier bestätigen.",
+    "cleanFirst": "Wann wurde er zuletzt gereinigt? Nach der nächsten Reinigung hier bestätigen – ab dann erinnert JustPet dich.",
+    "desiccantFirst": "Dieser Futterautomat meldet sein Trockenmittel nicht. Nach dem nächsten Tausch hier bestätigen – ab dann zählt JustPet 30 Tage herunter."
   }
 }

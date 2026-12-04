@@ -236,7 +236,8 @@
       "filter": "Filter",
       "battery": "Battery",
       "smartIdle": "Smart mode · pumps when a cat comes by",
-      "idle": "Pump resting"
+      "idle": "Pump resting",
+      "cleanDue": "Cleaning due"
     }
   },
   "actions": {
@@ -256,7 +257,8 @@
     "refill": "Refill",
     "waterChange": "Water change",
     "flush": "Flush",
-    "replaced": "Replaced"
+    "replaced": "Replaced",
+    "cleaned": "Cleaned"
   },
   "timeline": {
     "title": "Timeline",
@@ -371,6 +373,12 @@
     "n60Hint": "Replace the N60 (every 45 days) and confirm here.",
     "litter": "Litter in the box",
     "confirmTitle": "{{what}} replaced?",
-    "confirmBody": "The counter for {{device}} will restart."
+    "confirmBody": "The counter for {{device}} will restart.",
+    "clean": "Cleaning",
+    "notRecorded": "Not recorded yet",
+    "dueNow": "Due now",
+    "cleanHint": "Take the fountain apart, clean pump, tray and tank, then confirm here.",
+    "cleanFirst": "When was it last cleaned? Confirm here after the next clean – from then on JustPet reminds you.",
+    "desiccantFirst": "This feeder does not report its desiccant. Confirm here after the next replacement – from then on JustPet counts down 30 days."
   }
 }

@@ -17,7 +17,7 @@ import { feederView, fountainView, isOnline, litterView, reader } from './view-m
 
 export type Urgency = 'due' | 'soon' | 'ok';
 
-export type CareKind = 'filter' | 'water' | 'battery' | 'desiccant' | 'food' | 'n50' | 'n60' | 'waste' | 'litter';
+export type CareKind = 'filter' | 'water' | 'battery' | 'clean' | 'desiccant' | 'food' | 'n50' | 'n60' | 'waste' | 'litter';
 
 export interface CareItem {
   id: string;
@@ -70,6 +70,24 @@ export function careItems(devices: PkDevice[], states: StateMap, t: (k: string, 
         urgency: v.waterLow ? 'due' : 'ok',
         hint: v.waterLow ? t('care.waterHint') : undefined,
       });
+      // The cleaning reminder the add-on keeps (devices/ble/care.py): a
+      // countdown from the last "cleaned", unknown until the first one.
+      const cleanKey = `${p}clean_days`;
+      if (r.has(cleanKey)) {
+        const left = r.num(cleanKey);
+        const interval = r.num(`${p}clean_interval`) ?? 7;
+        items.push({
+          id: `${device.id}:clean`,
+          device,
+          kind: 'clean',
+          label: t('care.clean'),
+          value: left === null ? t('care.notRecorded') : left <= 0 ? t('care.dueNow') : days(left),
+          pct: left === null ? null : (left / interval) * 100,
+          urgency: left === null ? 'soon' : left <= 0 ? 'due' : left <= 1 ? 'soon' : 'ok',
+          hint: left === null ? t('care.cleanFirst') : t('care.cleanHint'),
+          reset: reset(`${p}mark_cleaned`, t('actions.cleaned')),
+        });
+      }
       if (v.filterPct !== null) {
         const warn = r.on(`${p}filter_warn`);
         items.push({
@@ -113,7 +131,22 @@ export function careItems(devices: PkDevice[], states: StateMap, t: (k: string, 
           hint: empty || v.foodLow ? t('care.foodHint') : undefined,
         });
       }
-      if (v.desiccantDays !== null) {
+      if (v.desiccantDays === null && r.has('desiccant_days')) {
+        // No feeder reports its desiccant: the add-on counts 30 days from the
+        // last "replaced" (devices/consumables.py), so until somebody presses
+        // it once there is nothing to count from.
+        items.push({
+          id: `${device.id}:desiccant`,
+          device,
+          kind: 'desiccant',
+          label: t('care.desiccant'),
+          value: t('care.notRecorded'),
+          pct: null,
+          urgency: 'soon',
+          hint: t('care.desiccantFirst'),
+          reset: reset('reset_desiccant', t('actions.resetDesiccant')),
+        });
+      } else if (v.desiccantDays !== null) {
         const pct = (v.desiccantDays / DESICCANT_DAYS) * 100;
         items.push({
           id: `${device.id}:desiccant`,

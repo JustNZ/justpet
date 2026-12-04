@@ -5,6 +5,7 @@
  */
 import {
   LucideBatteryMedium,
+  LucideBrushCleaning,
   LucideCircleCheck,
   LucideDroplet,
   LucideFilter,
@@ -29,6 +30,7 @@ const ICONS: Record<CareKind, LucideIcon> = {
   filter: LucideFilter,
   water: LucideDroplet,
   battery: LucideBatteryMedium,
+  clean: LucideBrushCleaning,
   desiccant: LucidePackage,
   food: LucideUtensilsCrossed,
   n50: LucideWind,

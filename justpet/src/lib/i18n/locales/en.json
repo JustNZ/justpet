@@ -66,7 +66,8 @@
     "devices": "Devices",
     "emptyTitle": "No PetKit devices found",
     "emptyBody": "Home Assistant does not know any petkit-local devices yet. Is the add-on running and MQTT set up?",
-    "noVisit": "no visit yet"
+    "noVisit": "no visit yet",
+    "today": "Today"
   },
   "kinds": {
     "pet": "Pet",
@@ -129,7 +130,23 @@
       "cancel": "Cancel",
       "saved": "Profile picture saved",
       "permission": "JustPet needs access to choose a picture."
-    }
+    },
+    "vetReport": "Vet report",
+    "history": "History",
+    "days": "{{n}} days",
+    "chartWeight": "Weight",
+    "chartWeightEmpty": "Not enough weighings for a trend yet.",
+    "chartWeightChange": "{{pct}} % over {{n}} days (daily median, outliers ignored).",
+    "chartVisits": "Litter visits per day",
+    "perDay": "⌀ {{n}} / day",
+    "chartStool": "Stool & urine",
+    "chartStoolCaption": "From the litter box's image analysis – only days with analysed visits.",
+    "legendFirm": "Firm stool",
+    "legendSoft": "Soft stool",
+    "legendUrine": "Urine clumps",
+    "chartFood": "Food per day",
+    "gramsPerDay": "⌀ {{n}} g / day",
+    "historyMissing": "The history needs the new version of the petkit-local add-on. Once it is installed, weight, litter visits, stool findings and food appear here."
   },
   "settings": {
     "title": "Settings",
@@ -142,7 +159,13 @@
     "devices": "PetKit devices",
     "appearance": "Appearance",
     "darkMode": "Dark mode",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "colour": "Colour theme",
+    "themes": {
+      "panel": "Teal",
+      "moon": "Indigo",
+      "grass": "Green"
+    }
   },
   "format": {
     "justNow": "just now",
@@ -325,7 +348,15 @@
     "retry": "Try again",
     "softStool": "Soft stool",
     "stool": "Stool ×{{n}}",
-    "urine": "Urine ×{{n}}"
+    "urine": "Urine ×{{n}}",
+    "highlights": "Highlights of the day",
+    "sum": {
+      "toileting": "Litter visits",
+      "feeding": "Feedings",
+      "drinking": "Drinks",
+      "cleaning": "Cleanings",
+      "issues": "Notable"
+    }
   },
   "event": {
     "notFound": "Event not found",
@@ -402,5 +433,92 @@
     "cleanHint": "Take the fountain apart, clean pump, tray and tank, then confirm here.",
     "cleanFirst": "When was it last cleaned? Confirm here after the next clean – from then on JustPet reminds you.",
     "desiccantFirst": "This feeder does not report its desiccant. Confirm here after the next replacement – from then on JustPet counts down 30 days."
+  },
+  "report": {
+    "title": "Health report {{name}}",
+    "period": "{{from}} – {{to}} ({{n}} days)",
+    "weightTypical": "Weight (typical)",
+    "weightChange": "Weight change",
+    "visitsPerDay": "Litter visits per day",
+    "softStools": "Soft stool / analysed visits",
+    "urineClumps": "Urine clumps",
+    "foodPerDay": "Food per day",
+    "signs": "Signs",
+    "colDate": "Date",
+    "colVisits": "Visits",
+    "colWeight": "Weight",
+    "colSoft": "Soft",
+    "colFirm": "Firm",
+    "colUrine": "Urine",
+    "colFood": "Food",
+    "foot": "Created with JustPet from petkit-local's local data. Weight: daily median of weighings. Stool and urine: the litter box's image analysis, \"–\" = not analysed that day."
+  },
+  "feeder": {
+    "today": "Today",
+    "portions": "{{n}} port. ≈ {{g}} g",
+    "status": {
+      "served": "served",
+      "upcoming": "planned",
+      "missed": "missed",
+      "manual": "manual",
+      "past": "done"
+    },
+    "noMeals": "No meals planned today.",
+    "pausedToday": "The feeding plan is paused.",
+    "planActive": "Feeding plan active",
+    "editPlan": "Edit feeding plan",
+    "chart": "Food per day",
+    "planned": "Plan: {{n}} g / day",
+    "estimated": "Estimated from portions – this feeder does not weigh."
+  },
+  "plan": {
+    "title": "Feeding plan",
+    "titleOf": "Feeding plan {{name}}",
+    "meals": "Meals",
+    "group": "Plan {{n}}",
+    "weekdays": [
+      "Su",
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa"
+    ],
+    "mealOn": "Will be served",
+    "mealOff": "Switched off – stays in the plan",
+    "remove": "Delete meal",
+    "addMeal": "+ Add meal",
+    "addFirst": "Create a plan",
+    "save": "Save",
+    "saved": "Feeding plan saved",
+    "unavailable": "This device has no feeding plan.",
+    "note": "The feeder picks up the new plan on its next contact, usually within a minute."
+  },
+  "fountain": {
+    "drinking": "Drinking",
+    "chart": "Drinks per day",
+    "caption": "From the fountain's drink log, via Home Assistant's history."
+  },
+  "litter": {
+    "cleaningsToday": "Cleanings today ({{n}})",
+    "weightChart": "Litter in the box",
+    "weightCaption": "Litter weight from the box's scale, last 30 days."
+  },
+  "live": {
+    "open": "Watch live camera",
+    "unavailable": "The live camera is not reachable right now. Is the camera patch applied and the add-on up to date?"
+  },
+  "today": {
+    "litter": "Litter",
+    "food": "Food g",
+    "water": "Drinks",
+    "waterAll": "Water (all cats)",
+    "noVisitYet": "{{name}} hasn't used the litter box today.",
+    "softStool": "{{name}} has had unusually soft stool lately.",
+    "weightDown": "{{name}}'s weight dropped by {{pct}} %.",
+    "weightUp": "{{name}}'s weight rose by {{pct}} %.",
+    "lessFood": "{{name}} has been served {{g}} g of {{plan}} g today.",
+    "lessWater": "Only {{n}} drinks today – usually about {{avg}} a day."
   }
 }

@@ -7,12 +7,14 @@ import { useEffect } from 'react';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 import { PanelUIProvider, Spinner, useThemeMode } from 'panelui-native';
 import { View } from 'react-native';
 import { AddonProvider } from '../addon/store';
 import { HAProvider, useHA } from '../ha/store';
+import { restoreTheme } from '../lib/theme-pref';
 
 /**
  * React Navigation paints its own theme background over every screen and
@@ -88,6 +90,11 @@ function AppStack() {
         <Stack.Screen name="device/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="pet/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="event/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="plan/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen
+          name="live/[id]"
+          options={{ headerShown: true, title: '', presentation: 'fullScreenModal', headerTransparent: true, headerTintColor: '#FFFFFF' }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
@@ -96,8 +103,12 @@ function AppStack() {
   );
 }
 
+// Before the first frame: the owner's colour theme and light/dark choice.
+void restoreTheme();
+
 export default function RootLayout() {
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       {/* Owns the portal host that dialogs, sheets, menus and toasts render
           into. Overlays mount into it, so it has to be above every screen. */}
@@ -109,5 +120,6 @@ export default function RootLayout() {
         </HAProvider>
       </PanelUIProvider>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

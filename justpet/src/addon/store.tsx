@@ -22,7 +22,18 @@ import {
 import type { PkDevice } from '../ha/petkit';
 import { useHA } from '../ha/store';
 import { AddonClient, AddonError } from './client';
-import type { AddonPet, EventDetail, FilterKey, TimelineDay, TimelineSession } from './types';
+import type {
+  AddonDevice,
+  AddonPet,
+  EventDetail,
+  FeedStats,
+  FeedTarget,
+  FilterKey,
+  PetHistory,
+  PetOverview,
+  TimelineDay,
+  TimelineSession,
+} from './types';
 
 export type AddonStatus = 'idle' | 'connecting' | 'ready' | 'unavailable';
 
@@ -49,6 +60,14 @@ interface AddonContextValue {
   visitsToday: Record<number, number>;
   /** One stored event with its raw content (`api/timeline/{id}`). */
   eventDetail: (id: number) => Promise<EventDetail>;
+  petHistory: (petId: number, days: number) => Promise<PetHistory>;
+  petsOverview: () => Promise<PetOverview[]>;
+  device: (deviceId: number) => Promise<AddonDevice>;
+  feedStats: (deviceId: number, days: number) => Promise<FeedStats>;
+  saveFeedSchedule: (deviceId: number, value: FeedTarget['value']) => Promise<void>;
+  setFeedPaused: (deviceId: number, paused: boolean) => Promise<void>;
+  /** `{uri, headers}` for the device's live HLS through the add-on, or null. */
+  liveSource: (deviceId: number) => { uri: string; headers: Record<string, string> } | null;
 }
 
 const AddonContext = createContext<AddonContextValue | null>(null);
@@ -278,6 +297,27 @@ export function AddonProvider({ children }: { children: ReactNode }) {
       retry: () => setAttempt((a) => a + 1),
       visitsToday,
       eventDetail: (id: number) => client().json<EventDetail>(`api/timeline/${id}`),
+      petHistory: (petId: number, days: number) =>
+        client().json<PetHistory>(`api/pets/${petId}/history?days=${days}`),
+      device: (deviceId: number) => client().json<AddonDevice>(`api/devices/${deviceId}`),
+      petsOverview: async () => (await client().json<{ pets: PetOverview[] }>('api/pets/overview')).pets ?? [],
+      feedStats: (deviceId: number, days: number) =>
+        client().json<FeedStats>(`api/devices/${deviceId}/feed-stats?days=${days}`),
+      saveFeedSchedule: async (deviceId: number, value: FeedTarget['value']) => {
+        await client().request(`api/devices/${deviceId}/schedule`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: 'feed_schedule', value }),
+        });
+      },
+      setFeedPaused: async (deviceId: number, paused: boolean) => {
+        await client().request(`api/devices/${deviceId}/feed-plan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paused }),
+        });
+      },
+      liveSource: (deviceId: number) => source(`api/devices/${deviceId}/live/stream.m3u8`),
     }),
     [status, error, pets, media, thumb, avatarOf, loadDay, assignPet, setAvatar, removeAvatar, reloadPets, visitsToday],
   );

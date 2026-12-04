@@ -1,36 +1,51 @@
-import * as ImagePicker from 'expo-image-picker';
+/**
+ * A cat's health profile: who she is, the signs the add-on raises about her,
+ * and her days -- weight, litter visits, what the box saw, what she ate --
+ * over a week, a month or three, with a vet report to share.
+ *
+ * Today's figures come from her HA pet device; the history from the add-on
+ * (`api/pets/{id}/history`), the same visits and weighings everywhere.
+ */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { LucideCamera } from 'lucide-react-native';
-import { Alert, Button, Card, EmptyState, Spinner, Text, toast } from 'panelui-native';
-import { useState } from 'react';
+import { LucideFileText, LucideHistory } from 'lucide-react-native';
+import { Alert, Button, Card, EmptyState, Skeleton, Text, toast } from 'panelui-native';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActionSheetIOS, Alert as RNAlert, Platform, Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { useCSSVariable } from 'uniwind';
 import { petIdOf, useAddon } from '../../addon/store';
-import { PetAvatar } from '../../components/pet-avatar';
+import type { PetDay } from '../../addon/types';
+import { AvatarPicker } from '../../components/avatar-picker';
+import { ChartCard, DailyBars, DailyLine, RangeSwitch, shortDate } from '../../components/charts';
 import { EntitySections } from '../../components/entity-sections';
 import { PET_FLAGS } from '../../components/pet-card';
 import { Screen, Section } from '../../components/screen';
 import type { PkDevice } from '../../ha/petkit';
 import { useDevice, useHA } from '../../ha/store';
 import { formatState } from '../../lib/format';
-import { useCSSVariable } from 'uniwind';
+import { shareVetReport } from '../../lib/vet-report';
 
-/** Pet sensors shown as tiles (`ha/entities/pet.py`); labels under `pet.tiles.<key>`. */
-const TILES = [
-  'visits_today',
+/** HA pet sensors shown as tiles; the history covers the rest. */
+const TILES = ['visits_today', 'weight_7d', 'usual_visits', 'last_visit_duration'] as const;
+/** Shown by the charts or the tiles, so not repeated in "all values". */
+const COVERED: string[] = [
+  ...TILES,
+  ...PET_FLAGS,
+  'last_visit',
   'visits_24h',
-  'usual_visits',
-  'weight_7d',
   'weight_change',
   'last_visit_weight',
-  'last_visit_duration',
   'last_device_used',
-  // From the litter box's own waste analysis (T5, Urine pH Detection on);
-  // a tile appears only once HA has the sensor.
   'urine_clumps_today',
   'soft_stools_7d',
   'hard_stools_7d',
-] as const;
+];
+const RANGES = [7, 30, 90];
+
+function kg(grams: number, lang: string): string {
+  const v = (grams / 1000).toFixed(2);
+  return `${lang === 'de' ? v.replace('.', ',') : v} kg`;
+}
 
 export default function PetScreen() {
   const { t } = useTranslation();
@@ -56,34 +71,96 @@ export default function PetScreen() {
 }
 
 function PetBody({ pet }: { pet: PkDevice }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { states } = useHA();
+  const { status, petHistory } = useAddon();
+  const [range, setRange] = useState(30);
+  const [days, setDays] = useState<PetDay[] | null>(null);
+  const [historyMissing, setHistoryMissing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const petId = petIdOf(pet);
+  const [warn, fg] = useCSSVariable(['--color-warning', '--color-foreground']) as string[];
+
   const v = (key: string) => {
     const eid = pet.byKey[key];
     return eid ? states[eid] : undefined;
   };
   const flags = PET_FLAGS.filter((k) => v(k)?.state === 'on');
-  const known = new Set<string>([...TILES, ...PET_FLAGS, 'last_visit']);
-  const rest = { ...pet, entities: pet.entities.filter((e) => !known.has(e.key)) };
+
+  const load = useCallback(async () => {
+    if (petId === null || status !== 'ready') return;
+    try {
+      setDays((await petHistory(petId, range)).days);
+      setHistoryMissing(false);
+    } catch {
+      // An add-on from before `api/pets/{id}/history`.
+      setDays([]);
+      setHistoryMissing(true);
+    }
+  }, [petId, status, petHistory, range]);
+
+  useEffect(() => {
+    setDays(null);
+    void load();
+  }, [load]);
+
+  const rows = (days ?? []).map((d) => ({ ...d, label: shortDate(d.date) }));
+  const weights = rows.map((r) => r.weight).filter((w): w is number => w !== null);
+  const analysed = rows.some((r) => r.analysed > 0);
+  const fed = rows.some((r) => r.meals > 0);
+  const weightChange =
+    weights.length >= 2 ? ((weights[weights.length - 1] - weights[0]) / weights[0]) * 100 : null;
+  const avg = (key: 'visits' | 'grams') => (rows.length ? rows.reduce((n, r) => n + r[key], 0) / rows.length : 0);
+
+  const exportReport = async () => {
+    if (petId === null) return;
+    setExporting(true);
+    try {
+      // At least a month for the vet, whatever range is on screen.
+      const history = range >= 30 && days ? days : (await petHistory(petId, 30)).days;
+      await shareVetReport(pet.name, history, flags.map((k) => t(`pet.flags.${k}`)));
+    } catch (e) {
+      toast.show({ variant: 'destructive', label: t('common.failed'), description: String((e as Error).message ?? e) });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const rest = { ...pet, entities: pet.entities.filter((e) => !COVERED.includes(e.key)) };
 
   return (
     <>
-      <View className="items-center gap-2 py-4">
+      <View className="items-center gap-2 py-3">
         <AvatarPicker pet={pet} flagged={flags.length > 0} />
         <Text size="2xl" weight="bold">
           {pet.name}
         </Text>
         <Text muted>{t('pet.lastVisit', { when: formatState(v('last_visit')) })}</Text>
-        {petIdOf(pet) !== null ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-1 rounded-full"
-            onPress={() => router.navigate({ pathname: '/timeline', params: { pet: String(petIdOf(pet)) } })}
-          >
-            {t('pet.showTimeline')}
-          </Button>
-        ) : null}
+        <View className="flex-row gap-2 pt-1">
+          {petId !== null ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              startContent={<LucideHistory size={15} color={fg} />}
+              onPress={() => router.navigate({ pathname: '/timeline', params: { pet: String(petId) } })}
+            >
+              {t('pet.showTimeline')}
+            </Button>
+          ) : null}
+          {petId !== null && status === 'ready' && !historyMissing ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              loading={exporting}
+              startContent={<LucideFileText size={15} color={fg} />}
+              onPress={exportReport}
+            >
+              {t('pet.vetReport')}
+            </Button>
+          ) : null}
+        </View>
       </View>
 
       {flags.map((k) => (
@@ -95,127 +172,94 @@ function PetBody({ pet }: { pet: PkDevice }) {
         </Alert>
       ))}
 
-      <Section title={t('pet.overview')}>
-        <View className="flex-row flex-wrap gap-3">
-          {TILES.filter((k) => pet.byKey[k]).map((k) => (
-            <Card key={k} className="min-w-[46%] flex-1 gap-1 p-4">
-              <Text size="xs" muted>
-                {t(`pet.tiles.${k}`)}
-              </Text>
-              <Text size="lg" weight="semibold">
-                {formatState(v(k))}
-              </Text>
+      <View className="flex-row flex-wrap gap-3">
+        {TILES.filter((k) => pet.byKey[k]).map((k) => (
+          <Card key={k} className="min-w-[46%] flex-1 gap-1 p-4">
+            <Text size="xs" muted>
+              {t(`pet.tiles.${k}`)}
+            </Text>
+            <Text size="lg" weight="semibold">
+              {formatState(v(k))}
+            </Text>
+          </Card>
+        ))}
+      </View>
+
+      {petId !== null ? (
+        <Section title={t('pet.history')}>
+          <RangeSwitch value={range} options={RANGES} onChange={setRange} label={(n) => t('pet.days', { n })} />
+          {historyMissing ? (
+            <Card className="p-4">
+              <Text muted>{t('pet.historyMissing')}</Text>
             </Card>
-          ))}
-        </View>
-      </Section>
+          ) : days === null ? (
+            <View className="gap-3">
+              <Skeleton className="h-48 rounded-2xl" />
+              <Skeleton className="h-48 rounded-2xl" />
+            </View>
+          ) : (
+            <View className="gap-3">
+              <ChartCard
+                title={t('pet.chartWeight')}
+                value={weights.length ? kg(weights[weights.length - 1], i18n.language) : undefined}
+                caption={
+                  weightChange === null
+                    ? t('pet.chartWeightEmpty')
+                    : t('pet.chartWeightChange', {
+                        pct: `${weightChange > 0 ? '+' : ''}${weightChange.toFixed(1)}`,
+                        n: range,
+                      })
+                }
+              >
+                <DailyLine data={rows} dataKey="weight" />
+              </ChartCard>
+
+              <ChartCard title={t('pet.chartVisits')} value={t('pet.perDay', { n: avg('visits').toFixed(1) })}>
+                <DailyBars data={rows} keys={[{ key: 'visits', colorIndex: 1 }]} />
+              </ChartCard>
+
+              {analysed ? (
+                <ChartCard title={t('pet.chartStool')} caption={t('pet.chartStoolCaption')}>
+                  <DailyBars
+                    data={rows}
+                    stacked
+                    keys={[
+                      { key: 'hard_stools', colorIndex: 2 },
+                      { key: 'soft_stools', color: warn },
+                      { key: 'urine_clumps', colorIndex: 3 },
+                    ]}
+                  />
+                  <View className="flex-row flex-wrap gap-3">
+                    <Legend color="--color-chart-2" label={t('pet.legendFirm')} />
+                    <Legend color="--color-warning" label={t('pet.legendSoft')} />
+                    <Legend color="--color-chart-3" label={t('pet.legendUrine')} />
+                  </View>
+                </ChartCard>
+              ) : null}
+
+              {fed ? (
+                <ChartCard title={t('pet.chartFood')} value={t('pet.gramsPerDay', { n: Math.round(avg('grams')) })}>
+                  <DailyBars data={rows} keys={[{ key: 'grams', colorIndex: 4 }]} />
+                </ChartCard>
+              ) : null}
+            </View>
+          )}
+        </Section>
+      ) : null}
 
       {rest.entities.length ? <EntitySections device={rest} /> : null}
     </>
   );
 }
 
-/**
- * The profile picture, tappable: take a photo, pick one, or remove it. It is
- * stored by the add-on apart from the recognition photos, so choosing a nice
- * full-body shot here never changes what a device matches against.
- */
-function AvatarPicker({ pet, flagged }: { pet: PkDevice; flagged: boolean }) {
-  const { t } = useTranslation();
-  const { status, avatarOf, setAvatar, removeAvatar } = useAddon();
-  const [busy, setBusy] = useState(false);
-  const id = petIdOf(pet);
-  const has = !!avatarOf(id);
-  const editable = id !== null && status === 'ready';
-
-  const upload = async (from: 'camera' | 'library') => {
-    if (id === null) return;
-    const perm =
-      from === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      toast.show({ variant: 'warning', label: t('pet.avatar.permission') });
-      return;
-    }
-    const opts: ImagePicker.ImagePickerOptions = {
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.9,
-    };
-    const res =
-      from === 'camera'
-        ? await ImagePicker.launchCameraAsync(opts)
-        : await ImagePicker.launchImageLibraryAsync(opts);
-    if (res.canceled || !res.assets?.[0]) return;
-    setBusy(true);
-    try {
-      await setAvatar(id, res.assets[0].uri);
-      toast.show({ variant: 'success', label: t('pet.avatar.saved') });
-    } catch (e) {
-      toast.show({ variant: 'destructive', label: t('common.failed'), description: String((e as Error).message ?? e) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    if (id === null) return;
-    setBusy(true);
-    try {
-      await removeAvatar(id);
-    } catch (e) {
-      toast.show({ variant: 'destructive', label: t('common.failed'), description: String((e as Error).message ?? e) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const choose = () => {
-    const options = [t('pet.avatar.camera'), t('pet.avatar.library'), ...(has ? [t('pet.avatar.remove')] : []), t('pet.avatar.cancel')];
-    const run = (i: number) => {
-      if (i === 0) void upload('camera');
-      else if (i === 1) void upload('library');
-      else if (has && i === 2) void remove();
-    };
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options,
-          cancelButtonIndex: options.length - 1,
-          destructiveButtonIndex: has ? 2 : undefined,
-          title: t('pet.avatar.title', { name: pet.name }),
-          message: t('pet.avatar.note'),
-        },
-        run,
-      );
-    } else {
-      RNAlert.alert(t('pet.avatar.title', { name: pet.name }), t('pet.avatar.note'), [
-        ...options.slice(0, -1).map((label, i) => ({ text: label, onPress: () => run(i) })),
-        { text: options[options.length - 1], style: 'cancel' as const },
-      ]);
-    }
-  };
-
+function Legend({ color, label }: { color: string; label: string }) {
+  const c = useCSSVariable(color) as string | undefined;
   return (
-    <Pressable
-      onPress={editable ? choose : undefined}
-      disabled={!editable || busy}
-      accessibilityRole="button"
-      accessibilityLabel={t('pet.avatar.title', { name: pet.name })}
-    >
-      <PetAvatar petId={id} size={120} flagged={flagged} />
-      {editable ? (
-        <View className="absolute bottom-0 right-0 h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-primary">
-          {busy ? <Spinner size="sm" /> : <CameraIcon />}
-        </View>
-      ) : null}
-    </Pressable>
+    <View className="flex-row items-center gap-1.5">
+      <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />
+      <Text size="xs" muted>
+        {label}
+      </Text>
+    </View>
   );
-}
-
-function CameraIcon() {
-  const fg = useCSSVariable('--color-primary-foreground') as string | undefined;
-  return <LucideCamera size={16} color={fg} />;
 }

@@ -1,16 +1,14 @@
-import { LucidePawPrint } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import { Alert, Button, Input, Text } from 'panelui-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCSSVariable } from 'uniwind';
 import { useHA } from '../ha/store';
 
 export default function Login() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const primaryFg = useCSSVariable('--color-primary-foreground') as string | undefined;
   const { loginOAuth, loginToken } = useHA();
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
@@ -42,9 +40,11 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="items-center gap-3">
-          <View className="h-20 w-20 items-center justify-center rounded-3xl bg-primary">
-            <LucidePawPrint size={40} color={primaryFg} />
-          </View>
+          <Image
+            source={require('../../assets/brand/icon.png')}
+            style={{ width: 96, height: 96, borderRadius: 22 }}
+            accessibilityLabel="JustPet"
+          />
           <Text size="3xl" weight="bold">
             JustPet
           </Text>

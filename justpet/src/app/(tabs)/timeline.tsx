@@ -18,7 +18,10 @@ import type { FilterKey, TimelineDay } from '../../addon/types';
 import { PetAvatar } from '../../components/pet-avatar';
 import { Screen } from '../../components/screen';
 import { dayLabel, isoDay, shiftDay } from '../../components/timeline/present';
+import { DaySummary, Highlights } from '../../components/timeline/day-summary';
 import { SessionCard } from '../../components/timeline/session-card';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-worklets';
 
 const FILTERS: FilterKey[] = ['all', 'toileting', 'pet', 'feeding', 'drinking', 'cleaning', 'health_alert', 'fault'];
 
@@ -118,6 +121,21 @@ export default function Timeline() {
 
   const sessions = data?.sessions ?? [];
 
+  const today = isoDay(new Date());
+  const goDay = (by: number) =>
+    setDay((d) => {
+      const next = shiftDay(d, by);
+      return next > today ? d : next;
+    });
+  const swipe = Gesture.Race(
+    Gesture.Fling()
+      .direction(1) // right: the day before
+      .onEnd(() => runOnJS(goDay)(-1)),
+    Gesture.Fling()
+      .direction(2) // left: the day after
+      .onEnd(() => runOnJS(goDay)(1)),
+  );
+
   return (
     <Screen title={t('timeline.title')} onRefresh={load} header={<DaySwitcher day={day} onChange={setDay} />}>
       {status === 'unavailable' ? (
@@ -201,13 +219,20 @@ export default function Timeline() {
             <EmptyState.Description>{t('timeline.emptyBody')}</EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>
-      ) : (
-        <View>
-          {sessions.map((s, i) => (
-            <SessionCard key={s.id} s={s} last={i === sessions.length - 1} />
-          ))}
-        </View>
-      )}
+      ) : data ? (
+        // A fling left or right moves a day, like turning a page.
+        <GestureDetector gesture={swipe}>
+          <View className="gap-4">
+            {filter === 'all' ? <DaySummary day={data} /> : null}
+            {filter === 'all' ? <Highlights day={data} /> : null}
+            <View>
+              {sessions.map((s, i) => (
+                <SessionCard key={s.id} s={s} last={i === sessions.length - 1} />
+              ))}
+            </View>
+          </View>
+        </GestureDetector>
+      ) : null}
     </Screen>
   );
 }

@@ -110,3 +110,90 @@ export interface EventDetail {
   decoded: { key: string; label: string; raw: unknown; text: string; grade: string; note?: string | null }[];
   content: Record<string, unknown>;
 }
+
+/** `GET /api/pets/{id}/history` -- one cat's days, oldest first. */
+export interface PetDay {
+  date: string;
+  visits: number;
+  /** Median weighing that day, grams. */
+  weight: number | null;
+  /** Visits the box analysed; 0 means stool is unknown that day, not firm. */
+  analysed: number;
+  soft_stools: number;
+  hard_stools: number;
+  urine_clumps: number;
+  meals: number;
+  grams: number;
+}
+
+export interface PetHistory {
+  days: PetDay[];
+  feeder_ids: number[];
+}
+
+/** `GET /api/devices/{id}/feed-stats` */
+export interface FeedStats {
+  days: { date: string; feeds: number; manual: number; grams: number }[];
+  planned: number | null;
+  estimated: boolean;
+  /** Today's finished dispenses (newer add-ons only). */
+  today?: { ts: number; manual: boolean; grams: number | null }[];
+}
+
+/** The feeding schedule as `schedule_targets()` hands it out. */
+export interface FeedMeal {
+  id?: string;
+  /** Seconds since local midnight. */
+  t: number;
+  a1: number;
+  a2: number;
+  off?: number;
+}
+
+export interface FeedGroup {
+  /** Weekdays, PetKit's numbering: 1 = Sunday .. 7 = Saturday. */
+  re: string;
+  it: FeedMeal[];
+}
+
+export interface FeedTarget {
+  target: 'feed_schedule';
+  kind: 'feed';
+  value: { schedule: FeedGroup[]; paused?: boolean; gramsPerPortion?: number; [k: string]: unknown };
+  dual: boolean;
+  unit: 'grams' | 'portions' | string;
+  step: number;
+  gramsPerPortion: number;
+}
+
+/** The parts of `GET /api/devices/{id}` the app reads. */
+export interface AddonDevice {
+  id: number;
+  streams?: Record<string, string>;
+  schedules?: ({ target: string; kind: string } & Partial<FeedTarget>)[];
+  plan?: {
+    enabled: boolean;
+    nextMeal: string | null;
+    nextMealText: string;
+    dailyGrams: number | null;
+    foodLeft: number | null;
+    foodLastsUntil: string | null;
+  } | null;
+}
+
+/** `GET /api/pets/overview` -- each cat's day, as the panel's Pets page shows it. */
+export interface PetOverview {
+  id: number;
+  name: string;
+  feeder_ids: number[];
+  today: { visits: number; meals: number; grams: number; grams_estimated: boolean };
+  latest_weight: number | null;
+  health: {
+    visits_24h: number;
+    visits_per_day: number | null;
+    weight_7d: number | null;
+    weight_change_pct: number | null;
+    soft_stools_7d?: number | null;
+    alerts: Record<string, boolean>;
+  };
+}

@@ -6,7 +6,9 @@ import { useCare } from '../../devices/maintenance';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { DeviceCard } from '../../components/device-card';
+import { TodayCard } from '../../components/home/today-card';
 import { PetStrip } from '../../components/pet-strip';
+import { useAddon } from '../../addon/store';
 import { Screen, Section } from '../../components/screen';
 import type { DeviceKind } from '../../ha/petkit';
 import { useHA } from '../../ha/store';
@@ -24,6 +26,7 @@ const ORDER: DeviceKind[] = ['litter', 'feeder', 'fountain', 'purifier', 'other'
 export default function Home() {
   const { t } = useTranslation();
   const { devices, loaded } = useHA();
+  const { status: addonStatus } = useAddon();
   const pets = devices.filter((d) => d.kind === 'pet');
   const machines = devices
     .filter((d) => d.kind !== 'pet')
@@ -48,8 +51,8 @@ export default function Home() {
         <>
           <CareBanner />
           {pets.length ? (
-            <Section title={t('home.pets')}>
-              <PetStrip pets={pets} />
+            <Section title={t('home.today')}>
+              {addonStatus === 'ready' ? <TodayCard pets={pets} /> : <PetStrip pets={pets} />}
             </Section>
           ) : null}
           {machines.length ? (

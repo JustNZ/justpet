@@ -66,7 +66,8 @@
     "devices": "Geräte",
     "emptyTitle": "Keine PetKit-Geräte gefunden",
     "emptyBody": "Home Assistant kennt noch keine Geräte von petkit-local. Läuft das Add-on, und ist MQTT eingerichtet?",
-    "noVisit": "noch kein Besuch"
+    "noVisit": "noch kein Besuch",
+    "today": "Heute"
   },
   "kinds": {
     "pet": "Haustier",
@@ -129,7 +130,23 @@
       "cancel": "Abbrechen",
       "saved": "Profilbild gespeichert",
       "permission": "Ohne Zugriff kann JustPet kein Bild auswählen."
-    }
+    },
+    "vetReport": "Tierarzt-Bericht",
+    "history": "Verlauf",
+    "days": "{{n}} Tage",
+    "chartWeight": "Gewicht",
+    "chartWeightEmpty": "Noch zu wenige Wiegungen für einen Verlauf.",
+    "chartWeightChange": "{{pct}} % in {{n}} Tagen (Tagesmedian, Ausreißer zählen nicht).",
+    "chartVisits": "Klobesuche pro Tag",
+    "perDay": "Ø {{n}} / Tag",
+    "chartStool": "Kot & Urin",
+    "chartStoolCaption": "Aus der Bildanalyse der Katzentoilette – nur Tage mit analysierten Besuchen.",
+    "legendFirm": "Fester Kot",
+    "legendSoft": "Weicher Kot",
+    "legendUrine": "Urinklumpen",
+    "chartFood": "Futter pro Tag",
+    "gramsPerDay": "Ø {{n}} g / Tag",
+    "historyMissing": "Der Verlauf braucht die neue Version des petkit-local Add-ons. Sobald sie installiert ist, erscheinen hier Gewicht, Klobesuche, Kotbefunde und Futter."
   },
   "settings": {
     "title": "Einstellungen",
@@ -142,7 +159,13 @@
     "devices": "PetKit-Geräte",
     "appearance": "Darstellung",
     "darkMode": "Dunkles Design",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "colour": "Farbthema",
+    "themes": {
+      "panel": "Petrol",
+      "moon": "Indigo",
+      "grass": "Grün"
+    }
   },
   "format": {
     "justNow": "gerade eben",
@@ -325,7 +348,15 @@
     "retry": "Erneut versuchen",
     "softStool": "Weicher Kot",
     "stool": "Kot ×{{n}}",
-    "urine": "Urin ×{{n}}"
+    "urine": "Urin ×{{n}}",
+    "highlights": "Highlights des Tages",
+    "sum": {
+      "toileting": "Klobesuche",
+      "feeding": "Fütterungen",
+      "drinking": "Trinken",
+      "cleaning": "Reinigungen",
+      "issues": "Auffällig"
+    }
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",
@@ -402,5 +433,92 @@
     "cleanHint": "Brunnen zerlegen, Pumpe, Schale und Tank reinigen und hier bestätigen.",
     "cleanFirst": "Wann wurde er zuletzt gereinigt? Nach der nächsten Reinigung hier bestätigen – ab dann erinnert JustPet dich.",
     "desiccantFirst": "Dieser Futterautomat meldet sein Trockenmittel nicht. Nach dem nächsten Tausch hier bestätigen – ab dann zählt JustPet 30 Tage herunter."
+  },
+  "report": {
+    "title": "Gesundheitsbericht {{name}}",
+    "period": "{{from}} – {{to}} ({{n}} Tage)",
+    "weightTypical": "Gewicht (typisch)",
+    "weightChange": "Gewichtsveränderung",
+    "visitsPerDay": "Klobesuche pro Tag",
+    "softStools": "Weicher Kot / analysierte Besuche",
+    "urineClumps": "Urinklumpen",
+    "foodPerDay": "Futter pro Tag",
+    "signs": "Auffälligkeiten",
+    "colDate": "Datum",
+    "colVisits": "Besuche",
+    "colWeight": "Gewicht",
+    "colSoft": "Weich",
+    "colFirm": "Fest",
+    "colUrine": "Urin",
+    "colFood": "Futter",
+    "foot": "Erstellt mit JustPet aus den lokalen Daten von petkit-local. Gewicht: Tagesmedian der Wiegungen. Kot und Urin: Bildanalyse der Katzentoilette, „–“ = an diesem Tag nicht analysiert."
+  },
+  "feeder": {
+    "today": "Heute",
+    "portions": "{{n}} Port. ≈ {{g}} g",
+    "status": {
+      "served": "ausgegeben",
+      "upcoming": "geplant",
+      "missed": "verpasst",
+      "manual": "manuell",
+      "past": "erledigt"
+    },
+    "noMeals": "Heute sind keine Mahlzeiten geplant.",
+    "pausedToday": "Der Futterplan ist pausiert.",
+    "planActive": "Futterplan aktiv",
+    "editPlan": "Futterplan bearbeiten",
+    "chart": "Futter pro Tag",
+    "planned": "Plan: {{n}} g / Tag",
+    "estimated": "Geschätzt aus Portionen – dieser Futterautomat wiegt nicht."
+  },
+  "plan": {
+    "title": "Futterplan",
+    "titleOf": "Futterplan {{name}}",
+    "meals": "Mahlzeiten",
+    "group": "Plan {{n}}",
+    "weekdays": [
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa"
+    ],
+    "mealOn": "Wird ausgegeben",
+    "mealOff": "Ausgeschaltet – bleibt im Plan",
+    "remove": "Mahlzeit löschen",
+    "addMeal": "+ Mahlzeit hinzufügen",
+    "addFirst": "Ersten Plan anlegen",
+    "save": "Speichern",
+    "saved": "Futterplan gespeichert",
+    "unavailable": "Für dieses Gerät gibt es keinen Futterplan.",
+    "note": "Der Futterautomat holt den neuen Plan beim nächsten Kontakt ab, meist innerhalb einer Minute."
+  },
+  "fountain": {
+    "drinking": "Trinken",
+    "chart": "Trinkvorgänge pro Tag",
+    "caption": "Aus dem Trink-Log des Brunnens, über Home Assistants Verlauf."
+  },
+  "litter": {
+    "cleaningsToday": "Reinigungen heute ({{n}})",
+    "weightChart": "Streu im Behälter",
+    "weightCaption": "Gewicht der Streu laut Waage der Toilette, letzte 30 Tage."
+  },
+  "live": {
+    "open": "Live-Kamera ansehen",
+    "unavailable": "Die Live-Kamera ist gerade nicht erreichbar. Läuft der Kamera-Patch, und ist das Add-on aktuell?"
+  },
+  "today": {
+    "litter": "Klo",
+    "food": "Futter g",
+    "water": "Trinken",
+    "waterAll": "Wasser (alle Katzen)",
+    "noVisitYet": "{{name}} war heute noch nicht auf dem Klo.",
+    "softStool": "{{name}} hatte zuletzt auffällig oft weichen Kot.",
+    "weightDown": "{{name}}s Gewicht ist um {{pct}} % gesunken.",
+    "weightUp": "{{name}}s Gewicht ist um {{pct}} % gestiegen.",
+    "lessFood": "Für {{name}} wurden heute erst {{g}} g von {{plan}} g ausgegeben.",
+    "lessWater": "Heute erst {{n}}× getrunken – sonst etwa {{avg}}× am Tag."
   }
 }

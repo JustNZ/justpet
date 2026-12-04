@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 import { DeviceArt } from '../../components/art/device-art';
+import { FeederPanel } from '../../components/device/feeder-panel';
+import { FountainPanel } from '../../components/device/fountain-panel';
+import { LitterPanel } from '../../components/device/litter-panel';
 import { EntitySections } from '../../components/entity-sections';
 import { Screen } from '../../components/screen';
 import { StatTiles, TONE_TEXT } from '../../components/stat-tiles';
@@ -104,6 +107,10 @@ function DeviceBody({ device }: { device: PkDevice }) {
           ))}
         </View>
       ) : null}
+
+      {device.kind === 'feeder' ? <FeederPanel device={device} /> : null}
+      {device.kind === 'litter' ? <LitterPanel device={device} /> : null}
+      {device.kind === 'fountain' ? <FountainPanel device={device} /> : null}
 
       <EntitySections device={rest} />
     </>

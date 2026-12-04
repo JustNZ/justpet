@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!--
+    JustPet mark, without its background square (splash screen). A white cat's head carrying a paw print: the silhouette says
+    cat, the paw says looking after one. Teal on teal-white, the app's accent.
+    Built to stay legible at 29 pt: no strokes, no detail thinner than 40 px.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#0B7A70"/>
+    </linearGradient>
+    <linearGradient id="paw" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#19B3A3"/>
+      <stop offset="1" stop-color="#0B7A70"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.15" r="0.95">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  
+  <!-- head -->
+  <path fill="#FFFFFF" d="
+    M 252 352
+    L 292 168
+    Q 300 136 328 154
+    L 452 250
+    Q 512 238 572 250
+    L 696 154
+    Q 724 136 732 168
+    L 772 352
+    Q 846 440 840 568
+    Q 828 790 512 822
+    Q 196 790 184 568
+    Q 178 440 252 352 Z"/>
+
+  <!-- paw: four toes on an arc over the main pad -->
+  <g fill="url(#paw)">
+    <ellipse cx="368" cy="486" rx="46" ry="58" transform="rotate(-24 368 486)"/>
+    <ellipse cx="458" cy="426" rx="48" ry="62" transform="rotate(-8 458 426)"/>
+    <ellipse cx="566" cy="426" rx="48" ry="62" transform="rotate(8 566 426)"/>
+    <ellipse cx="656" cy="486" rx="46" ry="58" transform="rotate(24 656 486)"/>
+    <path d="
+      M 512 540
+      C 590 540 662 604 662 670
+      C 662 722 618 742 580 732
+      C 552 725 536 712 512 712
+      C 488 712 472 725 444 732
+      C 406 742 362 722 362 670
+      C 362 604 434 540 512 540 Z"/>
+  </g>
+</svg>

@@ -465,6 +465,10 @@ async def test_feeding_history_totals_and_csv():
         assert sum(x["feeds"] for x in body["days"]) == 3
         assert sum(x["grams"] for x in body["days"]) == 65
         assert body["estimated"] is False
+        # Today's dispenses, as listed for laying against the plan: the same
+        # count as today's bucket (robust to running just after midnight).
+        assert len(body["today"]) == body["days"][-1]["feeds"]
+        assert all({"ts", "manual", "grams"} <= set(f) for f in body["today"])
         r = await c.get("/api/devices/1/feed-history.csv?days=7")
         text = await r.text()
         assert r.headers["Content-Type"].startswith("text/csv")

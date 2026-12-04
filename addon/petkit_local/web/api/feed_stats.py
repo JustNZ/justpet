@@ -81,7 +81,8 @@ def _days_param(request: web.Request) -> int:
 
 
 async def api_feed_stats(request: web.Request) -> web.Response:
-    """GET ``?days=30``: ``{days: [{date, feeds, manual, grams}], planned}``."""
+    """GET ``?days=30``: ``{days: [{date, feeds, manual, grams}], planned, estimated,
+    today: [{ts, manual, grams}]}``."""
     days = _days_param(request)
     d, feeds = await _feeds(request, days)
     now = time.time()
@@ -96,10 +97,16 @@ async def api_feed_stats(request: web.Request) -> web.Response:
             "manual": sum(1 for f in day if f["manual"]),
             "grams": round(sum(f["grams"] or 0 for f in day), 1),
         })
+    today_start = feed_plan.local_midnight(now, 0)
     return web.json_response({
         "days": out,
         "planned": feed_plan.daily_grams(d.device_type, d.config.get("feed_schedule")),
         "estimated": codes.feed_amount_unit(d.device_type) != "grams",
+        # Today's finished dispenses, so a client can lay them against the
+        # plan: the timeline's feeding filter also holds "eating started" and
+        # cannot tell a dispense from a meal being eaten.
+        "today": [{"ts": f["ts"], "manual": f["manual"], "grams": f["grams"]}
+                  for f in feeds if f["ts"] >= today_start],
     })
 
 

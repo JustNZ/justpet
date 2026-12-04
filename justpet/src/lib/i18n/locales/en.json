@@ -12,7 +12,8 @@
     "tabs": {
       "home": "Home",
       "devices": "Devices",
-      "settings": "Settings"
+      "settings": "Settings",
+      "timeline": "Timeline"
     }
   },
   "auth": {
@@ -112,6 +113,17 @@
       "last_visit_weight": "Weight at last visit",
       "last_visit_duration": "Last visit duration",
       "last_device_used": "Last used"
+    },
+    "showTimeline": "Show timeline",
+    "avatar": {
+      "title": "{{name}}'s profile picture",
+      "note": "Profile only – the devices' recognition photos stay as they are.",
+      "camera": "Take photo",
+      "library": "Choose from library",
+      "remove": "Remove picture",
+      "cancel": "Cancel",
+      "saved": "Profile picture saved",
+      "permission": "JustPet needs access to choose a picture."
     }
   },
   "settings": {
@@ -239,5 +251,90 @@
     "done": "{{name}} started",
     "more": "All values",
     "controls": "Controls"
+  },
+  "timeline": {
+    "title": "Timeline",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "allPets": "All",
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "visitBy": "{{name}} used the litter box",
+    "visitUnknown": "Unknown cat used the litter box",
+    "petSeen": "{{name}} spotted",
+    "kinds": {
+      "visit": "Litter visit",
+      "toilet_visit": "Litter visit",
+      "cleaning": "Cleaning",
+      "pet": "Cat spotted",
+      "feeding": "Feeding",
+      "drinking": "Drink",
+      "error": "Fault",
+      "motion": "Motion",
+      "system": "System event",
+      "other": "Event"
+    },
+    "filters": {
+      "all": "All",
+      "toileting": "Litter",
+      "pet": "Spotted",
+      "feeding": "Food",
+      "drinking": "Water",
+      "cleaning": "Cleaning",
+      "health_alert": "Health",
+      "fault": "Faults"
+    },
+    "emptyTitle": "A quiet day",
+    "emptyBody": "Nothing happened on this day for this selection.",
+    "unavailableTitle": "Timeline unavailable",
+    "unavailableBody": "The petkit-local add-on could not be reached through Home Assistant (Ingress). Is it running and shown in the sidebar?",
+    "forbidden": "Your Home Assistant user may not open the timeline.",
+    "retry": "Try again"
+  },
+  "event": {
+    "notFound": "Event not found",
+    "cuts": {
+      "highlight": "Clip",
+      "playback": "Recording",
+      "preview": "Timelapse"
+    },
+    "pending": "The video is still being assembled …",
+    "fullPending": "The full recording is still being assembled.",
+    "pictures": "Pictures",
+    "snapshot": "Snapshot",
+    "waste": "Waste",
+    "health": "Health",
+    "whoWasIt": "Who was this?",
+    "noneOfMine": "None of my cats",
+    "assigned": "Saved",
+    "manualNote": "Set by you – automatic recognition will not change it.",
+    "time": "Time",
+    "device": "Device",
+    "duration": "Duration",
+    "weight": "Weight",
+    "steps": "Steps",
+    "showDetail": "Show {{n}} technical steps",
+    "hideDetail": "Hide technical steps"
   }
 }

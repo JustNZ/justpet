@@ -35,7 +35,16 @@
       "expo-router",
       "expo-web-browser",
       "expo-secure-store",
-      "expo-localization"
+      "expo-localization",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "JustPet lets you choose a profile picture for your pets.",
+          "cameraPermission": "JustPet lets you take a profile picture of your pets."
+        }
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -16,11 +16,17 @@ export function Screen({
   subtitle,
   children,
   className,
+  onRefresh,
+  header,
 }: {
   title?: string;
   subtitle?: string;
   children: ReactNode;
   className?: string;
+  /** Pull-to-refresh; defaults to reloading HA's registries. */
+  onRefresh?: () => Promise<unknown>;
+  /** Rendered beside the title, e.g. a date switcher. */
+  header?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const headerHeight = useContext(HeaderHeightContext) || 0;
@@ -43,18 +49,21 @@ export function Screen({
           progressViewOffset={paddingTop}
           onRefresh={async () => {
             setRefreshing(true);
-            await refresh().catch(() => undefined);
+            await (onRefresh ?? refresh)().catch(() => undefined);
             setRefreshing(false);
           }}
         />
       }
     >
       {title ? (
-        <View className="gap-1 pb-1">
-          <Text size="3xl" weight="bold">
-            {title}
-          </Text>
-          {subtitle ? <Text muted>{subtitle}</Text> : null}
+        <View className="flex-row items-end gap-3 pb-1">
+          <View className="flex-1 gap-1">
+            <Text size="3xl" weight="bold">
+              {title}
+            </Text>
+            {subtitle ? <Text muted>{subtitle}</Text> : null}
+          </View>
+          {header}
         </View>
       ) : null}
       <ConnectionBanner />

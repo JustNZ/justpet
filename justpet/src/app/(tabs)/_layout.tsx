@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { LucidePawPrint, LucideLayoutGrid, LucideSettings } from 'lucide-react-native';
+import { LucideHistory, LucideLayoutGrid, LucidePawPrint, LucideSettings } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { useCSSVariable } from 'uniwind';
@@ -33,6 +33,20 @@ export default function TabsLayout() {
               <LucidePawPrint color={inactive} size={24} />
             ) : (
               <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="paw" />
+            )
+          }
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="timeline">
+        <NativeTabs.Trigger.Label>{t('navigation.tabs.timeline')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={isIos ? 'clock.arrow.circlepath' : undefined}
+          src={
+            isIos ? (
+              <LucideHistory color={inactive} size={24} />
+            ) : (
+              <NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name="history" />
             )
           }
         />

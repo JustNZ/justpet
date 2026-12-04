@@ -52,6 +52,8 @@ interface HAContextValue {
   ) => Promise<void>;
   /** Absolute URL for an HA-relative path such as an `entity_picture`. */
   absoluteUrl: (path: string) => string;
+  /** One raw WebSocket command, for the add-on client (Ingress). */
+  ws: <T = unknown>(msg: Record<string, unknown>) => Promise<T>;
 }
 
 const HAContext = createContext<HAContextValue | null>(null);
@@ -190,6 +192,12 @@ export function HAProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const ws = useCallback(async <T,>(msg: Record<string, unknown>) => {
+    const conn = connRef.current;
+    if (!conn) throw new Error(i18n.t('connection.status.disconnected'));
+    return conn.sendMessage<T>(msg);
+  }, []);
+
   const absoluteUrl = useCallback(
     (path: string) => (/^https?:\/\//.test(path) ? path : `${baseUrl ?? ''}${path}`),
     [baseUrl],
@@ -208,8 +216,9 @@ export function HAProvider({ children }: { children: ReactNode }) {
       refresh,
       callService,
       absoluteUrl,
+      ws,
     }),
-    [session, status, devices, loaded, states, loginOAuth, loginToken, logout, refresh, callService, absoluteUrl],
+    [session, status, devices, loaded, states, loginOAuth, loginToken, logout, refresh, callService, absoluteUrl, ws],
   );
 
   return <HAContext.Provider value={value}>{children}</HAContext.Provider>;

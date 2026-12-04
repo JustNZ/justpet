@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 import { PanelUIProvider, Spinner, useThemeMode } from 'panelui-native';
 import { View } from 'react-native';
+import { AddonProvider } from '../addon/store';
 import { HAProvider, useHA } from '../ha/store';
 
 /**
@@ -86,6 +87,7 @@ function AppStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="device/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="pet/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="event/[id]" options={{ headerShown: true, title: '' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
@@ -101,7 +103,9 @@ export default function RootLayout() {
           into. Overlays mount into it, so it has to be above every screen. */}
       <PanelUIProvider>
         <HAProvider>
-          <ThemedNavigation />
+          <AddonProvider>
+            <ThemedNavigation />
+          </AddonProvider>
         </HAProvider>
       </PanelUIProvider>
     </SafeAreaProvider>

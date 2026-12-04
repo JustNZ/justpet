@@ -12,7 +12,8 @@
     "tabs": {
       "home": "Zuhause",
       "devices": "Geräte",
-      "settings": "Einstellungen"
+      "settings": "Einstellungen",
+      "timeline": "Verlauf"
     }
   },
   "auth": {
@@ -112,6 +113,17 @@
       "last_visit_weight": "Gewicht beim letzten Besuch",
       "last_visit_duration": "Dauer des letzten Besuchs",
       "last_device_used": "Zuletzt benutzt"
+    },
+    "showTimeline": "Verlauf anzeigen",
+    "avatar": {
+      "title": "Profilbild von {{name}}",
+      "note": "Nur fürs Profil – die Erkennungsfotos der Geräte bleiben unverändert.",
+      "camera": "Foto aufnehmen",
+      "library": "Aus Mediathek wählen",
+      "remove": "Profilbild entfernen",
+      "cancel": "Abbrechen",
+      "saved": "Profilbild gespeichert",
+      "permission": "Ohne Zugriff kann JustPet kein Bild auswählen."
     }
   },
   "settings": {
@@ -239,5 +251,90 @@
     "done": "{{name}} gestartet",
     "more": "Alle Werte",
     "controls": "Steuerung"
+  },
+  "timeline": {
+    "title": "Verlauf",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "allPets": "Alle",
+    "weekdays": [
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa"
+    ],
+    "months": [
+      "Jan.",
+      "Feb.",
+      "März",
+      "Apr.",
+      "Mai",
+      "Juni",
+      "Juli",
+      "Aug.",
+      "Sep.",
+      "Okt.",
+      "Nov.",
+      "Dez."
+    ],
+    "visitBy": "{{name}} war auf dem Klo",
+    "visitUnknown": "Unbekannte Katze auf dem Klo",
+    "petSeen": "{{name}} gesehen",
+    "kinds": {
+      "visit": "Klobesuch",
+      "toilet_visit": "Klobesuch",
+      "cleaning": "Reinigung",
+      "pet": "Katze gesehen",
+      "feeding": "Fütterung",
+      "drinking": "Getrunken",
+      "error": "Störung",
+      "motion": "Bewegung erkannt",
+      "system": "Systemereignis",
+      "other": "Ereignis"
+    },
+    "filters": {
+      "all": "Alle",
+      "toileting": "Klo",
+      "pet": "Gesehen",
+      "feeding": "Futter",
+      "drinking": "Trinken",
+      "cleaning": "Reinigung",
+      "health_alert": "Gesundheit",
+      "fault": "Störungen"
+    },
+    "emptyTitle": "Nichts los an diesem Tag",
+    "emptyBody": "Für diesen Tag und diese Auswahl gibt es keine Ereignisse.",
+    "unavailableTitle": "Verlauf nicht erreichbar",
+    "unavailableBody": "Das petkit-local Add-on konnte über Home Assistant (Ingress) nicht erreicht werden. Läuft es, und ist es in der Seitenleiste sichtbar?",
+    "forbidden": "Dein Home-Assistant-Benutzer darf den Verlauf nicht öffnen.",
+    "retry": "Erneut versuchen"
+  },
+  "event": {
+    "notFound": "Ereignis nicht gefunden",
+    "cuts": {
+      "highlight": "Clip",
+      "playback": "Aufnahme",
+      "preview": "Zeitraffer"
+    },
+    "pending": "Video wird noch zusammengesetzt …",
+    "fullPending": "Die vollständige Aufnahme wird noch zusammengesetzt.",
+    "pictures": "Bilder",
+    "snapshot": "Schnappschuss",
+    "waste": "Ausscheidung",
+    "health": "Gesundheit",
+    "whoWasIt": "Wer war das?",
+    "noneOfMine": "Keine meiner Katzen",
+    "assigned": "Gespeichert",
+    "manualNote": "Von dir festgelegt – die automatische Erkennung ändert das nicht mehr.",
+    "time": "Zeit",
+    "device": "Gerät",
+    "duration": "Dauer",
+    "weight": "Gewicht",
+    "steps": "Ablauf",
+    "showDetail": "{{n}} technische Schritte zeigen",
+    "hideDetail": "Technische Schritte ausblenden"
   }
 }

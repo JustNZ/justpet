@@ -84,3 +84,18 @@ export interface AddonPet {
   avatar_url: string | null;
   faces: { id: number; url: string }[];
 }
+
+/** `GET /api/timeline/{id}` -- one stored event, raw content included. */
+export interface EventDetail {
+  event: {
+    id: number;
+    event_type: number | string | null;
+    event_kind: string | null;
+    label: string;
+    ts: number;
+    device_type: string | null;
+    related_event: string | null;
+  };
+  decoded: { key: string; label: string; raw: unknown; text: string; grade: string; note?: string | null }[];
+  content: Record<string, unknown>;
+}

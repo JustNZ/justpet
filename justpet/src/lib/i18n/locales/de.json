@@ -343,7 +343,16 @@
     "weight": "Gewicht",
     "steps": "Ablauf",
     "showDetail": "{{n}} technische Schritte zeigen",
-    "hideDetail": "Technische Schritte ausblenden"
+    "hideDetail": "Technische Schritte ausblenden",
+    "healthTitle": "Gesundheitsanalyse der Toilette",
+    "health_ph": "Urin-pH",
+    "health_urine": "Urinklumpen",
+    "health_soft": "Weicher Kot",
+    "health_hard": "Harter Kot",
+    "healthNote": "So gemeldet, wie die T5 es berechnet – die Bedeutung der Werte ist noch nicht bestätigt.",
+    "healthNone": "Keine Gesundheitsanalyse in dieser Meldung (ph_reason {{reason}}).",
+    "showRaw": "Debug-Info ({{n}} Meldungen)",
+    "hideRaw": "Debug-Info ausblenden"
   },
   "care": {
     "title": "Pflege",

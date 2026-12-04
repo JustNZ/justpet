@@ -22,7 +22,7 @@ import {
 import type { PkDevice } from '../ha/petkit';
 import { useHA } from '../ha/store';
 import { AddonClient, AddonError } from './client';
-import type { AddonPet, FilterKey, TimelineDay, TimelineSession } from './types';
+import type { AddonPet, EventDetail, FilterKey, TimelineDay, TimelineSession } from './types';
 
 export type AddonStatus = 'idle' | 'connecting' | 'ready' | 'unavailable';
 
@@ -47,6 +47,8 @@ interface AddonContextValue {
    * web/api/home.py), so this is the count to show instead.
    */
   visitsToday: Record<number, number>;
+  /** One stored event with its raw content (`api/timeline/{id}`). */
+  eventDetail: (id: number) => Promise<EventDetail>;
 }
 
 const AddonContext = createContext<AddonContextValue | null>(null);
@@ -275,6 +277,7 @@ export function AddonProvider({ children }: { children: ReactNode }) {
       reloadPets,
       retry: () => setAttempt((a) => a + 1),
       visitsToday,
+      eventDetail: (id: number) => client().json<EventDetail>(`api/timeline/${id}`),
     }),
     [status, error, pets, media, thumb, avatarOf, loadDay, assignPet, setAvatar, removeAvatar, reloadPets, visitsToday],
   );

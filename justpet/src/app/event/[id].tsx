@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useAddon } from '../../addon/store';
-import type { TimelineSession } from '../../addon/types';
+import type { EventDetail, TimelineSession } from '../../addon/types';
 import { PetAvatar } from '../../components/pet-avatar';
 import { Screen, Section } from '../../components/screen';
 import { dayLabel, duration, hhmm, isoDay, kilos, subtitleOf, titleOf } from '../../components/timeline/present';
@@ -216,6 +216,98 @@ function WhoWasIt({ s, onChange }: { s: TimelineSession; onChange: (petId: numbe
   );
 }
 
+
+/** Fields a T5 appends to `clean_over` when Urine pH Detection is on (ctrl format string). */
+const HEALTH_KEYS = ['ph', 'urine_bolus', 'soft_stools', 'hard_stools'] as const;
+
+/**
+ * The T5's own urine/stool analysis, and the raw stored messages behind the
+ * episode. The analysis fields are read straight from the firmware's
+ * `clean_over` format string and have never been captured yet, so they are
+ * shown exactly as reported; "Debug info" is there to see what really arrives.
+ */
+function HealthAndRaw({ s }: { s: TimelineSession }) {
+  const { t } = useTranslation();
+  const { eventDetail } = useAddon();
+  const [details, setDetails] = useState<EventDetail[] | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const ids = [...new Set([s.id, ...s.sub_events.map((e) => e.id)])].slice(0, 16);
+    void Promise.all(ids.map((id) => eventDetail(id).catch(() => null))).then((all) => {
+      if (!cancelled) setDetails(all.filter(Boolean) as EventDetail[]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [s.id, s.sub_events, eventDetail]);
+
+  if (!details) return null;
+  const health = details.find((d) => HEALTH_KEYS.some((k) => k in (d.content ?? {})));
+  const phReason = details.map((d) => d.content?.ph_reason).find((v) => v !== undefined);
+  const c = health?.content ?? {};
+  const num = (k: string) => (typeof c[k] === 'number' ? (c[k] as number) : null);
+
+  return (
+    <>
+      {health ? (
+        <Section title={t('event.healthTitle')}>
+          <Card>
+            <Item.Group>
+              {[
+                ['ph', t('event.health_ph'), num('ph') !== null ? num('ph')!.toFixed(1) : '–'],
+                ['urine_bolus', t('event.health_urine'), num('urine_bolus') ?? '–'],
+                ['soft_stools', t('event.health_soft'), num('soft_stools') ?? '–'],
+                ['hard_stools', t('event.health_hard'), num('hard_stools') ?? '–'],
+              ].map(([k, label, value], i) => (
+                <View key={k as string}>
+                  {i > 0 ? <Item.Separator /> : null}
+                  <Item size="sm">
+                    <Item.Content>
+                      <Item.Title>{label as string}</Item.Title>
+                    </Item.Content>
+                    <Item.Actions>
+                      <Text muted size="sm">
+                        {String(value)}
+                      </Text>
+                    </Item.Actions>
+                  </Item>
+                </View>
+              ))}
+            </Item.Group>
+          </Card>
+          <Text size="xs" muted className="px-1">
+            {t('event.healthNote')}
+          </Text>
+        </Section>
+      ) : phReason !== undefined ? (
+        <Text size="xs" muted className="px-1">
+          {t('event.healthNone', { reason: String(phReason) })}
+        </Text>
+      ) : null}
+
+      <Pressable onPress={() => setOpen((o) => !o)} className="items-center py-2">
+        <Text size="sm" muted>
+          {open ? t('event.hideRaw') : t('event.showRaw', { n: details.length })}
+        </Text>
+      </Pressable>
+      {open
+        ? details.map((d) => (
+            <Card key={d.event.id} className="gap-1 p-3">
+              <Text size="xs" weight="semibold">
+                {`#${d.event.id} · ${d.event.event_type} · ${d.event.label}`}
+              </Text>
+              <Text size="xs" muted selectable style={{ fontFamily: 'Menlo' }}>
+                {JSON.stringify(d.content, null, 1)}
+              </Text>
+            </Card>
+          ))
+        : null}
+    </>
+  );
+}
+
 export default function EventScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -327,6 +419,8 @@ export default function EventScreen() {
       />
 
       <Stills s={s} />
+
+      <HealthAndRaw s={s} />
 
       {steps.length || hidden ? (
         <Section title={t('event.steps')}>

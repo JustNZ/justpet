@@ -343,7 +343,16 @@
     "weight": "Weight",
     "steps": "Steps",
     "showDetail": "Show {{n}} technical steps",
-    "hideDetail": "Hide technical steps"
+    "hideDetail": "Hide technical steps",
+    "healthTitle": "Litter box health analysis",
+    "health_ph": "Urine pH",
+    "health_urine": "Urine clumps",
+    "health_soft": "Soft stool",
+    "health_hard": "Hard stool",
+    "healthNote": "As the T5 reports it – what the values mean is not confirmed yet.",
+    "healthNone": "No health analysis in this report (ph_reason {{reason}}).",
+    "showRaw": "Debug info ({{n}} reports)",
+    "hideRaw": "Hide debug info"
   },
   "care": {
     "title": "Care",

@@ -25,6 +25,17 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.8.0
+
+The panel is open to every Home Assistant user (`panel_admin: false`) with two
+roles decided server-side (`web/roles.py`): admins keep everything, other users
+get an allowlist of owner pages, entity commands, schedules and pets.
+Admin status comes from HA's `config/auth/list` (`homeassistant_api`) for the
+Supervisor-set `X-Remote-User-Id`; unresolvable Ingress users fail closed.
+Home leads with the household's pets, feeder cards show today's meals and the
+D4's own next meal, a litter level that never left 0 is hidden
+(`consumables.litter_level_known`), and owner-page controls are translated.
+
 ## Release 2.7.0
 
 D3/D4 read against their own firmware (D4 1.267, D3 1.462, fetched from
@@ -86,8 +97,8 @@ Raw telemetry and existing Home Assistant entity identities are preserved.
 
 ## Packaging
 
-The fork's add-on version is `2.7.0`, published as
-`ghcr.io/justnz/petkit-local:2.7.0` by the existing multi-architecture release
+The fork's add-on version is `2.8.0`, published as
+`ghcr.io/justnz/petkit-local:2.8.0` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

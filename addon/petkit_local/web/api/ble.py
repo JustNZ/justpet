@@ -27,6 +27,7 @@ from petkit_local.mqtt.ble_relay import http_connect_command, http_service_comma
 from petkit_local.utils.coerce import to_int
 from petkit_local.utils.const import device_display_name
 from petkit_local.utils.dicts import dig_path
+from petkit_local.web.roles import is_admin
 from petkit_local.web.api._common import _cloud_upstream, _json_body, _path_id
 
 if TYPE_CHECKING:
@@ -255,7 +256,14 @@ async def api_ble_accessories(request: web.Request) -> web.Response:
         )
         await _announce_pairing(request, ble.get(petkit_id))
 
-    return web.json_response({"accessories": [_ble_view(d, reg) for d in ble.all()]})
+    views = [_ble_view(d, reg) for d in ble.all()]
+    if not is_admin(request):
+        # The pairing secret is what lets anything talk to the accessory; a
+        # household member's panel only shows and operates it.
+        for v in views:
+            v.pop("secret", None)
+            v.pop("wire_entry", None)
+    return web.json_response({"accessories": views})
 
 
 async def _announce_pairing(request: web.Request, dev: BLEDevice | None) -> None:

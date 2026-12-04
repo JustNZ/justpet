@@ -4,13 +4,13 @@
 // resolved entity values the device panel and Home Assistant show; this file
 // only lays it out and words it. Tapping a card opens its own device page.
 
-import { api, esc, toast } from './core.js';
+import { BASE, IS_ADMIN, api, esc, toast } from './core.js';
 import { onAction } from './delegate.js';
 import { icon, KIND_ICON, ACTION_ICON } from './icons.js';
 import { t, has, cap, getLang, onLangChange } from './i18n.js';
 import { deviceArt } from './device-art.js';
 import { thumbUrl } from './media.js';
-import { healthNotes } from './cat-stats.js';
+import { healthNotes, kg } from './cat-stats.js';
 
 //: How long a pressed quick-action stays disabled, against double presses.
 const REENABLE_MS = 1500;
@@ -69,7 +69,7 @@ const RUN_KEYS = new Set(['w5_running', 'ctw3_running']);
 function tileValue(e) {
   const v = e.value;
   if (e.component === 'binary_sensor') {
-    if (LACK_KEYS.has(e.key)) return isOn(v) ? [t('val.low'), true] : [t('val.ok'), false];
+    if (LACK_KEYS.has(e.key)) return isOn(v) ? [t('val.low'), true] : [t('val.enough'), false];
     if (RUN_KEYS.has(e.key)) return [isOn(v) ? t('val.running') : t('val.stopped'), false];
     return [isOn(v) ? t('val.on') : t('val.off'), false];
   }
@@ -110,6 +110,17 @@ function tileHtml(e) {
       ? `<div class="hm-bar"><i style="width:${Math.max(0, Math.min(100, Number(e.value)))}%"></i></div>`
       : '';
   return `<div class="hm-tile"><div class="hm-v${warn ? ' warn' : ''}">${esc(text)}</div><div class="hm-l">${esc(label)}</div>${bar}</div>`;
+}
+
+// A feeder's first tile: what it has given today, from the recorded meals.
+function todayTileHtml(today) {
+  const n = (today && today.meals) || 0;
+  const text = n ? `${n}× · ${today.estimated ? '~' : ''}${num(today.grams)} g` : '0×';
+  const last =
+    today && today.last
+      ? `<div class="hm-l2">${esc(t('home.lastMeal', clock(today.last * 1000)))}</div>`
+      : '';
+  return `<div class="hm-tile"><div class="hm-v">${esc(text)}</div><div class="hm-l">${esc(t('cats.foodToday'))}</div>${last}</div>`;
 }
 
 function problemText(p) {
@@ -155,16 +166,40 @@ function cardHtml(d, visits) {
         .join('')}</div>`
     : '';
   const kindIcon = icon(KIND_ICON[d.kind] || 'cpu');
-  return `<article class="hm-card${d.online ? '' : ' offline'}" data-action="home-open" data-id="${esc(d.id)}" data-ble="${d.ble ? 1 : 0}">
+  const tiles =
+    d.kind === 'feeder' && d.today
+      ? todayTileHtml(d.today) + d.tiles.slice(0, 2).map(tileHtml).join('')
+      : d.tiles.map(tileHtml).join('');
+  return `<article class="hm-card kind-${esc(d.kind)}${d.online ? '' : ' offline'}" data-action="home-open" data-id="${esc(d.id)}" data-ble="${d.ble ? 1 : 0}">
     <div class="hm-top"><div class="hm-ico">${kindIcon}</div>
       <div class="hm-name"><a class="hm-n" href="#${d.ble ? 'accessory' : 'device'}/${esc(d.id)}">${esc(d.name)}</a>${sub ? `<div class="hm-sub">${esc(sub)}</div>` : ''}</div>
       ${status}</div>
-    <div class="hm-product">${deviceArt(d.type)}<span>${esc(d.model)}</span></div>
-    ${d.tiles.length ? `<div class="hm-tiles">${d.tiles.map(tileHtml).join('')}</div>` : ''}
+    <div class="hm-product">${deviceArt(d.type)}</div>
+    ${tiles ? `<div class="hm-tiles">${tiles}</div>` : ''}
     ${actions}
     ${d.kind === 'litter' ? visitHtml(visits) : ''}
   </article>`;
 }
+
+// The household first: one chip per pet with her day at a glance. Opens Pets.
+function petsHtml(pets) {
+  if (!pets.length) return '';
+  const chip = p => {
+    const today = p.today || {};
+    const notes = healthNotes(p);
+    const ava = p.photo_url ? `<img src="${BASE}${esc(p.photo_url)}" alt="">` : icon('paw');
+    const food =
+      p.feeder_ids && p.feeder_ids.length ? ` · ${esc(t('home.petFood', today.meals || 0))}` : '';
+    return `<button class="hm-pet${notes.length ? ' attention' : ''}" data-action="goto-tab" data-tab="pets">
+      <span class="hm-pet-ava">${ava}${notes.length ? '<i class="hm-pet-dot"></i>' : ''}</span>
+      <span class="hm-pet-txt"><b>${esc(p.name)}</b><span>${esc(p.latest_weight != null ? kg(p.latest_weight, 1) : '—')}</span>
+      <span class="mut">${esc(t('home.petLitter', today.visits || 0))}${food}</span></span></button>`;
+  };
+  return `<section class="hm-pets" aria-label="${esc(t('home.yourPets'))}"><h3>${esc(t('home.yourPets'))}</h3><div class="hm-pet-row">${pets.map(chip).join('')}</div></section>`;
+}
+
+//: Card order: the box with the most to say first, then what is used daily.
+const KIND_ORDER = { litter: 0, feeder: 1, fountain: 2, purifier: 3 };
 
 // Per litter box: how many visits today, and the latest one.
 function visitsByDevice(timeline) {
@@ -189,7 +224,11 @@ function render() {
     return;
   }
   const devices = home.devices || [];
-  let html = `<div class="home-heading"><div><p class="app-eyebrow">${esc(t('app.homeEyebrow'))}</p><h2 class="hm-title">${esc(t('app.homeTitle'))}</h2></div><button class="app-add" data-action="goto-tab" data-tab="provision" aria-label="${esc(t('home.empty.cta'))}">+</button></div>`;
+  // Adding a device is Setup's job, an admin page (web/roles.py).
+  const add = IS_ADMIN
+    ? `<button class="app-add" data-action="goto-tab" data-tab="provision"><span aria-hidden="true">+</span><span class="app-add-l">${esc(t('home.addDevice'))}</span></button>`
+    : '';
+  let html = `<div class="home-heading"><div><p class="app-eyebrow">${esc(t('app.homeEyebrow'))}</p><h2 class="hm-title">${esc(t('app.homeTitle'))}</h2></div>${add}</div>`;
   if (!devices.length) {
     html += `<div class="empty"><div class="big">${icon('paw')}</div><b>${esc(t('home.empty'))}</b>
       <p><a data-action="goto-tab" data-tab="provision">${esc(t('home.empty.cta'))}</a></p></div>`;
@@ -213,7 +252,12 @@ function render() {
       )
       .join('')}</div></div>`;
   }
-  html += `<div class="hm-grid">${devices.map(d => cardHtml(d, visits[d.id])).join('')}</div>`;
+  html += petsHtml(LAST.pets || []);
+  const ordered = devices
+    .map((d, i) => [d, i])
+    .sort(([a, i], [b, j]) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) || i - j)
+    .map(([d]) => d);
+  html += `<div class="hm-grid">${ordered.map(d => cardHtml(d, visits[d.id])).join('')}</div>`;
   box.innerHTML = html;
 }
 

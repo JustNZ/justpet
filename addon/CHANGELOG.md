@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.8.0 — 2026-12-04
+
+Everyone in your household can now open JustPet, and Home shows your pets and
+what each feeder has done today.
+
+### New
+
+- **JustPet for the whole household.** Every Home Assistant user now sees
+  JustPet in the sidebar. Users who are not admins can view everything an owner
+  page shows, operate the devices (feed, clean, switches, schedules), look
+  after the pets and correct who a visit was. Setup, firmware, the traffic log
+  and the technical details stay with admins. **Restart Home Assistant once
+  after updating** so the sidebar entry appears for everyone. Home Assistant
+  asks you to allow the add-on to read its user list; that is how it knows who
+  is an admin.
+- **Your pets on Home.** A row at the top shows each pet with weight, litter
+  visits and meals today, and a dot when there is a health note.
+- **Feeder cards say what happened.** Each feeder shows today's meals and
+  grams, when it last fed, its food supply and the next meal. The D4's next
+  meal now appears even without a plan saved in the add-on.
+- **Power cuts are flagged.** A feeder running on battery, or a D3 with a
+  blocked food outlet, shows a note at the top of Home.
+- "Call" and "Food refilled" buttons on the feeder page.
+
+### Improved
+
+- **No more false "0 % litter".** A litter box that has never reported a
+  litter level above 0 (the T5 does not measure it) no longer shows one.
+- **Calmer Home.** The litter box gets a wide card on large screens, feeders
+  and fountains are more compact, the model name is shown once, every device
+  says "Online", "Ok" now reads "Enough", and the "live" badge only appears
+  while the connection is down. The "+" is labelled "Add device".
+- The device settings are now in German as well, including the new feeder
+  settings from 2.7.0.
+
 ## 2.7.0 — 2026-12-04
 
 The Fresh Element 3 (D3) and Fresh Element Solo (D4) now show everything

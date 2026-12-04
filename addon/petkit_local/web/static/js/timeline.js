@@ -1,6 +1,6 @@
 import { pageError } from './app-ui.js';
 import { t, getLang } from './i18n.js';
-import { BASE, api, esc, toast } from './core.js';
+import { BASE, IS_ADMIN, api, esc, toast } from './core.js';
 import { onAction, onChange } from './delegate.js';
 import { mediaThumbs, observeLazyVideos, _has } from './media.js';
 import { duration } from './cat-stats.js';
@@ -188,7 +188,7 @@ function controlsHtml(ds, pets, counts) {
           .join('')}
       </div>
       <span class="grow"></span>
-      <label class="mut tl-dbgtog"><input type="checkbox" data-change="tl-debug"> ${esc(t('page.timeline.details'))}</label>
+      ${IS_ADMIN ? `<label class="mut tl-dbgtog"><input type="checkbox" data-change="tl-debug"> ${esc(t('page.timeline.details'))}</label>` : ''}
     </div>
   </div>`;
 }

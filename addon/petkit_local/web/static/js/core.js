@@ -1,3 +1,9 @@
+import { t } from './i18n.js';
+
+// The role the server gave this page (web/roles.py). Only decides what is SHOWN;
+// the server refuses an admin route to a user whatever the page sends.
+const IS_ADMIN = globalThis.PANEL_ROLE !== 'user';
+
 const BASE = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
 // Never rejects, and never resolves to something a caller could mistake for
 // data: a dead backend, an Ingress error page and a 500 all come back as the
@@ -17,6 +23,8 @@ const api = async (p, o) => {
     return { error: r.ok ? 'malformed response' : 'HTTP ' + r.status };
   }
   if (r.ok) return body;
+  if (r.status === 403 && body && body.error === 'admin_only')
+    return { error: t('role.adminOnly') };
   return { error: (body && body.error) || 'HTTP ' + r.status };
 };
 
@@ -91,4 +99,4 @@ function toast(msg) {
   t._t = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
-export { BASE, api, esc, fmtTs, relTime, fmtBytes, copyText, toast };
+export { BASE, IS_ADMIN, api, esc, fmtTs, relTime, fmtBytes, copyText, toast };

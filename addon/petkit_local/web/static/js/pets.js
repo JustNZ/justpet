@@ -1,5 +1,5 @@
 import { pageError } from './app-ui.js';
-import { BASE, api, esc, toast } from './core.js';
+import { BASE, IS_ADMIN, api, esc, toast } from './core.js';
 import { onAction, onChange, onToggle } from './delegate.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
@@ -71,9 +71,9 @@ async function loadPets() {
   v.innerHTML = `
     ${aiDevices.length ? '' : noAiDeviceCard(info.ai_device_names || [])}
     ${recognising ? petsSection(pets, ds, aiDevices, recognisingIds) : ''}
-    ${aiDevices.length ? `<details class="app-disclosure pet-recognition" data-toggle="pet-recognition" ${RECOGNITION_OPEN ? 'open' : ''}><summary>${icon('settings')}<span>${esc(t('page.pets.recognition'))}</span>${icon('chevron')}</summary><div class="app-disclosure-body">${aiDetails.map(d => deviceAiCard(d, ourFaceIds)).join('')}${importPetsCard(aiDevices)}</div></details>` : ''}
+    ${aiDevices.length && IS_ADMIN ? `<details class="app-disclosure pet-recognition" data-toggle="pet-recognition" ${RECOGNITION_OPEN ? 'open' : ''}><summary>${icon('settings')}<span>${esc(t('page.pets.recognition'))}</span>${icon('chevron')}</summary><div class="app-disclosure-body">${aiDetails.map(d => deviceAiCard(d, ourFaceIds)).join('')}${importPetsCard(aiDevices)}</div></details>` : ''}
     ${aiDevices.length && !recognising ? recognitionOffCard() : ''}
-    ${recognising && unbound.length ? unboundCard(unbound, pets) : ''}`;
+    ${recognising && unbound.length && IS_ADMIN ? unboundCard(unbound, pets) : ''}`;
   fillPetStats();
 }
 
@@ -242,7 +242,7 @@ function petCard(p, ds, recognisingIds) {
       <span class="pet-avatar">${faces.length ? `<img src="${BASE}${esc(faces[0].url)}" alt="">` : icon('paw')}</span><button type="button" class="pet-name" data-action="rename-pet" data-id="${esc(p.id)}"
          title="Click to rename">${esc(p.name)}</button>
       <span class="pet-devs">${chips || '<span class="mut">no devices assigned</span>'}</span>
-      <button class="ghost act" data-action="delete-pet" data-id="${esc(p.id)}">${esc(t('page.pets.delete'))}</button>
+      ${IS_ADMIN ? `<button class="ghost act" data-action="delete-pet" data-id="${esc(p.id)}">${esc(t('page.pets.delete'))}</button>` : ''}
     </div>
     <div class="pet-stats" data-pet="${esc(p.id)}"></div>
     <div class="tiles">

@@ -68,6 +68,28 @@ def apply_consumable_state(device: Device) -> None:
         if left is not None:
             device.state[state_key] = left
 
+    # The litter level: remembered once it has ever read above zero.
+    if (to_float(device.state.get("sandPercent"), 0) or 0) > 0:
+        rec[LITTER_LEVEL_SEEN] = True
+
+
+#: Set the first time a box reports a litter level above 0 (see below).
+LITTER_LEVEL_SEEN = "litter_level_seen"
+
+
+def litter_level_known(device: Device) -> bool:
+    """Whether this box's `sandPercent` means anything.
+
+    A T5 on firmware 902 reports `sandPercent` 0 in every state report, full
+    box or not (seen live 2026-12-04, its `user.conf` agrees), and an owner
+    page showing "0 % litter" in the warning colour cries wolf every day. A
+    box that has never once reported more than 0 is not measuring; one that
+    has is, and its 0 then means empty. Kept with the consumable record, so a
+    restart does not forget it.
+    """
+    rec = device.config.get(CONSUMABLE_RECORD_KEY)
+    return isinstance(rec, dict) and bool(rec.get(LITTER_LEVEL_SEEN))
+
 
 def _days_left_from_reset(reset_ts: Any, total_days: int) -> int | None:
     """Compute remaining days from a unix reset timestamp (e.g. sprayResetTime).

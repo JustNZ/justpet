@@ -25,6 +25,7 @@ from petkit_local.utils.const import (
 )
 from petkit_local.utils.jsonio import atomic_write_json, read_json
 from petkit_local.web.api._common import MAX_EVENT_LIMIT, _json_body, _limit_param, _live
+from petkit_local.web.roles import ADMIN, USER, is_admin
 
 log = logging.getLogger(__name__)
 
@@ -243,11 +244,20 @@ async def api_info(request: web.Request) -> web.Response:
     # table — so the dependency only runs one way at import time.
     from petkit_local.web.panel import ASSET_VERSION  # noqa: PLC0415
 
+    if not is_admin(request):
+        # The server's addresses, settings and proxy counters are Setup's;
+        # a household member's panel needs only to know it is current.
+        return web.json_response({
+            "asset_version": ASSET_VERSION, "version": VERSION, "role": USER,
+            "ai_device_names": sorted(
+                DEVICE_NAMES[c] for c in DEVICE_TYPES_AI if c in DEVICE_NAMES),
+        })
     cfg = request.app["cfg"]
     reg = request.app["registry"]
     cert = cfg.get("cert_path", "")
     ha_pub = request.app.get("ha_publisher")
     return web.json_response({
+        "role": ADMIN,
         # The hash of the assets THIS process would serve, so the panel can
         # compare it with the one baked into the page it is running from. They
         # are the same value from two different moments: `asset_version` in the

@@ -106,6 +106,6 @@
      This one is a CLASSIC script and must stay above the module below it: a
      module is deferred, so it runs after the document is parsed, and it reads
      this global on the way past. -->
-<script>window.PANEL_ASSET_V = "{{ asset_version }}";</script>
+<script>window.PANEL_ASSET_V = "{{ asset_version }}"; window.PANEL_ROLE = "{{ role }}";</script>
 <script type="module" src="asset/{{ asset_version }}/js/main.js"></script>
 </body></html>

@@ -28,6 +28,7 @@ from petkit_local.web.api._common import (
     MAX_CAPTURE_LIMIT, MAX_EVENT_LIMIT, _device_log_reason, _device_log_root, _limit_param,
 )
 from petkit_local.web.api.settings import _current_settings
+from petkit_local.web.roles import is_admin
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +54,11 @@ async def api_events(request: web.Request) -> web.Response:
     return web.json_response(hub.recent(limit, device_id=did))
 
 
+def _refresh_signal(ev: dict[str, Any]) -> dict[str, Any]:
+    """Only what tells a page to reload: the kind, the device and the time."""
+    return {k: ev[k] for k in ("kind", "device_id", "ts") if k in ev}
+
+
 async def api_ws(request: web.Request) -> web.WebSocketResponse:
     """Stream hub events to the panel: a replay of the last 80, then live ones.
 
@@ -62,16 +68,19 @@ async def api_ws(request: web.Request) -> web.WebSocketResponse:
     flips the header pill to disconnected.
     """
     hub = request.app["hub"]
+    # A non-admin's panel needs to know THAT something happened, to refresh;
+    # what the device sent is the traffic log, and that is an admin page.
+    shape = (lambda ev: ev) if is_admin(request) else _refresh_signal
     ws = web.WebSocketResponse(heartbeat=25)
     await ws.prepare(request)
     q = hub.subscribe()
     try:
         for ev in hub.recent(80):
-            await ws.send_json(ev)
+            await ws.send_json(shape(ev))
         while not ws.closed:
             try:
                 ev = await asyncio.wait_for(q.get(), timeout=25)
-                await ws.send_json(ev)
+                await ws.send_json(shape(ev))
             except asyncio.TimeoutError:
                 await ws.send_json({"kind": "ping", "ts": time.time()})
     except (asyncio.CancelledError, ConnectionResetError, RuntimeError):

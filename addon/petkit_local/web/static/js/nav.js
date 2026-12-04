@@ -10,12 +10,12 @@ import { loadPets } from './pets.js';
 import { loadHome } from './home.js';
 import { icon } from './icons.js';
 import { t, setLang, applyStatic, onLangChange } from './i18n.js';
-import { esc } from './core.js';
+import { esc, IS_ADMIN } from './core.js';
 
 // Four tabs in the bar -- Home, History, Pets, More -- and the technical pages
 // behind More. Those keep their own sections and loaders; they are simply no
 // longer in the bar, so the bar highlights More while one of them is open.
-const TABS = [
+const ALL_TABS = [
   'home',
   'device',
   'timeline',
@@ -28,6 +28,9 @@ const TABS = [
   'patchers',
   'setup',
 ];
+// A household member gets the owner pages; the technical ones are admin routes
+// on the server (web/roles.py), so they would only show errors.
+const TABS = IS_ADMIN ? ALL_TABS : ALL_TABS.slice(0, 5);
 const PRIMARY = { device: 'home', home: 'home', timeline: 'timeline', pets: 'pets' };
 
 const LOADERS = {
@@ -64,7 +67,8 @@ function renderMore() {
       )
       .join('');
   box.innerHTML = `<div class="app-page-head"><p class="app-eyebrow">${esc(t('page.more.eyebrow'))}</p><h2 class="hm-title">${esc(t('more.title'))}</h2><p class="app-page-sub">${esc(t('page.more.sub'))}</p></div>
-    <div class="more-grid"><section class="more-group"><h3>${esc(t('page.more.devices'))}</h3><div class="more-list">${rows(MORE.filter(([tab]) => ['devices', 'provision'].includes(tab)))}</div></section>
+    ${IS_ADMIN ? '' : `<p class="more-note">${icon('settings')}<span>${esc(t('more.adminNote'))}</span></p>`}
+    <div class="more-grid${IS_ADMIN ? '' : ' hidden'}"><section class="more-group"><h3>${esc(t('page.more.devices'))}</h3><div class="more-list">${rows(MORE.filter(([tab]) => ['devices', 'provision'].includes(tab)))}</div></section>
     <section class="more-group"><h3>${esc(t('page.more.system'))}</h3><div class="more-list">${rows(MORE.filter(([tab]) => !['devices', 'provision'].includes(tab)))}</div></section></div>
     <div class="more-lang"><span>${esc(t('more.language'))}</span>
       <span class="seg"><button data-action="set-lang" data-lang="de">Deutsch</button><button data-action="set-lang" data-lang="en">English</button></span></div>`;

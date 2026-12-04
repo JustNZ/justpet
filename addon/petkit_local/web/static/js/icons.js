@@ -26,6 +26,7 @@ const PATHS = {
   droplet:
     '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
   wind: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
+  megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
   cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
   bluetooth: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
@@ -52,6 +53,8 @@ const ACTION_ICON = {
   deodorize: 'spray',
   light: 'bulb',
   feed: 'utensils',
+  call_pet: 'megaphone',
+  food_replenished: 'bowl',
 };
 
 function icon(name, cls = '') {

@@ -24,6 +24,7 @@ JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"A" * 60
 
 
 class FakeHAPublisher:
+    connected = False
     def __init__(self):
         self.states = []
         self.pet_discoveries = []

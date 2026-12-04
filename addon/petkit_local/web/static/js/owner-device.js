@@ -1,6 +1,6 @@
 // Owner-facing composition of existing editors. Nodes are moved, never cloned:
 // ids, focus guards, delegated commands and schedule working copies stay intact.
-import { api, esc } from './core.js';
+import { IS_ADMIN, api, esc } from './core.js';
 import { icon, ACTION_ICON } from './icons.js';
 import { deviceArt, deviceKind } from './device-art.js';
 import { tileHtml, problemText } from './home.js';
@@ -10,7 +10,15 @@ import { fetchLitterStats, litterStatsHtml, rangeHtml, duration } from './cat-st
 
 const ACTIVITY = new Map();
 const IN_FLIGHT = new Set();
-const MAIN_ACTIONS = ['cleaning_start', 'maintenance_start', 'dump_litter', 'deodorize', 'feed'];
+const MAIN_ACTIONS = [
+  'cleaning_start',
+  'maintenance_start',
+  'dump_litter',
+  'deodorize',
+  'feed',
+  'call_pet',
+  'food_replenished',
+];
 const READINGS = {
   litter: ['litter_percent', 'n50_durability', 'n60_spray_days'],
   feeder: [
@@ -19,6 +27,7 @@ const READINGS = {
     'hopper1_level',
     'hopper2_level',
     'next_meal',
+    'device_next_meal',
     'food_lasts_until',
     'desiccant_days',
   ],
@@ -36,7 +45,8 @@ const READINGS = {
 function isProblem(e) {
   return (
     e.component === 'binary_sensor' &&
-    e.device_class === 'problem' &&
+    // A feeder on its batteries has lost mains power (cf. home.py _ATTENTION_KEYS).
+    (e.device_class === 'problem' || e.key === 'on_battery') &&
     [1, '1', true, 'ON'].includes(e.value)
   );
 }
@@ -86,8 +96,16 @@ function composeOwnerDevice(
   const kind = deviceKind(d.type || d.ble_type);
   const id = accessory ? d.petkit_id : d.id;
   const entities = d.entities || [];
+  // `litter_level_known === false`: the box has never reported a level above
+  // 0, so its 0 % is not a measurement (devices/consumables.py).
   const readings = (READINGS[kind] || [])
+    .filter(k => !(k === 'litter_percent' && d.litter_level_known === false))
     .map(k => entities.find(e => e.key === k && e.value != null))
+    // The D4's own next meal stands in only when we hold no plan of our own.
+    .filter(
+      (e, _i, all) =>
+        e && !(e.key === 'device_next_meal' && all.some(x => x && x.key === 'next_meal')),
+    )
     .filter(Boolean)
     .slice(0, 4);
   const problems = entities.filter(isProblem);
@@ -148,6 +166,9 @@ function composeOwnerDevice(
     )
       technical.appendChild(node);
   }
+  // The technical tables are admin pages' material (raw entities, AI,
+  // capabilities, delete); a household member's device page ends at the editors.
+  if (!IS_ADMIN) body.querySelector('.owner-advanced')?.remove();
   if (!accessory && kind === 'feeder') updateActivity(id, kind);
   if (!accessory && kind === 'litter') updateCats(id);
 }

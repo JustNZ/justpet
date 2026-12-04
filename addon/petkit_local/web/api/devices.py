@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from aiohttp import web
 
+from petkit_local.devices.consumables import litter_level_known
 from petkit_local.devices import defaults, feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.devices.state_parsers import apply_consumable_state
@@ -258,6 +259,9 @@ async def api_device_detail(request: web.Request) -> web.Response:
         # last time the device fetched it -- and the feeders this one's meals
         # can be copied to (same unit, same hopper count).
         "plan": feed_plan.plan_state(d) if d.is_feeder else None,
+        # False while the box has never reported a litter level above 0, i.e.
+        # its `sandPercent` is not a measurement (devices/consumables.py).
+        "litter_level_known": litter_level_known(d) if d.is_litter else None,
         "feedCopyTargets": _feed_copy_targets(request.app["registry"], d),
         "entities": [{
             "component": e.component, "key": e.key, "name": e.name,

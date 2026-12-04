@@ -11,11 +11,14 @@ to the entity's own `name`, so a key this table does not know still renders.
 """
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from aiohttp import web
 
+from petkit_local.devices import feed_plan
 from petkit_local.devices.base import Device
+from petkit_local.devices.consumables import litter_level_known
 from petkit_local.devices.state_tables import WORK_MODE_IDLE
 from petkit_local.ha.categories import get_entities_for_device
 from petkit_local.ha.commands import ALL_ACTIONS
@@ -23,6 +26,7 @@ from petkit_local.ha.entities.ble import get_ble_entities
 from petkit_local.utils.const import device_display_name
 from petkit_local.utils.dicts import dig_path
 from petkit_local.web.api.devices import DESTRUCTIVE_ACTIONS, _state_doc
+from petkit_local.web.api.feed_stats import device_feeds
 
 #: The card's three values, best first; keys a model lacks are skipped.
 TILES: dict[str, tuple[str, ...]] = {
@@ -30,13 +34,22 @@ TILES: dict[str, tuple[str, ...]] = {
     # counter (`go_wc_cnt` in user.conf) stood at 9, so what the field counts is
     # unknown. Home shows the visits it recorded itself instead.
     "litter": ("litter_percent", "n50_durability", "n60_spray_days"),
-    "feeder": ("food_lasts_until", "next_meal", "desiccant_days", "daily_plan_amount"),
+    # The card leads with today's meals (`today`, from the event store); these
+    # fill the rest. `food_low` is there because no feeder reports a level, only
+    # "enough"/"low" (read per model, see the entity).
+    "feeder": ("next_meal", "device_next_meal", "food_low", "food_lasts_until",
+               "desiccant_days"),
     "fountain": ("water_lack", "filter_days", "filter_percent", "battery"),
     "purifier": ("liquid", "battery"),
     "w5": ("w5_water_missing", "w5_filter", "w5_running"),
     "ctw3": ("ctw3_water_lack", "ctw3_filter", "ctw3_battery"),
 }
 TILE_COUNT = 3
+#: A tile shown only when the one it stands in for has no value. A D4 reports
+#: its scheduler's own next meal (2.7.0, `other.cntd`), which is the answer
+#: when the add-on holds no plan of its own -- and the same meal twice when it
+#: does.
+_STANDS_IN_FOR = {"device_next_meal": "next_meal"}
 _ZERO_MEANS_NONE = frozenset({"daily_plan_amount"})
 
 #: The buttons pressed daily. Everything else stays on the device page.
@@ -44,6 +57,10 @@ QUICK_ACTIONS: dict[str, tuple[str, ...]] = {
     "litter": ("cleaning_start", "deodorize", "light"),
     "feeder": ("feed",),
 }
+
+#: Device binary sensors that need the owner but are not a `problem` class:
+#: a feeder on its batteries has lost mains power, and will stop when they do.
+_ATTENTION_KEYS = frozenset({"on_battery"})
 
 #: Accessory binary sensors that mean trouble but carry no `problem` class.
 _BLE_PROBLEM_SUFFIXES = ("_water_lack", "_water_missing", "_filter_warn",
@@ -80,17 +97,23 @@ def _problems(entities: list[Any], values: dict[str, Any], ble: bool) -> list[di
         if e.component == "sensor" and e.key == "error" and isinstance(v, str) and v.strip():
             out.append(_entity_view(e, v))
         elif e.component == "binary_sensor" and _truthy(v) and (
-                e.device_class == "problem"
+                e.device_class == "problem" or e.key in _ATTENTION_KEYS
                 or (ble and e.key.endswith(_BLE_PROBLEM_SUFFIXES))):
             out.append(_entity_view(e, v))
     return out
 
 
-def _tiles(kind: str, entities: list[Any], values: dict[str, Any]) -> list[dict[str, Any]]:
+def _tiles(kind: str, entities: list[Any], values: dict[str, Any],
+           skip: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
     by_key = {e.key: e for e in entities}
     out = []
     for key in TILES.get(kind, ()):
         e = by_key.get(key)
+        if key in skip:
+            continue
+        stands_for = _STANDS_IN_FOR.get(key)
+        if stands_for and values.get(stands_for) is not None:
+            continue
         # A value the device has never reported is not worth a third of a card.
         if e is None or values.get(key) is None:
             continue
@@ -108,11 +131,14 @@ def _status(d: Device) -> str:
     if not d.online:
         return "offline"
     state = d.state or {}
+    # One word for every kind of device: "online" unless it is busy. A litter
+    # box used to say "ready" while everything else said "online", which read
+    # as two different states.
     if d.is_litter:
         mode = state.get("workingState")
         if mode is not None and mode != WORK_MODE_IDLE:
             return "working"
-        return "ready"
+        return "online"
     if d.is_feeder and _truthy(state.get("feeding")):
         return "feeding"
     return "online"
@@ -134,8 +160,24 @@ def device_card(d: Device) -> dict[str, Any]:
         "online": d.online, "status": _status(d),
         "last_seen": max(d.last_heartbeat, d.last_state_report, d.last_seen, d.last_mqtt),
         "problems": _problems(entities, values, ble=False),
-        "tiles": _tiles(kind, entities, values),
+        "tiles": _tiles(kind, entities, values, skip=_unmeasured(d)),
         "actions": actions,
+    }
+
+
+def _unmeasured(d: Device) -> frozenset[str]:
+    """Tiles this device reports but does not measure (`litter_level_known`)."""
+    return frozenset() if not d.is_litter or litter_level_known(d) else frozenset({"litter_percent"})
+
+
+async def _today_meals(d: Device, store: Any) -> dict[str, Any]:
+    """`{meals, grams, estimated, last}` for a feeder, since local midnight."""
+    feeds = await device_feeds(d, store, feed_plan.local_midnight(time.time(), 0))
+    return {
+        "meals": len(feeds),
+        "grams": round(sum(f["grams"] or 0 for f in feeds), 1),
+        "estimated": any(f["estimated"] for f in feeds),
+        "last": feeds[-1]["ts"] if feeds else None,
     }
 
 
@@ -162,7 +204,13 @@ async def api_home(request: web.Request) -> web.Response:
     """`GET /api/home` -> `{"devices": [card, ...]}`, devices before accessories."""
     reg = request.app["registry"]
     ble = request.app.get("ble_registry")
-    cards = [device_card(d) for d in reg.all()]
+    store = request.app.get("event_store")
+    cards = []
+    for d in reg.all():
+        card = device_card(d)
+        if d.is_feeder:
+            card["today"] = await _today_meals(d, store)
+        cards.append(card)
     if ble is not None:
         cards += [accessory_card(b, reg.get(b.link_with) if b.link_with else None)
                   for b in ble.all()]

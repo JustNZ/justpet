@@ -146,6 +146,14 @@ Two rules about placement that the map does not make obvious:
   `thing/event/{t}/post_reply` never reaches that check: `EVENT_PATTERN` anchors on `/post`.)
 - **Entity keys are user state** — renaming an `EntityDef` orphans live entities. HA's silent-
   rejection rules (select labels, `text` max 255, `| default(...)`, `'None'`) are in `ha/discovery.py`.
+- **The panel has two roles, and the server decides them** (`web/roles.py`). The sidebar entry
+  is open to every HA user (`panel_admin: false`); a non-admin gets an ALLOWLIST of routes
+  (`USER_ROUTES`) -- owner pages, entity commands, schedules, pets -- and 403 `admin_only`
+  for everything else, including a new route nobody added there. Admin status comes from
+  HA (`config/auth/list` via `homeassistant_api`) for the Supervisor-set `X-Remote-User-Id`;
+  an Ingress request that cannot be resolved is a user, never an admin. No `X-Ingress-Path`
+  (the direct debug port, a plain container) stays admin. Hiding things in the JS
+  (`IS_ADMIN`) is cosmetic.
 - **Device input never raises.** Untrusted scalars go through `utils/coerce`, untrusted path
   components through `utils/paths.safe_join` — `http/bucket.py` listens unauthenticated on 0.0.0.0.
 

@@ -1,4 +1,5 @@
 import { BASE } from './core.js';
+import { t } from './i18n.js';
 import { loadDevices, scheduleRefresh, scheduleDetail } from './devices.js';
 import { scheduleHome } from './home.js';
 import { pushLog } from './log.js';
@@ -16,7 +17,9 @@ let _wsRetry = WS_RETRY_MIN;
 function connectWS() {
   const st = document.getElementById('wsState');
   const down = () => {
-    st.textContent = 'reconnecting';
+    // The pill is shown ONLY while the live feed is down (styles.css): a
+    // working connection is what an owner expects, not news.
+    st.textContent = t('app.reconnecting');
     st.className = 'pill bad';
     setTimeout(connectWS, _wsRetry);
     _wsRetry = Math.min(_wsRetry * 2, WS_RETRY_MAX);
@@ -35,7 +38,7 @@ function connectWS() {
   }
   ws.onopen = () => {
     _wsRetry = WS_RETRY_MIN;
-    st.textContent = 'live';
+    st.textContent = '';
     st.className = 'pill ok';
   };
   ws.onclose = down;

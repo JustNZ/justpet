@@ -19,6 +19,7 @@ import logging
 from typing import TYPE_CHECKING, Any, AsyncIterable, Iterable
 
 from petkit_local.devices.ble import ble_command_for
+from petkit_local.devices.ble.care import handle_local_command
 from petkit_local.ha.commands import Refused, handle_ha_command
 from petkit_local.utils.coerce import to_int
 from petkit_local.utils.logtext import excerpt
@@ -154,6 +155,16 @@ class CommandRouter:
         ble_dev = self._ble_registry.get(ble_id) if self._ble_registry else None
         if ble_dev is None:
             log.warning("Command for unknown accessory %d", ble_id)
+            return
+        # The cleaning reminder is ours alone: it needs no parent and no frame.
+        raw_local = message.payload
+        local_value = _ble_command_value(entity, raw_local.decode(errors="replace")
+                                         if isinstance(raw_local, (bytes, bytearray))
+                                         else str(raw_local))
+        if local_value is not None and handle_local_command(ble_dev, entity.key, local_value):
+            if self._ble_registry:
+                self._ble_registry.mark_dirty()
+            await self._publisher.publish_ble_state(ble_dev)
             return
         parent = self._registry.get(ble_dev.link_with)
         if parent is None:

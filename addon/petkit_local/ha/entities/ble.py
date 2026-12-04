@@ -214,6 +214,27 @@ CTW3_ENTITIES = [
 ]
 
 
+def _fountain_care_entities(prefix: str) -> list[EntityDef]:
+    """The cleaning reminder every fountain gets (`devices/ble/care.py`).
+
+    Kept by the add-on, never sent to the fountain: the button stamps today,
+    the number sets the interval, the sensor counts down between them.
+    """
+    return [
+        EntityDef(component="sensor", key=f"{prefix}_clean_days", name="Cleaning Due In",
+                  value_path="care.cleanLeftDays", unit="days", icon="mdi:broom"),
+        EntityDef(component="button", key=f"{prefix}_mark_cleaned", name="Mark Cleaned",
+                  icon="mdi:broom"),
+        EntityDef(component="number", key=f"{prefix}_clean_interval", name="Cleaning Interval",
+                  value_path="care.cleanIntervalDays", unit="days", icon="mdi:calendar-sync",
+                  min_value=1, max_value=60, step=1, entity_category="config"),
+    ]
+
+
+W5_ENTITIES += _fountain_care_entities("w5")
+CTW3_ENTITIES += _fountain_care_entities("ctw3")
+
+
 def get_ble_entities(ble_type: str) -> list[EntityDef]:
     """HA entity definitions for a BLE accessory type; empty for an unknown one."""
     if ble_type == "k3":

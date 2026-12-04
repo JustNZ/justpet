@@ -1495,11 +1495,17 @@ async def test_the_accessory_view_carries_everything_its_panel_needs():
         # unknown forever, which is what the device-side guard exists for too.
         # A button has no path: it is an action, not a reading.
         valued = [e for e in a["entities"] if e["value_path"]]
-        assert len(valued) == len(a["entities"]) - 1
+        buttons = [e for e in a["entities"] if e["component"] == "button"]
+        assert len(valued) == len(a["entities"]) - len(buttons)
         for e in valued:
+            # The cleaning countdown is the one value that is honestly unknown
+            # here: nobody has pressed "Mark Cleaned" on this fountain yet.
+            if e["key"] == "ctw3_clean_days":
+                continue
             assert e["value"] is not None, e["key"]
         assert any(e["component"] == "button" for e in a["entities"])
-        assert sum(1 for e in a["entities"] if e["settable"]) == 14
+        # 14 the fountain takes, plus the two the add-on keeps (devices/ble/care.py).
+        assert sum(1 for e in a["entities"] if e["settable"]) == 16
     finally:
         await c.close()
 

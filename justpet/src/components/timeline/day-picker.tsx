@@ -69,7 +69,36 @@ function useHouseholdDays(): Map<string, { visits: number; meals: number; soft: 
   return days;
 }
 
+/**
+ * What a dot under a day means, and the colour it is drawn in. Litter in the
+ * app's accent; food in blue rather than green, which sat too close to the
+ * teal to tell apart; soft stool in amber, the colour every warning uses.
+ */
+const MARKS = [
+  { field: 'visits', tone: 'primary', token: '--color-primary', label: 'timeline.legendLitter' },
+  { field: 'meals', tone: 'info', token: '--color-info', label: 'timeline.legendFood' },
+  { field: 'soft', tone: 'warning', token: '--color-warning', label: 'timeline.legendSoft' },
+] as const satisfies readonly {
+  field: 'visits' | 'meals' | 'soft';
+  tone: WeekStripTone;
+  token: string;
+  label: string;
+}[];
+
+function LegendDot({ token, label }: { token: string; label: string }) {
+  const color = useCSSVariable(token) as string | undefined;
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
+      <Text size="xs" muted>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 export function DayStrip({ day, onChange }: { day: string; onChange: (d: string) => void }) {
+  const { t } = useTranslation();
   const today = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -78,15 +107,20 @@ export function DayStrip({ day, onChange }: { day: string; onChange: (d: string)
   const selected = parseDay(day);
   const household = useHouseholdDays();
 
-  const marks = (date: Date): WeekStripMarks | undefined => {
+  const dotsOf = (date: Date): WeekStripTone[] => {
     const d = household.get(isoDay(date));
-    if (!d) return undefined;
-    const dots: WeekStripTone[] = [];
-    if (d.visits) dots.push('primary');
-    if (d.meals) dots.push('success');
-    if (d.soft) dots.push('warning');
+    if (!d) return [];
+    return MARKS.filter((m) => d[m.field] > 0).map((m) => m.tone);
+  };
+  const marks = (date: Date): WeekStripMarks | undefined => {
+    const dots = dotsOf(date);
     return dots.length ? { dots } : undefined;
   };
+
+  // The legend names only what the week on screen actually shows.
+  const monday = addDays(selected, -((selected.getDay() + 6) % 7));
+  const shown = new Set<WeekStripTone>();
+  for (let i = 0; i < 7; i++) dotsOf(addDays(monday, i)).forEach((tone) => shown.add(tone));
 
   // A week at a time: the chosen day's week, filling the row. A fling over the
   // strip moves a week (keeping the weekday, never past today); the calendar
@@ -117,6 +151,13 @@ export function DayStrip({ day, onChange }: { day: string; onChange: (d: string)
           disabled={(d) => d > today}
           marks={marks}
         />
+        {shown.size ? (
+          <View className="flex-row justify-center gap-4 pt-1">
+            {MARKS.filter((m) => shown.has(m.tone)).map((m) => (
+              <LegendDot key={m.tone} token={m.token} label={t(m.label)} />
+            ))}
+          </View>
+        ) : null}
       </View>
     </GestureDetector>
   );

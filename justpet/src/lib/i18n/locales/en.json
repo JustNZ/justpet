@@ -356,7 +356,10 @@
     "filterPet": "Cat",
     "filterKind": "Kind",
     "filterDone": "Done",
-    "events": "{{n}} events"
+    "events": "{{n}} events",
+    "legendLitter": "Litter",
+    "legendFood": "Food",
+    "legendSoft": "Soft stool"
   },
   "event": {
     "notFound": "Event not found",

@@ -356,7 +356,10 @@
     "filterPet": "Katze",
     "filterKind": "Art",
     "filterDone": "Fertig",
-    "events": "{{n}} Ereignisse"
+    "events": "{{n}} Ereignisse",
+    "legendLitter": "Klo",
+    "legendFood": "Futter",
+    "legendSoft": "Weicher Kot"
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",

@@ -22,13 +22,14 @@ from petkit_local.devices.base import Refused
 from petkit_local.devices.ble.ctw3 import (
     _CTW3_BYTE_FIELDS, _CTW3_CONFIG_FIELDS, _CTW3_INT_FIELDS, _CTW3_MIN_STATUS_LEN,
     _CTW3_MODE_FIELDS, _ctw3_command_for, _decode_ctw3_status, CTW3_CONFIG_LEN,
-    CTW3_CONFIG_OFFSET, CTW3_WRITABLE, ctw3_config_payload, ctw3_mode_payload,
-    decode_ctw3_config, parse_ctw3_ble_response,
+    CTW3_CONFIG_OFFSET, CTW3_WRITABLE, DRINK_LOG_KEEP_S, apply_ctw3_drinks,
+    ctw3_config_payload, ctw3_mode_payload, decode_ctw3_config, decode_ctw3_drinks,
+    parse_ctw3_ble_response,
 )
 from petkit_local.devices.ble.framing import (
     _ble_decode_data, _ble_unframe, _iter_ble_frames, BLE_FRAME_HEADER,
     BLE_FRAME_HEADER_LEN, BLE_FRAME_TRAILER, BLE_SENDABLE, BLE_TYPE_REQUEST,
-    CMD_DEVICE_STATUS, CMD_GET_CONFIG, CMD_GET_STATE, CMD_RESET_FILTER,
+    CMD_DEVICE_STATUS, CMD_DRINK_LOG, CMD_GET_CONFIG, CMD_GET_STATE, CMD_RESET_FILTER,
     CMD_SET_CONFIG, CMD_SET_MODE, FOUNTAIN_MODES, ble_command_frame, build_ble_frame,
 )
 from petkit_local.devices.ble.registry import (
@@ -171,6 +172,10 @@ __all__ = [
     "parse_ctw3_ble_response",
     "parse_w5_ble_response",
     "parser_for",
+    "CMD_DRINK_LOG",
+    "DRINK_LOG_KEEP_S",
+    "apply_ctw3_drinks",
+    "decode_ctw3_drinks",
     "w5_config_payload",
     "w5_mode_payload",
 ]

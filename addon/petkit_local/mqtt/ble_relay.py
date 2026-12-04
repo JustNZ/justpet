@@ -23,7 +23,7 @@ import time
 import urllib.parse
 from typing import TYPE_CHECKING
 
-from petkit_local.devices.ble import ble_command_frame, parser_for
+from petkit_local.devices.ble import apply_ctw3_drinks, ble_command_frame, parser_for
 from petkit_local.devices.ble.framing import _iter_ble_frames
 from petkit_local.utils.dicts import dig
 
@@ -453,6 +453,10 @@ class BLERelay:
 
         parse = parser_for(ble_dev.ble_type)
         fragment = parse(content) if parse is not None else {}
+        # A drink log is records, not a section to merge into: it is folded in
+        # (deduplicated) below, and it is not a reading -- a session that has
+        # delivered only the log is still waiting for the status.
+        drinks = fragment.pop("drinkLog", None)
         if fragment:
             for section, vals in fragment.items():
                 ble_dev.state.setdefault(section, {}).update(vals)
@@ -461,7 +465,15 @@ class BLERelay:
             log.info("Decoded %s (id=%d) from parent %d: %s",
                      ble_dev.ble_type.upper(), ble_dev.petkit_id,
                      device.petkit_id, json.dumps(fragment)[:120])
-        else:
+        if ble_dev.ble_type == "ctw3":
+            # Every frame, so "today" rolls over at midnight without a drink.
+            apply_ctw3_drinks(ble_dev.state, drinks or [])
+            if drinks:
+                ble_dev.last_seen = time.time()
+                self._ble_registry.mark_dirty()
+                log.info("CTW3 (id=%d) drink log from parent %d: %d record(s)",
+                         ble_dev.petkit_id, device.petkit_id, len(drinks))
+        if not fragment and not drinks:
             # Not a status frame, or one we cannot read. Either way, name what
             # came back: a write is answered with a bare `01` on its own cmd,
             # or a short 251/252, and dropping those in silence left "the

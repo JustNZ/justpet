@@ -1454,7 +1454,11 @@ def _paired_ctw3_app():
     copy drifts the moment the decoder learns a field, and then this fixture
     reports an entity as unresolvable that a live accessory would fill.
     """
-    from petkit_local.devices.ble import BLERegistry, parse_ctw3_ble_response
+    import time
+
+    from petkit_local.devices.ble import (
+        BLERegistry, apply_ctw3_drinks, parse_ctw3_ble_response,
+    )
 
     from .test_ble_accessories import CTW3_CMD230
 
@@ -1468,6 +1472,7 @@ def _paired_ctw3_app():
     dev.state = parse_ctw3_ble_response(
         {"device": {"mac": "aabbccddeeff"},
          "payload": [{"cmd": 230, "data": CTW3_CMD230}]})
+    apply_ctw3_drinks(dev.state, [[int(time.time()) - 60, 30]])
     dev.last_seen = 1785625866
     app["ble_registry"] = ble
     return app, reg, ble
@@ -1494,7 +1499,7 @@ async def test_the_accessory_view_carries_everything_its_panel_needs():
         for e in valued:
             assert e["value"] is not None, e["key"]
         assert any(e["component"] == "button" for e in a["entities"])
-        assert sum(1 for e in a["entities"] if e["settable"]) == 12
+        assert sum(1 for e in a["entities"] if e["settable"]) == 14
     finally:
         await c.close()
 

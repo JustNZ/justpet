@@ -9,13 +9,16 @@ separation exists to prevent (`w5.py` holds the other half).
 from __future__ import annotations
 
 import logging
+import time
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from petkit_local.devices.base import Refused
 from petkit_local.devices.ble.framing import (
-    CMD_DEVICE_STATUS, CMD_GET_CONFIG, CMD_GET_STATE, CMD_SET_CONFIG, CMD_SET_MODE,
-    FOUNTAIN_MODES, _iter_ble_frames,
+    CMD_DEVICE_STATUS, CMD_DRINK_LOG, CMD_GET_CONFIG, CMD_GET_STATE, CMD_SET_CONFIG,
+    CMD_SET_MODE, FOUNTAIN_MODES, _iter_ble_frames,
 )
+from petkit_local.utils.timeutil import local_day_bounds
 
 if TYPE_CHECKING:
     from petkit_local.devices.ble.registry import BLEDevice
@@ -62,6 +65,17 @@ _CTW3_BYTE_FIELDS = {
     # Undecoded. Kept because it is the last byte of the short block and a
     # value nobody can see is a value nobody can explain.
     "moduleStatus": 25,
+}
+
+#: Bytes 26-29 of a status block: two LITTLE-endian shorts, unlike every
+#: other multi-byte field here. Inferred from 5,686 of the owner's frames
+#: (2026-12-01..04): the first sits at ~1450 whatever happens, the second
+#: follows it while nobody is there (median 1467) and climbs to 4095 whenever
+#: `detectStatus` is set (median 2588) -- the pet sensor's baseline and its
+#: live reading. Diagnostic only; nothing decides on them.
+_CTW3_LE_FIELDS = {
+    "detectBaseline": 26,
+    "detectLevel": 28,
 }
 
 #: Multi-byte fields as `(offset, width)`, big-endian.
@@ -134,6 +148,9 @@ def _decode_ctw3_status(data: bytes) -> dict[str, dict[str, int]]:
     states: dict[str, int] = {name: data[off] for name, off in _CTW3_BYTE_FIELDS.items()}
     for name, (off, width) in _CTW3_INT_FIELDS.items():
         states[name] = int.from_bytes(data[off:off + width], "big")
+    for name, off in _CTW3_LE_FIELDS.items():
+        if len(data) >= off + 2:
+            states[name] = int.from_bytes(data[off:off + 2], "little")
 
     # A mode outside 1/2 is the smart cycle's sleep half, not a new mode. Drop
     # the key rather than store it: the caller merges, so absence keeps what was
@@ -156,19 +173,78 @@ def _decode_ctw3_status(data: bytes) -> dict[str, dict[str, int]]:
     return {"states": states, "consumables": consumables}
 
 
-def parse_ctw3_ble_response(content: Any) -> dict[str, dict[str, Any]]:
+def decode_ctw3_drinks(data: bytes) -> list[list[int]]:
+    """A cmd-251 block as `[[start_epoch, seconds], ...]`.
+
+    Each record is six bytes: a big-endian UTC epoch and a big-endian duration
+    in seconds -- `6b129e02 0056` is 2026-12-04 11:03:30 UTC, 86 s. Read off
+    the owner's captures (107 distinct records, 2026-12-01..04), where every
+    start lands minutes before the frame carrying it and the one record whose
+    window covers a status frame with `detectStatus` set is the cat at the
+    bowl. A trailing partial record is dropped, never padded.
+    """
+    return [[int.from_bytes(data[i:i + 4], "big"), int.from_bytes(data[i + 4:i + 6], "big")]
+            for i in range(0, len(data) - len(data) % 6, 6)]
+
+
+#: How long a drink stays in the stored log. Long enough to deduplicate a
+#: record the fountain sends again, or a second parent relays too (the owner's
+#: D4 relays the same CTW3 as the D3), and to answer "today" across midnight.
+DRINK_LOG_KEEP_S = 2 * 86400
+
+
+def apply_ctw3_drinks(state: dict[str, Any], records: list[list[int]],
+                      now: float | None = None) -> None:
+    """Fold drink records into `state` and recompute `state["drinking"]`.
+
+    Records are keyed on their start time, so the same drink relayed twice --
+    by a second parent, or again after a dropped session -- counts once.
+    Called on EVERY frame, not only on a 251: "today" is cut at local midnight
+    (`local_day_bounds`), and a summary recomputed only when a cat drinks would
+    carry yesterday's count into the morning.
+    """
+    now = time.time() if now is None else now
+    log_ = {int(r[0]): int(r[1]) for r in state.get("drinkLog") or []
+            if isinstance(r, (list, tuple)) and len(r) == 2}
+    for start, secs in records:
+        log_[int(start)] = int(secs)
+    keep = sorted((t, s) for t, s in log_.items() if t >= now - DRINK_LOG_KEEP_S)
+    if not keep and "drinkLog" not in state:
+        return
+    state["drinkLog"] = [[t, s] for t, s in keep]
+
+    start_ts, end_ts, _ = local_day_bounds(now=now)
+    today = [s for t, s in keep if start_ts <= t < end_ts]
+    drinking: dict[str, Any] = {"todayCount": len(today), "todaySeconds": sum(today)}
+    if keep:
+        last_t, last_s = keep[-1]
+        drinking["lastStart"] = datetime.fromtimestamp(last_t, timezone.utc).isoformat()
+        drinking["lastSeconds"] = last_s
+    else:
+        # Older than the log keeps: say nothing rather than a stale "last".
+        drinking["lastStart"] = None
+        drinking["lastSeconds"] = None
+    state["drinking"] = drinking
+
+
+def parse_ctw3_ble_response(content: Any) -> dict[str, Any]:
     """Decode a CTW3 `ble_response` into the state its entities read.
 
     Same contract as `parse_w5_ble_response`: an empty dict means nothing was
-    decodable, and the caller leaves the previous state alone.
+    decodable, and the caller leaves the previous state alone. One addition:
+    a cmd-251 drink log comes back as `drinkLog`, a LIST of records rather
+    than a section to merge -- the caller folds it in with `apply_ctw3_drinks`.
 
     cmd 211 is the settings block, as on the W5 family, and a CTW3 does answer
     it over the relay — see the capture in the branch below. Its settings also
     arrive as the tail of a long cmd-230, so both paths decode the same block.
     """
-    result: dict[str, dict[str, Any]] = {"states": {}, "consumables": {}}
+    result: dict[str, Any] = {"states": {}, "consumables": {}, "drinkLog": []}
     for cmd, data in _iter_ble_frames(content):
         if not data:
+            continue
+        if cmd == CMD_DRINK_LOG:
+            result["drinkLog"].extend(decode_ctw3_drinks(data))
             continue
         if cmd in (CMD_DEVICE_STATUS, CMD_GET_STATE):
             dec = _decode_ctw3_status(data)
@@ -248,6 +324,11 @@ _CTW3_CONFIG_FIELDS = {
     "ctw3_sleep_time": "sleepTime",
     "ctw3_smart_work": "smartWorkingTime",
     "ctw3_smart_sleep": "smartSleepTime",
+    # The pump runs only while a pet is at the bowl -- one switch per working
+    # mode, bytes 10 and 11 of the block (`CTW3DataConvertor`, app 13.8.1).
+    # Both on on the owner's fountain in all 5,638 long status frames.
+    "ctw3_smart_induction": "smartInductiveSwitch",
+    "ctw3_battery_induction": "batteryInductiveSwitch",
 }
 
 CTW3_WRITABLE = (frozenset(_CTW3_MODE_FIELDS) | frozenset(_CTW3_CONFIG_FIELDS)

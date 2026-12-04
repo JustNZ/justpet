@@ -25,6 +25,15 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.8.1
+
+The CTW3's drinking log (BLE cmd 251, 6-byte records: big-endian UTC epoch +
+seconds) is decoded, deduplicated by start time across relaying parents and
+summarised per local day (`devices/ble/ctw3.py::apply_ctw3_drinks`). Also
+exposed: both induction switches of the settings block, and status bytes 26-29
+as the pet sensor's baseline/level (little-endian, inferred). Battery work time
+steps by 1 s. A log-only frame does not end the relay session.
+
 ## Release 2.8.0
 
 The panel is open to every Home Assistant user (`panel_admin: false`) with two
@@ -97,8 +106,8 @@ Raw telemetry and existing Home Assistant entity identities are preserved.
 
 ## Packaging
 
-The fork's add-on version is `2.8.0`, published as
-`ghcr.io/justnz/petkit-local:2.8.0` by the existing multi-architecture release
+The fork's add-on version is `2.8.1`, published as
+`ghcr.io/justnz/petkit-local:2.8.1` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

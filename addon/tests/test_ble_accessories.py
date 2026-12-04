@@ -676,9 +676,14 @@ def test_the_ctw3_entities_read_what_the_decoder_writes():
     A button is exempt and has to be: it names no path because it is an action,
     not a reading.
     """
+    import time
+
+    from petkit_local.devices.ble import apply_ctw3_drinks
     from petkit_local.ha.entities.ble import get_ble_entities
 
+    # As the relay builds it: the sections merged, the drink log folded in.
     fragment = _ctw3()
+    apply_ctw3_drinks(fragment, [[int(time.time()) - 60, 30]])
     for entity in get_ble_entities("ctw3"):
         if entity.component == "button":
             assert not entity.value_path, entity.key

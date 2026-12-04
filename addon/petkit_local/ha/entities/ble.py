@@ -120,9 +120,11 @@ CTW3_ENTITIES = [
     EntityDef(component="switch", key="ctw3_child_lock", name="Child Lock",
               value_path="states.childLock", icon="mdi:lock",
               entity_category="config"),
+    # Step 1, not 15: the owner's fountain reports 25, which a 15-second grid
+    # could display but never set back.
     EntityDef(component="number", key="ctw3_energy_interval", name="Battery Work Time",
               value_path="states.energyInterval", unit="s", icon="mdi:timer-outline",
-              min_value=15, max_value=3600, step=15, entity_category="config"),
+              min_value=1, max_value=3600, step=1, entity_category="config"),
     EntityDef(component="number", key="ctw3_sleep_time", name="Battery Sleep Time",
               value_path="states.sleepTime", unit="s", icon="mdi:timer-sand",
               min_value=60, max_value=7200, step=60, entity_category="config"),
@@ -132,8 +134,30 @@ CTW3_ENTITIES = [
     EntityDef(component="number", key="ctw3_smart_sleep", name="Smart Mode Rest Time",
               value_path="states.smartSleepTime", unit="min", icon="mdi:timer-sand",
               min_value=1, max_value=60, step=1, entity_category="config"),
+    # Pump only while a pet is at the bowl, per working mode.
+    EntityDef(component="switch", key="ctw3_smart_induction", name="Smart Mode Induction",
+              value_path="states.smartInductiveSwitch", icon="mdi:motion-sensor",
+              entity_category="config"),
+    EntityDef(component="switch", key="ctw3_battery_induction", name="Battery Mode Induction",
+              value_path="states.batteryInductiveSwitch", icon="mdi:motion-sensor",
+              entity_category="config"),
     EntityDef(component="button", key="ctw3_reset_filter", name="Reset Filter",
               icon="mdi:filter-check"),
+    # The fountain's own drinking log (cmd 251), deduplicated and cut at local
+    # midnight by `apply_ctw3_drinks`. Unlike `ctw3_drinking`, which is only
+    # true if a status frame happens to land mid-drink, these miss nothing.
+    EntityDef(component="sensor", key="ctw3_drinks_today", name="Drinks Today",
+              value_path="drinking.todayCount", icon="mdi:cup-water",
+              state_class="total_increasing"),
+    EntityDef(component="sensor", key="ctw3_drink_time_today", name="Drinking Time Today",
+              value_path="drinking.todaySeconds", unit="s", device_class="duration",
+              icon="mdi:timer-outline", state_class="total_increasing"),
+    EntityDef(component="sensor", key="ctw3_last_drink", name="Last Drink",
+              value_path="drinking.lastStart", device_class="timestamp",
+              icon="mdi:cup-water"),
+    EntityDef(component="sensor", key="ctw3_last_drink_duration", name="Last Drink Duration",
+              value_path="drinking.lastSeconds", unit="s", device_class="duration",
+              icon="mdi:timer-outline"),
     # Read-only: the pump is not something you switch, it is what the fountain
     # is doing right now.
     EntityDef(component="binary_sensor", key="ctw3_running", name="Pump Running",
@@ -179,6 +203,14 @@ CTW3_ENTITIES = [
     EntityDef(component="sensor", key="ctw3_supply_voltage", name="Supply Voltage",
               value_path="states.supplyVoltage", unit="mV",
               device_class="voltage", entity_category="diagnostic"),
+    # Inferred: the pet sensor's raw reading and its resting level (see
+    # `_CTW3_LE_FIELDS`). For "why did it (not) see the cat", nothing more.
+    EntityDef(component="sensor", key="ctw3_detect_level", name="Pet Sensor Level",
+              value_path="states.detectLevel", icon="mdi:motion-sensor",
+              entity_category="diagnostic"),
+    EntityDef(component="sensor", key="ctw3_detect_baseline", name="Pet Sensor Baseline",
+              value_path="states.detectBaseline", icon="mdi:motion-sensor",
+              entity_category="diagnostic"),
 ]
 
 

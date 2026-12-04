@@ -48,6 +48,10 @@ CMD_SET_MODE = 220          # power / mode. CTW3 adds a suspend byte.
 CMD_SET_CONFIG = 221        # the settings block, written whole
 CMD_RESET_FILTER = 222      # filter life back to 100%
 CMD_DEVICE_STATUS = 230     # status the accessory pushes unasked
+#: The drinking log a CTW3 hands its parent unasked: 6-byte records, see
+#: `ctw3.decode_ctw3_drinks`. The parent asks for it itself (D3 1.462
+#: "ble relay sub get event log info"); nothing here has to.
+CMD_DRINK_LOG = 251
 
 #: The commands we know how to build a frame for. Anything else is refused
 #: rather than sent as a frame whose length or payload we would be inventing.

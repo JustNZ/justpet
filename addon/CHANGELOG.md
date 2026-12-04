@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.8.1 — 2026-12-04
+
+The EverSweet Max Cordless (CTW3) now reports every drink, not just the ones
+that happen to coincide with a status update.
+
+### New
+
+- **Drinking statistics for the CTW3.** New sensors Drinks Today, Drinking
+  Time Today, Last Drink and Last Drink Duration, taken from the fountain's own
+  drinking log. A drink relayed by two parents counts once, and today starts
+  at local midnight.
+- **Induction switches.** Smart Mode Induction and Battery Mode Induction make
+  the pump run only while a pet is at the bowl.
+- **Pet sensor diagnostics.** Pet Sensor Level and Pet Sensor Baseline show
+  the raw reading behind the Drinking sensor.
+
+### Fixed
+
+- **Battery Work Time** can now be set to any second. It used to step by 15,
+  so a fountain reporting 25 seconds could not be set back to that value.
+
 ## 2.8.0 — 2026-12-04
 
 Everyone in your household can now open JustPet, and Home shows your pets and

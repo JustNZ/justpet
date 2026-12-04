@@ -218,10 +218,11 @@
       "drinking": "Wird gerade getrunken",
       "running": "Wasser fließt",
       "lastDrink": "Zuletzt getrunken {{when}}",
-      "paused": "Pausiert",
       "drinks": "Heute getrunken",
       "filter": "Filter",
-      "battery": "Akku"
+      "battery": "Akku",
+      "smartIdle": "Smart-Modus · pumpt, wenn eine Katze kommt",
+      "idle": "Pumpe ruht"
     }
   },
   "actions": {

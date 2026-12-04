@@ -160,8 +160,11 @@ export function useSummary(device: PkDevice): Summary {
     else if (v.waterLow) headline = t('summary.fountain.waterLow');
     else if (v.drinking) headline = t('summary.fountain.drinking');
     else if (v.running) headline = t('summary.fountain.running');
+    // Powered but not pumping is not "paused": in smart mode the pump only
+    // runs while a cat is near, and between runs it rests.
+    else if (v.mode === 'smart') headline = t('summary.fountain.smartIdle');
     else if (v.lastDrink) headline = t('summary.fountain.lastDrink', { when: relativeTime(v.lastDrink) });
-    else headline = t('summary.fountain.paused');
+    else headline = t('summary.fountain.idle');
 
     const powerId = device.byKey[`${p}power`];
     const primary: Action | null = powerId

@@ -218,10 +218,11 @@
       "drinking": "Someone is drinking",
       "running": "Water is flowing",
       "lastDrink": "Last drink {{when}}",
-      "paused": "Paused",
       "drinks": "Drinks today",
       "filter": "Filter",
-      "battery": "Battery"
+      "battery": "Battery",
+      "smartIdle": "Smart mode · pumps when a cat comes by",
+      "idle": "Pump resting"
     }
   },
   "actions": {

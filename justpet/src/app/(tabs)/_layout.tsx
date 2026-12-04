@@ -17,6 +17,10 @@ export default function TabsLayout() {
     '--color-background',
   ]) as string[];
 
+  // Every tab sets `disableAutomaticContentInsets`: left to itself, iOS
+  // re-applies the automatic insets when a tab is shown again and leaves the
+  // page scrolled with its title under the status bar, out of reach. The
+  // pages clear the bars themselves (components/screen.tsx).
   return (
     <NativeTabs
       tintColor={active}
@@ -33,7 +37,7 @@ export default function TabsLayout() {
         labelVisibilityMode: 'labeled' as const,
       })}
     >
-      <NativeTabs.Trigger name="index">
+      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t('navigation.tabs.home')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={isIos ? 'pawprint' : undefined}
@@ -47,7 +51,7 @@ export default function TabsLayout() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="timeline">
+      <NativeTabs.Trigger name="timeline" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t('navigation.tabs.timeline')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={isIos ? 'clock.arrow.circlepath' : undefined}
@@ -63,6 +67,7 @@ export default function TabsLayout() {
 
       <NativeTabs.Trigger
         name="care"
+        disableAutomaticContentInsets
         // An empty string (not undefined) clears a badge already set on the
         // native tab item -- same note as in JustUs.
         unstable_nativeProps={{ badgeValue: care.due ? String(care.due) : '' }}
@@ -80,7 +85,7 @@ export default function TabsLayout() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="devices">
+      <NativeTabs.Trigger name="devices" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t('navigation.tabs.devices')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={isIos ? 'slider.horizontal.3' : undefined}
@@ -94,7 +99,7 @@ export default function TabsLayout() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="settings">
+      <NativeTabs.Trigger name="settings" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t('navigation.tabs.settings')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={isIos ? 'gearshape' : undefined}

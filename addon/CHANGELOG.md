@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.10.0 — 2026-12-04
+
+Push notifications for the JustPet app: hear about a cat's health, a fault or
+due maintenance on your phone, even while the app is closed.
+
+### New
+
+- **Push notifications.** Turn them on in the JustPet app under Settings and
+  pick what you want to hear about: **Health** (weight loss, soft stool, no or
+  unusually frequent litter visits), **Faults** (a device error, a device
+  offline for over 10 minutes, food blocked, a missed meal) and **Care due**
+  (refills, filters, desiccant, emptying the waste bin, cleaning the fountain).
+  Each push says what Home Assistant's own sensor says, sent once when it comes
+  on and not again for six hours. What was already on when you update stays
+  quiet. Pushes travel through Expo's push service to Apple; they carry the
+  device or cat name and a one-line message.
+
 ## 2.9.0 — 2026-12-04
 
 The litter box's own stool and urine analysis reaches Home Assistant, and the

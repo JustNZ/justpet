@@ -59,6 +59,13 @@
             "backgroundColor": "#141414"
           }
         }
+      ],
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#0f9488"
+        }
       ]
     ],
     "experiments": {

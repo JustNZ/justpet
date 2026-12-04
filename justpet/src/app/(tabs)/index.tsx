@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { LucideChevronRight, LucideWrench } from 'lucide-react-native';
-import { EmptyState, Skeleton, Text } from 'panelui-native';
+import { Text } from 'panelui-native';
 import { useCSSVariable } from 'uniwind';
 import { useCare } from '../../devices/maintenance';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { DeviceCard } from '../../components/device-card';
+import { DeviceGrid } from '../../components/device-tile';
+import { EmptyNote, HomeSkeleton } from '../../components/placeholders';
 import { TodayCard } from '../../components/home/today-card';
 import { PetStrip } from '../../components/pet-strip';
 import { useAddon } from '../../addon/store';
@@ -35,18 +36,9 @@ export default function Home() {
   return (
     <Screen title={t(greetingKey())} subtitle={t('home.subtitle')}>
       {!loaded ? (
-        <View className="gap-3">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-44 rounded-2xl" />
-          <Skeleton className="h-44 rounded-2xl" />
-        </View>
+        <HomeSkeleton />
       ) : devices.length === 0 ? (
-        <EmptyState variant="card">
-          <EmptyState.Header>
-            <EmptyState.Title>{t('home.emptyTitle')}</EmptyState.Title>
-            <EmptyState.Description>{t('home.emptyBody')}</EmptyState.Description>
-          </EmptyState.Header>
-        </EmptyState>
+        <EmptyNote title={t('home.emptyTitle')} body={t('home.emptyBody')} />
       ) : (
         <>
           <CareBanner />
@@ -57,11 +49,7 @@ export default function Home() {
           ) : null}
           {machines.length ? (
             <Section title={t('home.devices')}>
-              <View className="gap-3">
-                {machines.map((d) => (
-                  <DeviceCard key={d.id} device={d} />
-                ))}
-              </View>
+              <DeviceGrid devices={machines} />
             </Section>
           ) : null}
         </>

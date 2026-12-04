@@ -165,6 +165,25 @@
       "panel": "Petrol",
       "moon": "Indigo",
       "grass": "Grün"
+    },
+    "push": {
+      "title": "Benachrichtigungen",
+      "enable": "Benachrichtigungen",
+      "enableHint": "Vom Add-on, auch wenn die App geschlossen ist.",
+      "health": "Gesundheit",
+      "healthHint": "Gewichtsverlust, weicher Kot, kein oder auffällig häufiger Klogang",
+      "fault": "Störungen",
+      "faultHint": "Gerätefehler, offline, Futter blockiert, Mahlzeit ausgefallen",
+      "care": "Pflege fällig",
+      "careHint": "Nachfüllen, Filter, Trockenmittel, Behälter leeren, Reinigung",
+      "denied": "Benachrichtigungen sind für JustPet in den iOS-Einstellungen ausgeschaltet.",
+      "openSettings": "Einstellungen öffnen",
+      "failed": "Anmeldung fehlgeschlagen: {{error}}",
+      "unavailable": "Auf diesem Gerät nicht verfügbar.",
+      "test": "Testnachricht senden",
+      "testSent": "Testnachricht gesendet",
+      "testFailed": "Testnachricht fehlgeschlagen",
+      "addonTooOld": "Das Add-on ist zu alt – bitte auf 2.10 oder neuer aktualisieren."
     }
   },
   "format": {
@@ -341,7 +360,7 @@
       "fault": "Störungen"
     },
     "emptyTitle": "Nichts los an diesem Tag",
-    "emptyBody": "Für diesen Tag und diese Auswahl gibt es keine Ereignisse.",
+    "emptyBody": "Sobald eine Katze das Klo besucht, frisst oder trinkt, erscheint es hier.",
     "unavailableTitle": "Verlauf nicht erreichbar",
     "unavailableBody": "Das petkit-local Add-on konnte über Home Assistant (Ingress) nicht erreicht werden. Läuft es, und ist es in der Seitenleiste sichtbar?",
     "forbidden": "Dein Home-Assistant-Benutzer darf den Verlauf nicht öffnen.",
@@ -349,14 +368,17 @@
     "softStool": "Weicher Kot",
     "stool": "Kot ×{{n}}",
     "urine": "Urin ×{{n}}",
-    "highlights": "Highlights des Tages",
-    "sum": {
-      "toileting": "Klobesuche",
-      "feeding": "Fütterungen",
-      "drinking": "Trinken",
-      "cleaning": "Reinigungen",
-      "issues": "Auffällig"
-    }
+    "emptyToday": "Heute ist noch nichts passiert",
+    "emptyFiltered": "Für diese Auswahl gibt es an diesem Tag nichts – probier einen anderen Filter.",
+    "pickDay": "Tag wählen",
+    "filter": "Filter",
+    "filterPet": "Katze",
+    "filterKind": "Art",
+    "filterDone": "Fertig",
+    "events": "{{n}} Ereignisse",
+    "legendLitter": "Klo",
+    "legendFood": "Futter",
+    "legendSoft": "Weicher Kot"
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",
@@ -512,13 +534,15 @@
   "today": {
     "litter": "Klo",
     "food": "Futter g",
-    "water": "Trinken",
-    "waterAll": "Wasser (alle Katzen)",
     "noVisitYet": "{{name}} war heute noch nicht auf dem Klo.",
     "softStool": "{{name}} hatte zuletzt auffällig oft weichen Kot.",
     "weightDown": "{{name}}s Gewicht ist um {{pct}} % gesunken.",
     "weightUp": "{{name}}s Gewicht ist um {{pct}} % gestiegen.",
     "lessFood": "Für {{name}} wurden heute erst {{g}} g von {{plan}} g ausgegeben.",
-    "lessWater": "Heute erst {{n}}× getrunken – sonst etwa {{avg}}× am Tag."
+    "lessWater": "Heute erst {{n}}× getrunken – sonst etwa {{avg}}× am Tag.",
+    "waterTitle": "Wasser",
+    "waterAllCats": "alle Katzen zusammen",
+    "waterUsual": "alle Katzen · sonst ~{{n}}× am Tag",
+    "drinks": "getrunken"
   }
 }

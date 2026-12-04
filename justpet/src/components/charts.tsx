@@ -109,7 +109,18 @@ export function DailyBars({
 }
 
 /** A daily line, e.g. weight; days without a value are left out. */
-export function DailyLine({ data, dataKey, aspectRatio = 2.4 }: { data: Row[]; dataKey: string; aspectRatio?: number }) {
+export function DailyLine({
+  data,
+  dataKey,
+  aspectRatio = 2.4,
+  color,
+}: {
+  data: Row[];
+  dataKey: string;
+  aspectRatio?: number;
+  /** A series colour of its own, e.g. a cat's (`petColor`); else the theme's. */
+  color?: string;
+}) {
   const points = compact(data).filter((r) => typeof r[dataKey] === 'number');
   if (points.length < 2) return null;
   const values = points.map((r) => r[dataKey] as number);
@@ -120,8 +131,8 @@ export function DailyLine({ data, dataKey, aspectRatio = 2.4 }: { data: Row[]; d
   return (
     <LineChart data={points} xDataKey="label" aspectRatio={aspectRatio} yDomain={[lo - pad, hi + pad]} curve="monotone">
       <LineChart.Grid />
-      <LineChart.Area dataKey={dataKey} />
-      <LineChart.Line dataKey={dataKey} />
+      <LineChart.Area dataKey={dataKey} color={color} />
+      <LineChart.Line dataKey={dataKey} color={color} />
       <LineChart.XAxis />
       <LineChart.Tooltip />
     </LineChart>

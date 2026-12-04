@@ -23,6 +23,7 @@ import { Screen, Section } from '../../components/screen';
 import type { PkDevice } from '../../ha/petkit';
 import { useDevice, useHA } from '../../ha/store';
 import { formatState } from '../../lib/format';
+import { petColor } from '../../lib/names';
 import { shareVetReport } from '../../lib/vet-report';
 
 /** HA pet sensors shown as tiles; the history covers the rest. */
@@ -79,6 +80,8 @@ function PetBody({ pet }: { pet: PkDevice }) {
   const [historyMissing, setHistoryMissing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const petId = petIdOf(pet);
+  // Her own colour, the one her avatar wears, on her charts.
+  const color = petColor(petId);
   const [warn, fg] = useCSSVariable(['--color-warning', '--color-foreground']) as string[];
 
   const v = (key: string) => {
@@ -211,11 +214,11 @@ function PetBody({ pet }: { pet: PkDevice }) {
                       })
                 }
               >
-                <DailyLine data={rows} dataKey="weight" />
+                <DailyLine data={rows} dataKey="weight" color={color} />
               </ChartCard>
 
               <ChartCard title={t('pet.chartVisits')} value={t('pet.perDay', { n: avg('visits').toFixed(1) })}>
-                <DailyBars data={rows} keys={[{ key: 'visits', colorIndex: 1 }]} />
+                <DailyBars data={rows} keys={[{ key: 'visits', color }]} />
               </ChartCard>
 
               {analysed ? (

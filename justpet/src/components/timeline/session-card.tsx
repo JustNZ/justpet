@@ -13,9 +13,47 @@ import { useCSSVariable } from 'uniwind';
 import { useAddon } from '../../addon/store';
 import type { TimelineSession } from '../../addon/types';
 import { PetAvatar } from '../pet-avatar';
+import { isMinorEvent } from '../../lib/event-labels';
 import { facts, hasVideo, hhmm, kindOf, subtitleOf, thumbPath, titleOf, TONE_VAR } from './present';
 
 export function SessionCard({ s, last }: { s: TimelineSession; last: boolean }) {
+  if (isMinorEvent(s.kind, s.label) && !hasVideo(s.media) && !s.media?.snapshot_url) {
+    return <MinorRow s={s} last={last} />;
+  }
+  return <FullCard s={s} last={last} />;
+}
+
+/**
+ * A step nobody needs to read about -- the light switching itself on, a
+ * system report -- as one quiet line on the rail, so visits and meals stand
+ * out. Still tappable for the curious.
+ */
+function MinorRow({ s, last }: { s: TimelineSession; last: boolean }) {
+  const rail = useCSSVariable('--color-border') as string | undefined;
+  return (
+    <Pressable
+      className="flex-row gap-3"
+      onPress={() => router.push({ pathname: '/event/[id]', params: { id: String(s.id) } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${hhmm(s.display_ts ?? s.ts)} ${titleOf(s)}`}
+    >
+      <View className="w-12 items-center">
+        <Text size="xs" muted className="pt-1">
+          {hhmm(s.display_ts ?? s.ts)}
+        </Text>
+        {!last ? <View className="mt-1 w-px flex-1" style={{ backgroundColor: rail }} /> : null}
+      </View>
+      <View className="mb-3 flex-1 flex-row items-center gap-2 pt-0.5">
+        <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: rail }} />
+        <Text size="sm" muted numberOfLines={1} className="flex-1">
+          {[titleOf(s), s.device_name].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function FullCard({ s, last }: { s: TimelineSession; last: boolean }) {
   const { t } = useTranslation();
   const { thumb } = useAddon();
   const k = kindOf(s);

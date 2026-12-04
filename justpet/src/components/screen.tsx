@@ -6,6 +6,9 @@ import { Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHA } from '../ha/store';
 
+/** The floating iOS tab bar's height above the home indicator. */
+const TAB_BAR = 60;
+
 /**
  * A scrolling page: optional large title, pull-to-refresh, and the connection
  * banner. Clears the navigation header on pages that have one (`withHeader`),
@@ -41,22 +44,19 @@ export function Screen({
   const { refresh } = useHA();
   const [refreshing, setRefreshing] = useState(false);
 
-  // On iOS, NativeTabs (react-native-screens) sets the first ScrollView of
-  // each tab to adjust its content insets automatically -- overriding
-  // `contentInsetAdjustmentBehavior` below -- so the status bar and the
-  // floating tab bar are already cleared there. Adding `insets.top` on top of
-  // that counted the status bar twice: 62 pt of empty space above every title.
+  // The tabs turn off NativeTabs' automatic content insets (see
+  // app/(tabs)/_layout.tsx), so a tab page clears the status bar and the
+  // floating iOS tab bar itself.
   const paddingTop = withHeader
     ? (Platform.OS === 'ios' ? (headerHeight > 0 ? headerHeight : insets.top + 44) : 0) + 10
-    : Platform.OS === 'ios'
-      ? 10
-      : insets.top + 10;
+    : insets.top + 10;
+  const paddingBottom = insets.bottom + (!withHeader && Platform.OS === 'ios' ? TAB_BAR : 0) + 40;
 
   return (
     <ScrollView
       className={cn('flex-1 bg-background', className)}
       contentContainerClassName="gap-4 px-5"
-      contentContainerStyle={{ paddingTop, paddingBottom: insets.bottom + 40 }}
+      contentContainerStyle={{ paddingTop, paddingBottom }}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
       refreshControl={

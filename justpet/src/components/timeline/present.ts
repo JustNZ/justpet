@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import type { MediaSlots, TimelineSession } from '../../addon/types';
+import { translateLabel } from '../../lib/event-labels';
 import i18n from '../../lib/i18n';
 
 export type KindTone = 'primary' | 'info' | 'success' | 'warning' | 'danger' | 'muted';
@@ -55,14 +56,17 @@ export function titleOf(s: TimelineSession): string {
       : i18n.t('timeline.visitUnknown');
   }
   if (s.kind === 'pet' && s.pet_name) return i18n.t('timeline.petSeen', { name: s.pet_name });
-  return i18n.t(`timeline.kinds.${s.kind}`, { defaultValue: s.label ?? i18n.t('timeline.kinds.other') });
+  return i18n.t(`timeline.kinds.${s.kind}`, {
+    defaultValue: translateLabel(s.label) ?? i18n.t('timeline.kinds.other'),
+  });
 }
 
 /** The add-on's precise label, when it says more than the title. */
 export function subtitleOf(s: TimelineSession): string | null {
   if (s.kind === 'visit' || !s.label) return null;
+  const label = translateLabel(s.label);
   // An unknown kind already falls back to the label as its title.
-  return s.label === titleOf(s) ? null : s.label;
+  return label === titleOf(s) ? null : label;
 }
 
 /** "14:05" from epoch seconds, without Intl (see lib/format.ts). */

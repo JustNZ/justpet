@@ -50,6 +50,9 @@ petkit_local/
 │                  appkeys.py the app[...] contract · hub.py event ring/WS · static/ · templates/
 ├── patchers/      on-device patches: cacert · mqtt · cloud · camera · ssh
 ├── ai/pets.py     pet CRUD + the face photos the device's NPU matches against
+├── notify/        push to the JustPet app: rules.py (what is an alert, read from the
+│                  documents the HA entities read) · watch.py (edge-triggered loop)
+│                  tokens.py · expo.py (the only call out, and only with a push due)
 └── utils/         const · crypto · capture · jsonio · paths · coerce · dicts · timeutil
 ```
 

@@ -25,6 +25,18 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.10.0
+
+Push notifications for the JustPet app (`notify/`). `rules.py` reads the same
+documents the HA entities read (`HAPublisher.state_document`, a pet's
+`pet_alert_state`, a BLE accessory's state) by `EntityDef.value_path`: every
+`problem` binary sensor, the `error` sensor, the consumable countdowns at zero,
+and a device offline for 10 minutes. `watch.py` is edge-triggered on
+`notify_state.json` with a six-hour cooldown per alert; the first pass only
+records. Tokens live in `push_tokens.json` (`/api/push/*`, open to household
+members); delivery is Expo's push API, which drops tokens it reports
+`DeviceNotRegistered`.
+
 ## Release 2.9.0
 
 The T5's waste analysis (`clean_over`: `ph`, `urine_bolus`, `soft_stools`,

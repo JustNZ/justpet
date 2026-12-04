@@ -1,0 +1,141 @@
+{
+  "common": {
+    "run": "Ausführen",
+    "failed": "Fehlgeschlagen",
+    "triggered": "{{name}} ausgelöst",
+    "decrease": "{{name}} verringern",
+    "increase": "{{name}} erhöhen",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "navigation": {
+    "tabs": { "home": "Zuhause", "devices": "Geräte", "settings": "Einstellungen" }
+  },
+  "auth": {
+    "tagline": "Deine PetKit-Geräte, lokal über Home Assistant.",
+    "serverLabel": "Home Assistant",
+    "serverPlaceholder": "https://homeassistant.local:8123",
+    "serverHint": "Dieselbe Adresse wie in der Home-Assistant-App.",
+    "tokenLabel": "Long-Lived Access Token",
+    "tokenHint": "In Home Assistant: Profil → Sicherheit → Langlebige Zugangstoken.",
+    "signIn": "Mit Home Assistant anmelden",
+    "signInToken": "Mit Token verbinden",
+    "useToken": "Stattdessen einen Token verwenden",
+    "useOAuth": "Doch normal anmelden",
+    "failedTitle": "Anmeldung fehlgeschlagen",
+    "errors": {
+      "missingClientId": "extra.haClientId fehlt in app.json.",
+      "enterUrl": "Bitte die Adresse von Home Assistant eingeben.",
+      "invalidUrl": "„{{url}}“ ist keine gültige Adresse.",
+      "unreachable": "Home Assistant ist nicht erreichbar ({{reason}}).",
+      "rejected": "Anmeldung abgelehnt ({{status}}).",
+      "stateMismatch": "Die Antwort passt nicht zur Anfrage.",
+      "noCode": "Home Assistant hat keinen Code geliefert.",
+      "enterToken": "Bitte einen Token eingeben.",
+      "tokenRejected": "Der Token wurde abgelehnt.",
+      "unexpected": "Unerwartete Antwort von Home Assistant ({{status}}).",
+      "expired": "Sitzung abgelaufen.",
+      "notSignedIn": "Nicht angemeldet."
+    }
+  },
+  "connection": {
+    "expiredTitle": "Anmeldung abgelaufen",
+    "expiredBody": "Home Assistant hat die Sitzung nicht mehr angenommen.",
+    "relogin": "Neu anmelden",
+    "offlineTitle": "Keine Verbindung zu Home Assistant",
+    "offlineBody": "Es wird automatisch erneut versucht.",
+    "status": {
+      "connected": "Verbunden",
+      "connecting": "Verbinde …",
+      "disconnected": "Getrennt",
+      "auth_failed": "Anmeldung abgelaufen"
+    }
+  },
+  "home": {
+    "morning": "Guten Morgen",
+    "day": "Hallo",
+    "evening": "Guten Abend",
+    "subtitle": "So geht es deinen Tieren.",
+    "pets": "Tiere",
+    "devices": "Geräte",
+    "emptyTitle": "Keine PetKit-Geräte gefunden",
+    "emptyBody": "Home Assistant kennt noch keine Geräte von petkit-local. Läuft das Add-on, und ist MQTT eingerichtet?"
+  },
+  "kinds": {
+    "pet": "Haustier",
+    "litter": "Katzenklo",
+    "feeder": "Futterautomat",
+    "fountain": "Trinkbrunnen",
+    "purifier": "Luftreiniger",
+    "other": "Gerät"
+  },
+  "kindsPlural": {
+    "pet": "Tiere",
+    "litter": "Katzenklos",
+    "feeder": "Futterautomaten",
+    "fountain": "Trinkbrunnen",
+    "purifier": "Luftreiniger",
+    "other": "Weitere Geräte"
+  },
+  "device": {
+    "notFound": "Gerät nicht gefunden",
+    "actions": "Aktionen",
+    "status": "Status",
+    "controls": "Steuerung",
+    "settings": "Einstellungen ({{count}})",
+    "diagnostics": "Diagnose ({{count}})"
+  },
+  "pet": {
+    "notFound": "Tier nicht gefunden",
+    "lastVisit": "Zuletzt auf dem Klo {{when}}",
+    "today": "Heute",
+    "weight": "Gewicht",
+    "change": "Veränderung",
+    "overview": "Überblick",
+    "flagBody": "Verglichen mit dem eigenen Verlauf von {{name}}.",
+    "flags": {
+      "weight_loss": "Gewichtsverlust",
+      "no_visit": "Seit 24 h nicht auf dem Klo",
+      "frequent_visits": "Auffällig häufig auf dem Klo"
+    },
+    "tiles": {
+      "visits_today": "Klo-Besuche heute",
+      "visits_24h": "Besuche (24 h)",
+      "usual_visits": "Üblich pro Tag",
+      "weight_7d": "Gewicht (typisch, 7 Tage)",
+      "weight_change": "Gewichtsveränderung",
+      "last_visit_weight": "Gewicht beim letzten Besuch",
+      "last_visit_duration": "Dauer des letzten Besuchs",
+      "last_device_used": "Zuletzt benutzt"
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "homeAssistant": "Home Assistant",
+    "server": "Server",
+    "status": "Status",
+    "login": "Anmeldung",
+    "loginToken": "Token",
+    "loginOAuth": "Home-Assistant-Login",
+    "devices": "PetKit-Geräte",
+    "appearance": "Darstellung",
+    "darkMode": "Dunkles Design",
+    "logout": "Abmelden"
+  },
+  "format": {
+    "justNow": "gerade eben",
+    "unavailable": "nicht verfügbar",
+    "on": "An",
+    "off": "Aus",
+    "binary": {
+      "problem": ["Problem", "OK"],
+      "connectivity": ["Verbunden", "Getrennt"],
+      "door": ["Offen", "Geschlossen"],
+      "occupancy": ["Belegt", "Frei"],
+      "presence": ["Anwesend", "Abwesend"],
+      "running": ["Läuft", "Aus"],
+      "moving": ["In Bewegung", "Ruhig"],
+      "battery": ["Niedrig", "Normal"]
+    }
+  }
+}

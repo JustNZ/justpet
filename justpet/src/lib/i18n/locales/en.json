@@ -1,0 +1,141 @@
+{
+  "common": {
+    "run": "Run",
+    "failed": "Failed",
+    "triggered": "{{name}} triggered",
+    "decrease": "Decrease {{name}}",
+    "increase": "Increase {{name}}",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "navigation": {
+    "tabs": { "home": "Home", "devices": "Devices", "settings": "Settings" }
+  },
+  "auth": {
+    "tagline": "Your PetKit devices, locally through Home Assistant.",
+    "serverLabel": "Home Assistant",
+    "serverPlaceholder": "https://homeassistant.local:8123",
+    "serverHint": "The same address you use in the Home Assistant app.",
+    "tokenLabel": "Long-lived access token",
+    "tokenHint": "In Home Assistant: Profile → Security → Long-lived access tokens.",
+    "signIn": "Sign in with Home Assistant",
+    "signInToken": "Connect with token",
+    "useToken": "Use a token instead",
+    "useOAuth": "Sign in normally",
+    "failedTitle": "Sign-in failed",
+    "errors": {
+      "missingClientId": "extra.haClientId is missing in app.json.",
+      "enterUrl": "Please enter your Home Assistant address.",
+      "invalidUrl": "\"{{url}}\" is not a valid address.",
+      "unreachable": "Home Assistant cannot be reached ({{reason}}).",
+      "rejected": "Sign-in refused ({{status}}).",
+      "stateMismatch": "The response does not match the request.",
+      "noCode": "Home Assistant returned no code.",
+      "enterToken": "Please enter a token.",
+      "tokenRejected": "The token was refused.",
+      "unexpected": "Unexpected response from Home Assistant ({{status}}).",
+      "expired": "Session expired.",
+      "notSignedIn": "Not signed in."
+    }
+  },
+  "connection": {
+    "expiredTitle": "Sign-in expired",
+    "expiredBody": "Home Assistant no longer accepts this session.",
+    "relogin": "Sign in again",
+    "offlineTitle": "No connection to Home Assistant",
+    "offlineBody": "Retrying automatically.",
+    "status": {
+      "connected": "Connected",
+      "connecting": "Connecting …",
+      "disconnected": "Disconnected",
+      "auth_failed": "Sign-in expired"
+    }
+  },
+  "home": {
+    "morning": "Good morning",
+    "day": "Hello",
+    "evening": "Good evening",
+    "subtitle": "Here is how your pets are doing.",
+    "pets": "Pets",
+    "devices": "Devices",
+    "emptyTitle": "No PetKit devices found",
+    "emptyBody": "Home Assistant does not know any petkit-local devices yet. Is the add-on running and MQTT set up?"
+  },
+  "kinds": {
+    "pet": "Pet",
+    "litter": "Litter box",
+    "feeder": "Feeder",
+    "fountain": "Fountain",
+    "purifier": "Purifier",
+    "other": "Device"
+  },
+  "kindsPlural": {
+    "pet": "Pets",
+    "litter": "Litter boxes",
+    "feeder": "Feeders",
+    "fountain": "Fountains",
+    "purifier": "Purifiers",
+    "other": "Other devices"
+  },
+  "device": {
+    "notFound": "Device not found",
+    "actions": "Actions",
+    "status": "Status",
+    "controls": "Controls",
+    "settings": "Settings ({{count}})",
+    "diagnostics": "Diagnostics ({{count}})"
+  },
+  "pet": {
+    "notFound": "Pet not found",
+    "lastVisit": "Last litter visit {{when}}",
+    "today": "Today",
+    "weight": "Weight",
+    "change": "Change",
+    "overview": "Overview",
+    "flagBody": "Compared with {{name}}'s own history.",
+    "flags": {
+      "weight_loss": "Weight loss",
+      "no_visit": "No litter visit for 24 h",
+      "frequent_visits": "Unusually frequent litter visits"
+    },
+    "tiles": {
+      "visits_today": "Litter visits today",
+      "visits_24h": "Visits (24 h)",
+      "usual_visits": "Usual per day",
+      "weight_7d": "Weight (typical, 7 days)",
+      "weight_change": "Weight change",
+      "last_visit_weight": "Weight at last visit",
+      "last_visit_duration": "Last visit duration",
+      "last_device_used": "Last used"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "homeAssistant": "Home Assistant",
+    "server": "Server",
+    "status": "Status",
+    "login": "Sign-in",
+    "loginToken": "Token",
+    "loginOAuth": "Home Assistant login",
+    "devices": "PetKit devices",
+    "appearance": "Appearance",
+    "darkMode": "Dark mode",
+    "logout": "Sign out"
+  },
+  "format": {
+    "justNow": "just now",
+    "unavailable": "unavailable",
+    "on": "On",
+    "off": "Off",
+    "binary": {
+      "problem": ["Problem", "OK"],
+      "connectivity": ["Connected", "Disconnected"],
+      "door": ["Open", "Closed"],
+      "occupancy": ["Occupied", "Clear"],
+      "presence": ["Present", "Away"],
+      "running": ["Running", "Off"],
+      "moving": ["Moving", "Still"],
+      "battery": ["Low", "Normal"]
+    }
+  }
+}

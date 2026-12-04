@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "JustPet",
+    "slug": "justpet",
+    "version": "0.1.0",
+    "orientation": "default",
+    "scheme": "justpet",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.justlab.justpet",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSLocalNetworkUsageDescription": "JustPet verbindet sich mit deinem Home Assistant im lokalen Netzwerk.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "de"
+        ]
+      },
+      "appleTeamId": "2Q7AYQF659"
+    },
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "package": "app.justlab.justpet"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      "expo-secure-store",
+      "expo-localization"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "haClientId": "https://justnz.github.io/justpet/",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "76724298-7af0-44b0-b1ea-a2945e593edf"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "owner": "justnz19"
+  }
+}

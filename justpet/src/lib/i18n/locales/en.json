@@ -63,7 +63,8 @@
     "pets": "Pets",
     "devices": "Devices",
     "emptyTitle": "No PetKit devices found",
-    "emptyBody": "Home Assistant does not know any petkit-local devices yet. Is the add-on running and MQTT set up?"
+    "emptyBody": "Home Assistant does not know any petkit-local devices yet. Is the add-on running and MQTT set up?",
+    "noVisit": "no visit yet"
   },
   "kinds": {
     "pet": "Pet",
@@ -173,5 +174,69 @@
         "Normal"
       ]
     }
+  },
+  "summary": {
+    "offline": "Offline – the device cannot be reached",
+    "ready": "Ready",
+    "days": "{{n}} days",
+    "feeder": {
+      "empty": "Empty",
+      "low": "Low",
+      "full": "Filled",
+      "feeding": "Feeding …",
+      "eating": "Someone is eating",
+      "nextMeal": "Next meal at {{time}}",
+      "nextMealAmount": "Next meal at {{time}} · {{amount}} g",
+      "lastFeed": "Last fed {{when}}",
+      "hopper": "Food",
+      "today": "Dispensed today",
+      "desiccant": "Desiccant"
+    },
+    "litter": {
+      "occupied": "A cat is inside",
+      "wasteFull": "Waste bin is full",
+      "lastClean": "Cleaned {{when}}",
+      "litter": "Litter",
+      "waste": "Waste",
+      "uses": "Uses",
+      "full": "Full",
+      "ok": "OK",
+      "status": {
+        "cleaning": "Cleaning …",
+        "dumping": "Dumping litter …",
+        "odor removal": "Removing odours …",
+        "resetting": "Resetting …",
+        "leveling": "Levelling litter …",
+        "calibrating": "Calibrating …",
+        "maintenance": "Maintenance mode",
+        "light cycle": "Light on"
+      }
+    },
+    "fountain": {
+      "off": "Switched off",
+      "waterLow": "Please refill the water",
+      "drinking": "Someone is drinking",
+      "running": "Water is flowing",
+      "lastDrink": "Last drink {{when}}",
+      "paused": "Paused",
+      "drinks": "Drinks today",
+      "filter": "Filter",
+      "battery": "Battery"
+    }
+  },
+  "actions": {
+    "feed": "Feed",
+    "feedHopper": "Hopper {{n}}",
+    "resetDesiccant": "Desiccant replaced",
+    "clean": "Clean",
+    "level": "Level litter",
+    "deodorize": "Deodorize",
+    "dump": "Empty litter",
+    "start": "Start",
+    "pause": "Pause",
+    "resetFilter": "Filter replaced",
+    "done": "{{name}} started",
+    "more": "All values",
+    "controls": "Controls"
   }
 }

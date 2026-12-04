@@ -63,7 +63,8 @@
     "pets": "Tiere",
     "devices": "Geräte",
     "emptyTitle": "Keine PetKit-Geräte gefunden",
-    "emptyBody": "Home Assistant kennt noch keine Geräte von petkit-local. Läuft das Add-on, und ist MQTT eingerichtet?"
+    "emptyBody": "Home Assistant kennt noch keine Geräte von petkit-local. Läuft das Add-on, und ist MQTT eingerichtet?",
+    "noVisit": "noch kein Besuch"
   },
   "kinds": {
     "pet": "Haustier",
@@ -173,5 +174,69 @@
         "Normal"
       ]
     }
+  },
+  "summary": {
+    "offline": "Offline – keine Verbindung zum Gerät",
+    "ready": "Bereit",
+    "days": "{{n}} Tage",
+    "feeder": {
+      "empty": "Leer",
+      "low": "Wenig",
+      "full": "Gefüllt",
+      "feeding": "Füttert gerade …",
+      "eating": "Wird gerade gefressen",
+      "nextMeal": "Nächste Mahlzeit um {{time}}",
+      "nextMealAmount": "Nächste Mahlzeit um {{time}} · {{amount}} g",
+      "lastFeed": "Zuletzt gefüttert {{when}}",
+      "hopper": "Futter",
+      "today": "Heute ausgegeben",
+      "desiccant": "Trockenmittel"
+    },
+    "litter": {
+      "occupied": "Eine Katze ist gerade drin",
+      "wasteFull": "Abfallbehälter ist voll",
+      "lastClean": "Gereinigt {{when}}",
+      "litter": "Streu",
+      "waste": "Abfall",
+      "uses": "Benutzt",
+      "full": "Voll",
+      "ok": "OK",
+      "status": {
+        "cleaning": "Reinigt gerade …",
+        "dumping": "Entleert Streu …",
+        "odor removal": "Entfernt Gerüche …",
+        "resetting": "Setzt zurück …",
+        "leveling": "Ebnet Streu …",
+        "calibrating": "Kalibriert …",
+        "maintenance": "Wartungsmodus",
+        "light cycle": "Licht an"
+      }
+    },
+    "fountain": {
+      "off": "Ausgeschaltet",
+      "waterLow": "Bitte Wasser nachfüllen",
+      "drinking": "Wird gerade getrunken",
+      "running": "Wasser fließt",
+      "lastDrink": "Zuletzt getrunken {{when}}",
+      "paused": "Pausiert",
+      "drinks": "Heute getrunken",
+      "filter": "Filter",
+      "battery": "Akku"
+    }
+  },
+  "actions": {
+    "feed": "Füttern",
+    "feedHopper": "Behälter {{n}}",
+    "resetDesiccant": "Trockenmittel getauscht",
+    "clean": "Reinigen",
+    "level": "Streu ebnen",
+    "deodorize": "Desodorieren",
+    "dump": "Streu leeren",
+    "start": "Starten",
+    "pause": "Pausieren",
+    "resetFilter": "Filter getauscht",
+    "done": "{{name}} gestartet",
+    "more": "Alle Werte",
+    "controls": "Steuerung"
   }
 }

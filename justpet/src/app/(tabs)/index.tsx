@@ -1,9 +1,10 @@
-import { Card, EmptyState, Item, Skeleton } from 'panelui-native';
+import { EmptyState, Skeleton } from 'panelui-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { DeviceRow } from '../../components/device-row';
-import { PetCard } from '../../components/pet-card';
+import { DeviceCard } from '../../components/device-card';
+import { PetStrip } from '../../components/pet-strip';
 import { Screen, Section } from '../../components/screen';
+import type { DeviceKind } from '../../ha/petkit';
 import { useHA } from '../../ha/store';
 
 function greetingKey(): string {
@@ -13,18 +14,24 @@ function greetingKey(): string {
   return 'home.evening';
 }
 
+/** Litter boxes first: they are what an owner checks most. */
+const ORDER: DeviceKind[] = ['litter', 'feeder', 'fountain', 'purifier', 'other'];
+
 export default function Home() {
   const { t } = useTranslation();
   const { devices, loaded } = useHA();
   const pets = devices.filter((d) => d.kind === 'pet');
-  const machines = devices.filter((d) => d.kind !== 'pet');
+  const machines = devices
+    .filter((d) => d.kind !== 'pet')
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.name.localeCompare(b.name));
 
   return (
     <Screen title={t(greetingKey())} subtitle={t('home.subtitle')}>
       {!loaded ? (
         <View className="gap-3">
-          <Skeleton className="h-36 rounded-2xl" />
-          <Skeleton className="h-36 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
         </View>
       ) : devices.length === 0 ? (
         <EmptyState variant="card">
@@ -37,23 +44,16 @@ export default function Home() {
         <>
           {pets.length ? (
             <Section title={t('home.pets')}>
-              {pets.map((p) => (
-                <PetCard key={p.id} pet={p} />
-              ))}
+              <PetStrip pets={pets} />
             </Section>
           ) : null}
           {machines.length ? (
             <Section title={t('home.devices')}>
-              <Card>
-                <Item.Group>
-                  {machines.map((d, i) => (
-                    <View key={d.id}>
-                      {i > 0 ? <Item.Separator /> : null}
-                      <DeviceRow device={d} />
-                    </View>
-                  ))}
-                </Item.Group>
-              </Card>
+              <View className="gap-3">
+                {machines.map((d) => (
+                  <DeviceCard key={d.id} device={d} />
+                ))}
+              </View>
             </Section>
           ) : null}
         </>

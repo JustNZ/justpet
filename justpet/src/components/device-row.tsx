@@ -4,7 +4,7 @@ import { Badge, Item } from 'panelui-native';
 import { useHA } from '../ha/store';
 import type { PkDevice } from '../ha/petkit';
 import { useTranslation } from 'react-i18next';
-import { DeviceIcon } from './device-icon';
+import { DeviceArt } from './art/device-art';
 
 /**
  * Every entity of a device shares the add-on's one availability topic, so any
@@ -25,8 +25,8 @@ export function DeviceRow({ device }: { device: PkDevice }) {
       onPress={() => router.push({ pathname: '/device/[id]', params: { id: device.id } })}
       accessibilityRole="button"
     >
-      <Item.Media variant="icon">
-        <DeviceIcon kind={device.kind} />
+      <Item.Media>
+        <DeviceArt device={device} size={52} />
       </Item.Media>
       <Item.Content>
         <Item.Title>{device.name}</Item.Title>

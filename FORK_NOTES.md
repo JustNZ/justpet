@@ -25,6 +25,20 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.9.0
+
+The T5's waste analysis (`clean_over`: `ph`, `urine_bolus`, `soft_stools`,
+`hard_stools`, `detection_info`, read from the format string in `/app/bin/ctrl`
+and first captured live 2026-12-04) is decoded in `events/litter_analysis.py`,
+carried on every visit and turned into per-pet sensors and a `soft_stool` sign
+(own-baseline rule, `events/pet_health.py`); pH is kept but not trusted on clay
+litter. Pets get an avatar apart from their faces (`{data_dir}/avatars`,
+`/api/pets/{id}/avatar`). Fountains get a cleaning countdown the add-on keeps in
+the accessory's config (`devices/ble/care.py`). New for the JustPet app:
+`/api/pets/{id}/history`, `/api/devices/{id}/live/...` (one device's go2rtc HLS,
+nothing else of go2rtc) and `today` in `feed-stats`. The app itself lives in
+`justpet/` and reaches the add-on only through HA Ingress.
+
 ## Release 2.8.1
 
 The CTW3's drinking log (BLE cmd 251, 6-byte records: big-endian UTC epoch +

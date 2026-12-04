@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.9.0 — 2026-12-04
+
+The litter box's own stool and urine analysis reaches Home Assistant, and the
+add-on serves what a phone app needs: a cat's history, live video and pet
+pictures.
+
+### New
+
+- **Stool and urine analysis from the T5.** With Urine pH Detection on, each
+  visit now shows what the box saw: urine clumps, soft and firm stool. Every
+  cat gets Urine Clumps Today, Soft Stools (7 Days) and Hard Stools (7 Days),
+  and a **Soft Stool** problem sensor that warns when a cat whose stool is
+  usually firm has soft stool on several recent visits. It needs a few days of
+  analysed visits before it says anything. The box's pH reading is shown in
+  the Timeline only: on ordinary litter it always reads 7.0.
+- **Profile pictures for pets.** A picture of its own for each cat, separate
+  from the recognition photos, so a nice full-body shot never confuses the
+  litter box. The Timeline shows it.
+- **Fountain cleaning reminder.** Every EverSweet fountain gets Mark Cleaned,
+  Cleaning Interval (default 7 days) and Cleaning Due In. Press Mark Cleaned
+  after a clean to start the countdown.
+- **For the JustPet app:** a cat's day-by-day history, a camera's live view
+  through Home Assistant (so it works away from home), and today's dispenses
+  per feeder.
+
+### Improved
+
+- Feeders that do not report their desiccant (D3, D4) count it down from the
+  last **Reset Desiccant**: press it once after the next replacement.
+
 ## 2.8.1 — 2026-12-04
 
 The EverSweet Max Cordless (CTW3) now reports every drink, not just the ones

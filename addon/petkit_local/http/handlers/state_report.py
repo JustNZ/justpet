@@ -26,6 +26,7 @@ from aiohttp import web
 from petkit_local.devices.state_parsers import (
     apply_consumable_state, normalize_property_params, parse_state_report,
 )
+from petkit_local.events.codes import STATE_REPORT_LOCAL_CLOCK
 from petkit_local.http.handlers._common import device_id, request_device
 from petkit_local.utils.capture import capture_record
 from petkit_local.utils.timeutil import cloud_timestamp
@@ -150,6 +151,17 @@ async def handle_state_report(request: web.Request) -> web.Response:
             # visible regression. Events carry a state snapshot of their own,
             # so the cloud can afford to be quiet and we cannot.
             "interval": 30,
-            "time": cloud_timestamp(),
+            "time": _reply_time(device),
         }
     })
+
+
+def _reply_time(device) -> str:
+    """The `time` this device is answered with.
+
+    An ESP32 feeder sets its clock from it, so it gets its own local time and
+    offset (`codes.STATE_REPORT_LOCAL_CLOCK`); everything else keeps UTC.
+    """
+    if device and (device.device_type or "").lower() in STATE_REPORT_LOCAL_CLOCK:
+        return cloud_timestamp(offset_hours=device.timezone_offset)
+    return cloud_timestamp()

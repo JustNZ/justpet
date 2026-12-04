@@ -1048,6 +1048,22 @@ FEED_SCHEDULE_AMOUNT_ENCODING = {
 FEED_SCHEDULE_ESP32_SHAPE = frozenset({"d3", "d4"})
 
 
+#: The ESP32 feeders that take their WALL CLOCK from the `time` string in the
+#: `dev_state_report` reply, so it must be the device's local time with its
+#: offset (`2026-12-04T12:25:18.640+0100`), never UTC `+0000`.
+#:
+#: CONFIRMED for the D4: firmware 1.267 (`FUN_40160d88`, the string parser)
+#: copies the date and time fields into the RTC as they are and takes the
+#: zone, in seconds, from the `+HHMM` suffix. PetKit's cloud, asked as a D4 in
+#: Europe/Berlin on 2026-12-04, answered `+0100` with the local time, whatever
+#: `timezone` the report itself carried. Served `+0000` instead, the feeder
+#: runs on UTC: `cntd` pointed one hour past every meal and no meal fired,
+#: because `_pk_schmg` fires a `latest` entry only when the minute of its id
+#: equals the device's own minute of the day (`FUN_4015fe78`). The D3 is the
+#: same `pk_` firmware family with the same symptom: INFERRED.
+STATE_REPORT_LOCAL_CLOCK = frozenset({"d3", "d4"})
+
+
 def feed_amount_unit(device_type: str) -> str:
     """What a stored meal amount (`a1`/`a2`) counts on this model."""
     enc = FEED_SCHEDULE_AMOUNT_ENCODING.get((device_type or "").lower())

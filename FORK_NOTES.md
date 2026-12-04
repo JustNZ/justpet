@@ -25,6 +25,16 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.6.1
+
+D3/D4 scheduled meals. The `dev_state_report` reply's `time` is now the
+device's local time with its `+HHMM` offset for the ESP32 feeders
+(`codes.STATE_REPORT_LOCAL_CLOCK`), as PetKit's cloud sends it. D4 firmware
+1.267 sets its RTC and zone from that string, and a meal fires only when its
+id's minute equals the device's own minute of the day, so the old UTC `+0000`
+reply left the feeders an hour behind and nothing fired. Every other device
+keeps UTC.
+
 ## Release 2.6.0
 
 Per-cat health and correction. Every visit count (box page, Pets page, health
@@ -63,8 +73,8 @@ Raw telemetry and existing Home Assistant entity identities are preserved.
 
 ## Packaging
 
-The fork's add-on version is `2.6.0`, published as
-`ghcr.io/justnz/petkit-local:2.6.0` by the existing multi-architecture release
+The fork's add-on version is `2.6.1`, published as
+`ghcr.io/justnz/petkit-local:2.6.1` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

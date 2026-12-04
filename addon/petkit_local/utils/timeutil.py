@@ -27,16 +27,22 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 DATE_FORMAT = "%Y-%m-%d"
 
 
-def cloud_timestamp(when: float | None = None) -> str:
-    """A UTC instant in the format PetKit's cloud puts on the wire.
+def cloud_timestamp(when: float | None = None,
+                    offset_hours: float | None = None) -> str:
+    """An instant in the format PetKit's cloud puts on the wire.
 
-    `2026-07-15T05:19:42.000+0000` — milliseconds, and a `+0000` offset with no
+    `2026-07-15T05:19:42.000+0000` — milliseconds, and a `+HHMM` offset with no
     colon. NOT `datetime.isoformat()`, which produces `+00:00` and would be a
     different string to whatever parses it on the device. Confirmed against
     captured `dev_state_report` and `dev_schedule_get` replies.
+
+    With `offset_hours` the wall clock is the one at that offset and the
+    offset is spelled out (`...12:25:18.640+0100`) — what the cloud answers a
+    D4 in Europe/Berlin. Without it, UTC and `+0000`, as before.
     """
-    now = datetime.fromtimestamp(when, timezone.utc) if when is not None \
-        else datetime.now(timezone.utc)
+    tz = timezone.utc if offset_hours is None \
+        else timezone(timedelta(minutes=round(offset_hours * 60)))
+    now = datetime.fromtimestamp(when, tz) if when is not None else datetime.now(tz)
     return (now.strftime("%Y-%m-%dT%H:%M:%S.")
             + f"{now.microsecond // 1000:03d}"
             + now.strftime("%z"))

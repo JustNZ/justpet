@@ -851,3 +851,56 @@ async def test_a_device_offering_nothing_stable_is_still_refused():
         assert not reg.all()
     finally:
         await client.close()
+
+
+async def test_an_esp32_feeder_is_told_its_local_time():
+    """A D4 sets its wall clock AND its zone from the state report's `time`
+    (`codes.STATE_REPORT_LOCAL_CLOCK`). PetKit answers a Berlin D4 in winter
+    with the local time and `+0100`; served UTC `+0000` the feeder ran an
+    hour behind and never fired a scheduled meal."""
+    reg = DeviceRegistry()
+    dev = reg.get_or_create(400095967, "d4")
+    dev.config["locale"] = "Europe/Berlin"
+    client = await _client(reg)
+    hdr = {"X-Device": "id=400095967&sn=SN-D4"}
+    try:
+        before = time.time()
+        r = await client.post("/6/d4/dev_state_report", headers=hdr,
+                              data="state=" + json.dumps({"food": 1}))
+        stamp = (await r.json())["result"]["time"]
+    finally:
+        await client.close()
+
+    from datetime import datetime
+    sent = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%S.%f%z")
+    from zoneinfo import ZoneInfo
+    berlin = datetime.fromtimestamp(before, ZoneInfo("Europe/Berlin"))
+    expected = berlin.utcoffset().total_seconds() / 3600
+    assert sent.utcoffset().total_seconds() / 3600 == expected
+    assert stamp.endswith(f"+{int(expected):02d}00")
+    # Same instant, spelled in local time: the wall clock is what the device keeps.
+    assert abs(sent.timestamp() - before) < 5
+    assert sent.hour == berlin.hour
+
+
+async def test_other_devices_keep_utc_in_the_state_report_reply():
+    reg = DeviceRegistry()
+    dev = reg.get_or_create(100, "t5")
+    dev.config["locale"] = "Europe/Berlin"
+    client = await _client(reg)
+    try:
+        r = await client.post("/6/t5/dev_state_report", headers=HDR,
+                              data=json.dumps({"sandPercent": 1}))
+        stamp = (await r.json())["result"]["time"]
+    finally:
+        await client.close()
+    assert stamp.endswith("+0000")
+
+
+def test_cloud_timestamp_spells_an_offset_like_the_cloud():
+    from petkit_local.utils.timeutil import cloud_timestamp
+    instant = 1796383518.640  # 2026-12-04T11:25:18.640Z
+    assert cloud_timestamp(instant) == "2026-12-04T11:25:18.640+0000"
+    assert cloud_timestamp(instant, 1.0) == "2026-12-04T12:25:18.640+0100"
+    assert cloud_timestamp(instant, -5.0) == "2026-12-04T06:25:18.640-0500"
+    assert cloud_timestamp(instant, 5.75) == "2026-12-04T17:10:18.640+0545"

@@ -25,8 +25,9 @@ from petkit_local.events.store import EventStore
 def _utc_by_default():
     """Run every test in UTC, as CI does, unless it picks a zone itself.
 
-    D3/D4 schedules are served on the device's UTC clock, so a test asserting
-    a wire `t` would otherwise pass in CI and fail on a laptop in Berlin.
+    Meal times and day cuts follow the process's local zone, so a test
+    asserting a wire `t` would otherwise pass in CI and fail on a laptop in
+    Berlin.
     """
     import os
     import time

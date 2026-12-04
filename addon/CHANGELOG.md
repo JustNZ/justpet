@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.1 — 2026-12-04
+
+Feeding plans on the Fresh Element 3 (D3) and Fresh Element Solo (D4) work again.
+
+### Fixed
+
+- **D3/D4 feeding plans now dispense on time.** These feeders take their clock
+  from the add-on, and it was telling them UTC, so they ran an hour behind and
+  skipped every planned meal. They now get your local time. Nothing to do after
+  updating: the clock corrects itself within a minute, and the plan you already
+  have keeps working.
+
 ## 2.6.0 — 2026-12-04
 
 Keep an eye on each cat's health, and correct the litter box when it gets a

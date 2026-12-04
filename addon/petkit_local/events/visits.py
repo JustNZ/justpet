@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from petkit_local.events.litter_analysis import LitterAnalysis, of_session
 from petkit_local.events.sessions import group_sessions
 from petkit_local.utils.timeutil import local_day_start
 
@@ -37,6 +38,9 @@ class LitterVisit:
     at: float
     weight: float | None  # grams, None when unweighed or below MIN_WEIGHT_G
     duration: float | None  # seconds
+    #: What the box saw in the litter afterwards (T5 with Urine pH Detection
+    #: on); None for a visit no analysis was reported for.
+    analysis: LitterAnalysis | None = None
 
 
 def from_sessions(sessions: list[dict[str, Any]]) -> list[LitterVisit]:
@@ -52,6 +56,7 @@ def from_sessions(sessions: list[dict[str, Any]]) -> list[LitterVisit]:
             at=float(s.get("display_ts") or s.get("ts") or 0),
             weight=float(weight) if weight and weight >= MIN_WEIGHT_G else None,
             duration=s.get("duration_sec"),
+            analysis=of_session(s),
         ))
     out.sort(key=lambda v: v.at)
     return out

@@ -681,9 +681,14 @@ def test_the_ctw3_entities_read_what_the_decoder_writes():
     from petkit_local.devices.ble import apply_ctw3_drinks
     from petkit_local.ha.entities.ble import get_ble_entities
 
-    # As the relay builds it: the sections merged, the drink log folded in.
+    from petkit_local.devices.ble import BLEDevice
+    from petkit_local.devices.ble.care import apply_fountain_care
+
+    # As the relay builds it: the sections merged, the drink log folded in --
+    # and, as the publisher adds it, the add-on's own cleaning countdown.
     fragment = _ctw3()
     apply_ctw3_drinks(fragment, [[int(time.time()) - 60, 30]])
+    apply_fountain_care(BLEDevice(ble_type="ctw3", petkit_id=1, state=fragment))
     for entity in get_ble_entities("ctw3"):
         if entity.component == "button":
             assert not entity.value_path, entity.key
@@ -940,8 +945,15 @@ def test_every_writable_entity_has_a_frame_behind_it():
     from petkit_local.devices.ble import CTW3_WRITABLE, W5_WRITABLE
     from petkit_local.ha.entities.ble import get_ble_entities
 
-    assert {e.key for e in get_ble_entities("ctw3") if e.is_settable} == CTW3_WRITABLE
-    assert {e.key for e in get_ble_entities("w5") if e.is_settable} == W5_WRITABLE
+    from petkit_local.devices.ble.care import local_keys
+
+    # The cleaning reminder is the one deliberate exception: it is settable
+    # and has no frame, because it never reaches the fountain at all --
+    # `care.handle_local_command` is what is "behind" it.
+    assert {e.key for e in get_ble_entities("ctw3") if e.is_settable} == \
+        CTW3_WRITABLE | local_keys("ctw3")
+    assert {e.key for e in get_ble_entities("w5") if e.is_settable} == \
+        W5_WRITABLE | local_keys("w5")
 
 
 # --- the W5 family's own settings and writes --------------------------------

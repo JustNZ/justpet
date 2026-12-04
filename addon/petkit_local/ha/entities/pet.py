@@ -47,6 +47,21 @@ PET_SENSORS = [
               value_path="state.noVisit", device_class="problem"),
     EntityDef(component="binary_sensor", key="frequent_visits", name="Frequent Visits",
               value_path="state.frequentVisits", device_class="problem"),
+    # From the litter box's own waste analysis (events/litter_analysis.py):
+    # a T5 with Urine pH Detection on. Unknown for a cat no analysed visit
+    # has been recorded for. No pH sensor on purpose: the box reads pH from
+    # the litter's colour, and on ordinary litter that is a constant 7.0.
+    EntityDef(component="sensor", key="urine_clumps_today", name="Urine Clumps Today",
+              value_path="state.urineClumpsToday", icon="mdi:water-outline",
+              state_class="measurement"),
+    EntityDef(component="sensor", key="soft_stools_7d", name="Soft Stools (7 Days)",
+              value_path="state.softStools7d", icon="mdi:emoticon-poop",
+              state_class="measurement"),
+    EntityDef(component="sensor", key="hard_stools_7d", name="Hard Stools (7 Days)",
+              value_path="state.hardStools7d", icon="mdi:emoticon-poop-outline",
+              state_class="measurement"),
+    EntityDef(component="binary_sensor", key="soft_stool", name="Soft Stool",
+              value_path="state.softStool", device_class="problem"),
     EntityDef(component="sensor", key="last_device_used", name="Last Device Used",
               value_path="state.lastDeviceUsed", icon="mdi:home-floor-a"),
 ]

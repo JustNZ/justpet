@@ -16,9 +16,10 @@ Two properties this module guarantees, both of which the Debug view depends on:
 What is deliberately NOT interpreted
 ------------------------------------
 `box`, `pos`, `item_id`, `components`, `current` and `interval` are shown raw.
-`ph_reason` is labelled but its VALUES are not decoded: urine pH detection was
-off for the whole capture, so 5 and 4 are its "not measured" codes and a real
-reading has never been seen. So is `auto_clear`, which looks boolean until you see
+`ph_reason` is labelled but its VALUES are not decoded: 5 and 4 appeared while
+urine pH detection was off, and 0 on every report that carried an analysis
+(`events/litter_analysis.py`, first captured 2026-12-04) -- so 0 is "measured"
+and anything else "not measured", but no other value has been named. So is `auto_clear`, which looks boolean until you see
 the value 7 it carried once. So is an integer `err`: 256 and 128 look like a
 bitmask (1<<8, 1<<7) sitting next to code 7's separate `components` field, but
 "looks like" is not evidence, so no bit meanings are invented.
@@ -457,11 +458,22 @@ _FIELDS: dict[str, _FieldSpec] = {
         "Feed result", lambda v: _enum(_FEED_RESULT, v, "error {n}")),
     # -- surfaced but deliberately unexplained
     "ph_reason": _FieldSpec(
+        "Urine pH status", _raw,
+        "0 on every analysed report; 5 and 4 while Urine pH Detection "
+        "(settings.phDetection) was off -- 'not measured'. No other value "
+        "has been seen."),
+    # -- the box's own waste analysis, on `clean_over` (events/litter_analysis.py)
+    "ph": _FieldSpec(
         "Urine pH", _raw,
-        "Produced by Urine pH Detection (settings.phDetection), which reads "
-        "PetKit's own indicator litter. Observed values 5 and 4 -- but that "
-        "feature was OFF for the whole capture, so those are its 'not "
-        "measured' codes and the meaning of a real reading is unknown."),
+        "Read from the litter's colour, built for PetKit's orange/blue "
+        "indicator litter. On clay litter every reading was exactly 7.0, "
+        "which looks like a neutral default rather than a measurement."),
+    "urine_bolus": _FieldSpec("Urine clumps", _raw),
+    "soft_stools": _FieldSpec("Soft stools", _raw),
+    "hard_stools": _FieldSpec("Hard stools", _raw),
+    "detection_info": _FieldSpec(
+        "Per-photo readings", _raw,
+        "One {index, ph} per waste photo (five in the first capture)."),
     "auto_clear": _FieldSpec(
         "auto_clear", _raw,
         "Not a boolean: one capture carried 7."),

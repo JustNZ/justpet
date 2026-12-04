@@ -1,0 +1,524 @@
+{
+  "common": {
+    "run": "Run",
+    "failed": "Failed",
+    "triggered": "{{name}} triggered",
+    "decrease": "Decrease {{name}}",
+    "increase": "Increase {{name}}",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "navigation": {
+    "tabs": {
+      "home": "Home",
+      "devices": "Devices",
+      "settings": "Settings",
+      "timeline": "Timeline",
+      "care": "Care"
+    }
+  },
+  "auth": {
+    "tagline": "Your PetKit devices, locally through Home Assistant.",
+    "serverLabel": "Home Assistant",
+    "serverPlaceholder": "https://homeassistant.local:8123",
+    "serverHint": "The same address you use in the Home Assistant app.",
+    "tokenLabel": "Long-lived access token",
+    "tokenHint": "In Home Assistant: Profile → Security → Long-lived access tokens.",
+    "signIn": "Sign in with Home Assistant",
+    "signInToken": "Connect with token",
+    "useToken": "Use a token instead",
+    "useOAuth": "Sign in normally",
+    "failedTitle": "Sign-in failed",
+    "errors": {
+      "missingClientId": "extra.haClientId is missing in app.json.",
+      "enterUrl": "Please enter your Home Assistant address.",
+      "invalidUrl": "\"{{url}}\" is not a valid address.",
+      "unreachable": "Home Assistant cannot be reached ({{reason}}).",
+      "rejected": "Sign-in refused ({{status}}).",
+      "stateMismatch": "The response does not match the request.",
+      "noCode": "Home Assistant returned no code.",
+      "enterToken": "Please enter a token.",
+      "tokenRejected": "The token was refused.",
+      "unexpected": "Unexpected response from Home Assistant ({{status}}).",
+      "expired": "Session expired.",
+      "notSignedIn": "Not signed in."
+    }
+  },
+  "connection": {
+    "expiredTitle": "Sign-in expired",
+    "expiredBody": "Home Assistant no longer accepts this session.",
+    "relogin": "Sign in again",
+    "offlineTitle": "No connection to Home Assistant",
+    "offlineBody": "Retrying automatically.",
+    "status": {
+      "connected": "Connected",
+      "connecting": "Connecting …",
+      "disconnected": "Disconnected",
+      "auth_failed": "Sign-in expired"
+    }
+  },
+  "home": {
+    "morning": "Good morning",
+    "day": "Hello",
+    "evening": "Good evening",
+    "subtitle": "Here is how your pets are doing.",
+    "pets": "Pets",
+    "devices": "Devices",
+    "emptyTitle": "No PetKit devices found",
+    "emptyBody": "Home Assistant does not know any petkit-local devices yet. Is the add-on running and MQTT set up?",
+    "noVisit": "no visit yet",
+    "today": "Today"
+  },
+  "kinds": {
+    "pet": "Pet",
+    "litter": "Litter box",
+    "feeder": "Feeder",
+    "fountain": "Fountain",
+    "purifier": "Purifier",
+    "other": "Device"
+  },
+  "kindsPlural": {
+    "pet": "Pets",
+    "litter": "Litter boxes",
+    "feeder": "Feeders",
+    "fountain": "Fountains",
+    "purifier": "Purifiers",
+    "other": "Other devices"
+  },
+  "device": {
+    "notFound": "Device not found",
+    "actions": "Actions",
+    "status": "Status",
+    "controls": "Controls",
+    "settings": "Settings ({{n}})",
+    "diagnostics": "Diagnostics ({{n}})"
+  },
+  "pet": {
+    "notFound": "Pet not found",
+    "lastVisit": "Last litter visit {{when}}",
+    "today": "Today",
+    "weight": "Weight",
+    "change": "Change",
+    "overview": "Overview",
+    "flagBody": "Compared with {{name}}'s own history.",
+    "flags": {
+      "weight_loss": "Weight loss",
+      "no_visit": "No litter visit for 24 h",
+      "frequent_visits": "Unusually frequent litter visits",
+      "soft_stool": "Unusually soft stool"
+    },
+    "tiles": {
+      "visits_today": "Litter visits today",
+      "visits_24h": "Visits (24 h)",
+      "usual_visits": "Usual per day",
+      "weight_7d": "Weight (typical, 7 days)",
+      "weight_change": "Weight change",
+      "last_visit_weight": "Weight at last visit",
+      "last_visit_duration": "Last visit duration",
+      "last_device_used": "Last used",
+      "urine_clumps_today": "Urine clumps today",
+      "soft_stools_7d": "Soft stools (7 days)",
+      "hard_stools_7d": "Firm stools (7 days)"
+    },
+    "showTimeline": "Show timeline",
+    "avatar": {
+      "title": "{{name}}'s profile picture",
+      "note": "Profile only – the devices' recognition photos stay as they are.",
+      "camera": "Take photo",
+      "library": "Choose from library",
+      "remove": "Remove picture",
+      "cancel": "Cancel",
+      "saved": "Profile picture saved",
+      "permission": "JustPet needs access to choose a picture."
+    },
+    "vetReport": "Vet report",
+    "history": "History",
+    "days": "{{n}} days",
+    "chartWeight": "Weight",
+    "chartWeightEmpty": "Not enough weighings for a trend yet.",
+    "chartWeightChange": "{{pct}} % over {{n}} days (daily median, outliers ignored).",
+    "chartVisits": "Litter visits per day",
+    "perDay": "⌀ {{n}} / day",
+    "chartStool": "Stool & urine",
+    "chartStoolCaption": "From the litter box's image analysis – only days with analysed visits.",
+    "legendFirm": "Firm stool",
+    "legendSoft": "Soft stool",
+    "legendUrine": "Urine clumps",
+    "chartFood": "Food per day",
+    "gramsPerDay": "⌀ {{n}} g / day",
+    "historyMissing": "The history needs the new version of the petkit-local add-on. Once it is installed, weight, litter visits, stool findings and food appear here."
+  },
+  "settings": {
+    "title": "Settings",
+    "homeAssistant": "Home Assistant",
+    "server": "Server",
+    "status": "Status",
+    "login": "Sign-in",
+    "loginToken": "Token",
+    "loginOAuth": "Home Assistant login",
+    "devices": "PetKit devices",
+    "appearance": "Appearance",
+    "darkMode": "Dark mode",
+    "logout": "Sign out",
+    "colour": "Colour theme",
+    "themes": {
+      "panel": "Teal",
+      "moon": "Indigo",
+      "grass": "Green"
+    }
+  },
+  "format": {
+    "justNow": "just now",
+    "minutesAgo": "{{n}} min ago",
+    "hoursAgo": "{{n}} h ago",
+    "yesterday": "yesterday",
+    "daysAgo": "{{n}} days ago",
+    "inMinutes": "in {{n}} min",
+    "inHours": "in {{n}} h",
+    "tomorrow": "tomorrow",
+    "inDays": "in {{n}} days",
+    "unavailable": "unavailable",
+    "on": "On",
+    "off": "Off",
+    "binary": {
+      "problem": [
+        "Problem",
+        "OK"
+      ],
+      "connectivity": [
+        "Connected",
+        "Disconnected"
+      ],
+      "door": [
+        "Open",
+        "Closed"
+      ],
+      "occupancy": [
+        "Occupied",
+        "Clear"
+      ],
+      "presence": [
+        "Present",
+        "Away"
+      ],
+      "running": [
+        "Running",
+        "Off"
+      ],
+      "moving": [
+        "Moving",
+        "Still"
+      ],
+      "battery": [
+        "Low",
+        "Normal"
+      ]
+    }
+  },
+  "summary": {
+    "offline": "Offline – the device cannot be reached",
+    "ready": "Ready",
+    "days": "{{n}} days",
+    "feeder": {
+      "empty": "Empty",
+      "low": "Low",
+      "full": "Filled",
+      "feeding": "Feeding …",
+      "eating": "Someone is eating",
+      "nextMeal": "Next meal at {{time}}",
+      "nextMealAmount": "Next meal at {{time}} · {{amount}} g",
+      "lastFeed": "Last fed {{when}}",
+      "hopper": "Food",
+      "today": "Dispensed today",
+      "desiccant": "Desiccant"
+    },
+    "litter": {
+      "occupied": "A cat is inside",
+      "wasteFull": "Waste bin is full",
+      "lastClean": "Cleaned {{when}}",
+      "litter": "Litter",
+      "waste": "Waste",
+      "uses": "Uses",
+      "full": "Full",
+      "ok": "OK",
+      "status": {
+        "cleaning": "Cleaning …",
+        "dumping": "Dumping litter …",
+        "odor removal": "Removing odours …",
+        "resetting": "Resetting …",
+        "leveling": "Levelling litter …",
+        "calibrating": "Calibrating …",
+        "maintenance": "Maintenance mode",
+        "light cycle": "Light on"
+      },
+      "visitsToday": "Uses today"
+    },
+    "fountain": {
+      "off": "Switched off",
+      "waterLow": "Please refill the water",
+      "drinking": "Someone is drinking",
+      "running": "Water is flowing",
+      "lastDrink": "Last drink {{when}}",
+      "drinks": "Drinks today",
+      "filter": "Filter",
+      "battery": "Battery",
+      "smartIdle": "Smart mode · pumps when a cat comes by",
+      "idle": "Pump resting",
+      "cleanDue": "Cleaning due"
+    }
+  },
+  "actions": {
+    "feed": "Feed",
+    "feedHopper": "Hopper {{n}}",
+    "resetDesiccant": "Desiccant replaced",
+    "clean": "Clean",
+    "level": "Level litter",
+    "deodorize": "Deodorize",
+    "dump": "Empty litter",
+    "start": "Start",
+    "pause": "Pause",
+    "resetFilter": "Filter replaced",
+    "done": "{{name}} started",
+    "more": "All values",
+    "controls": "Controls",
+    "refill": "Refill",
+    "waterChange": "Water change",
+    "flush": "Flush",
+    "replaced": "Replaced",
+    "cleaned": "Cleaned"
+  },
+  "timeline": {
+    "title": "Timeline",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "allPets": "All",
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "visitBy": "{{name}} used the litter box",
+    "visitUnknown": "Unknown cat used the litter box",
+    "petSeen": "{{name}} spotted",
+    "kinds": {
+      "visit": "Litter visit",
+      "toilet_visit": "Litter visit",
+      "cleaning": "Cleaning",
+      "pet": "Cat spotted",
+      "feeding": "Feeding",
+      "drinking": "Drink",
+      "error": "Fault",
+      "motion": "Motion",
+      "system": "System event",
+      "other": "Event"
+    },
+    "filters": {
+      "all": "All",
+      "toileting": "Litter",
+      "pet": "Spotted",
+      "feeding": "Food",
+      "drinking": "Water",
+      "cleaning": "Cleaning",
+      "health_alert": "Health",
+      "fault": "Faults"
+    },
+    "emptyTitle": "A quiet day",
+    "emptyBody": "Nothing happened on this day for this selection.",
+    "unavailableTitle": "Timeline unavailable",
+    "unavailableBody": "The petkit-local add-on could not be reached through Home Assistant (Ingress). Is it running and shown in the sidebar?",
+    "forbidden": "Your Home Assistant user may not open the timeline.",
+    "retry": "Try again",
+    "softStool": "Soft stool",
+    "stool": "Stool ×{{n}}",
+    "urine": "Urine ×{{n}}",
+    "highlights": "Highlights of the day",
+    "sum": {
+      "toileting": "Litter visits",
+      "feeding": "Feedings",
+      "drinking": "Drinks",
+      "cleaning": "Cleanings",
+      "issues": "Notable"
+    }
+  },
+  "event": {
+    "notFound": "Event not found",
+    "cuts": {
+      "highlight": "Clip",
+      "playback": "Recording",
+      "preview": "Timelapse"
+    },
+    "pending": "The video is still being assembled …",
+    "fullPending": "The full recording is still being assembled.",
+    "pictures": "Pictures",
+    "snapshot": "Snapshot",
+    "waste": "Waste",
+    "health": "Health",
+    "whoWasIt": "Who was this?",
+    "noneOfMine": "None of my cats",
+    "assigned": "Saved",
+    "manualNote": "Set by you – automatic recognition will not change it.",
+    "time": "Time",
+    "device": "Device",
+    "duration": "Duration",
+    "weight": "Weight",
+    "steps": "Steps",
+    "showDetail": "Show {{n}} technical steps",
+    "hideDetail": "Hide technical steps",
+    "healthTitle": "Litter box health analysis",
+    "health_ph": "Urine pH",
+    "healthNone": "No health analysis in this report (ph_reason {{reason}}).",
+    "showRaw": "Debug info ({{n}} reports)",
+    "hideRaw": "Hide debug info",
+    "findSoft": "{{n}}× soft stool",
+    "findHard": "{{n}}× firm stool",
+    "findUrine": "{{n}}× urine",
+    "findNothing": "Nothing detected",
+    "phDefault": "On ordinary litter the T5 always reports 7.0 – most likely not a real measurement. It is only meaningful with PetKit's pH indicator litter.",
+    "phZone": {
+      "acidic": "Rather acidic – below the usual 6 to 7.",
+      "usual": "Within the usual range for cats (6 to 7).",
+      "alkaline": "Rather alkaline – above the usual 6 to 7."
+    }
+  },
+  "care": {
+    "title": "Care",
+    "attention": "{{n}} × needs attention",
+    "allGood": "All good",
+    "allGoodBody": "Filters, desiccant, deodorizers and water level are all fine.",
+    "now": "To do now",
+    "devices": "All devices",
+    "decimal": ".",
+    "water": "Water level",
+    "waterOk": "OK",
+    "waterLow": "Refill",
+    "waterHint": "The tank is almost empty – add fresh water.",
+    "filter": "Filter",
+    "filterHint": "Replace the filter, then confirm here so the counter restarts.",
+    "battery": "Battery",
+    "batteryHint": "Charge it soon.",
+    "food": "Food supply",
+    "foodHint": "Top up the food.",
+    "desiccant": "Desiccant",
+    "desiccantHint": "Replace the desiccant (every 30 days) and confirm here.",
+    "waste": "Waste bin",
+    "wasteHint": "Empty the waste bin.",
+    "n50": "Odour eliminator (N50)",
+    "n50Hint": "Replace the N50 (every 30 days) and confirm here.",
+    "n60": "Deodorizing spray (N60)",
+    "n60Hint": "Replace the N60 (every 45 days) and confirm here.",
+    "litter": "Litter in the box",
+    "confirmTitle": "{{what}} replaced?",
+    "confirmBody": "The counter for {{device}} will restart.",
+    "clean": "Cleaning",
+    "notRecorded": "Not recorded yet",
+    "dueNow": "Due now",
+    "cleanHint": "Take the fountain apart, clean pump, tray and tank, then confirm here.",
+    "cleanFirst": "When was it last cleaned? Confirm here after the next clean – from then on JustPet reminds you.",
+    "desiccantFirst": "This feeder does not report its desiccant. Confirm here after the next replacement – from then on JustPet counts down 30 days."
+  },
+  "report": {
+    "title": "Health report {{name}}",
+    "period": "{{from}} – {{to}} ({{n}} days)",
+    "weightTypical": "Weight (typical)",
+    "weightChange": "Weight change",
+    "visitsPerDay": "Litter visits per day",
+    "softStools": "Soft stool / analysed visits",
+    "urineClumps": "Urine clumps",
+    "foodPerDay": "Food per day",
+    "signs": "Signs",
+    "colDate": "Date",
+    "colVisits": "Visits",
+    "colWeight": "Weight",
+    "colSoft": "Soft",
+    "colFirm": "Firm",
+    "colUrine": "Urine",
+    "colFood": "Food",
+    "foot": "Created with JustPet from petkit-local's local data. Weight: daily median of weighings. Stool and urine: the litter box's image analysis, \"–\" = not analysed that day."
+  },
+  "feeder": {
+    "today": "Today",
+    "portions": "{{n}} port. ≈ {{g}} g",
+    "status": {
+      "served": "served",
+      "upcoming": "planned",
+      "missed": "missed",
+      "manual": "manual",
+      "past": "done"
+    },
+    "noMeals": "No meals planned today.",
+    "pausedToday": "The feeding plan is paused.",
+    "planActive": "Feeding plan active",
+    "editPlan": "Edit feeding plan",
+    "chart": "Food per day",
+    "planned": "Plan: {{n}} g / day",
+    "estimated": "Estimated from portions – this feeder does not weigh."
+  },
+  "plan": {
+    "title": "Feeding plan",
+    "titleOf": "Feeding plan {{name}}",
+    "meals": "Meals",
+    "group": "Plan {{n}}",
+    "weekdays": [
+      "Su",
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa"
+    ],
+    "mealOn": "Will be served",
+    "mealOff": "Switched off – stays in the plan",
+    "remove": "Delete meal",
+    "addMeal": "+ Add meal",
+    "addFirst": "Create a plan",
+    "save": "Save",
+    "saved": "Feeding plan saved",
+    "unavailable": "This device has no feeding plan.",
+    "note": "The feeder picks up the new plan on its next contact, usually within a minute."
+  },
+  "fountain": {
+    "drinking": "Drinking",
+    "chart": "Drinks per day",
+    "caption": "From the fountain's drink log, via Home Assistant's history."
+  },
+  "litter": {
+    "cleaningsToday": "Cleanings today ({{n}})",
+    "weightChart": "Litter in the box",
+    "weightCaption": "Litter weight from the box's scale, last 30 days."
+  },
+  "live": {
+    "open": "Watch live camera",
+    "unavailable": "The live camera is not reachable right now. Is the camera patch applied and the add-on up to date?"
+  },
+  "today": {
+    "litter": "Litter",
+    "food": "Food g",
+    "water": "Drinks",
+    "waterAll": "Water (all cats)",
+    "noVisitYet": "{{name}} hasn't used the litter box today.",
+    "softStool": "{{name}} has had unusually soft stool lately.",
+    "weightDown": "{{name}}'s weight dropped by {{pct}} %.",
+    "weightUp": "{{name}}'s weight rose by {{pct}} %.",
+    "lessFood": "{{name}} has been served {{g}} g of {{plan}} g today.",
+    "lessWater": "Only {{n}} drinks today – usually about {{avg}} a day."
+  }
+}

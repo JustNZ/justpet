@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 import aiohttp
 from aiohttp import web
 
+from petkit_local.devices.ble.care import apply_fountain_care, handle_local_command
 from petkit_local.devices.ble import (
     BLE_TYPES, CLOUD_BINDING_ENDPOINTS, ble_command_for, cloud_bindings, normalize_mac,
 )
@@ -84,6 +85,9 @@ def _ble_view(dev: BLEDevice, reg: DeviceRegistry | None = None) -> dict[str, An
     `dig_path` reads it directly. A button has no path and no value — it is an
     action, and `None` is the honest answer rather than the whole document.
     """
+    # The cleaning countdown is the add-on's, filled from `config` rather than
+    # a frame -- refreshed here so the panel never shows a stale day count.
+    apply_fountain_care(dev)
     entities = get_ble_entities(dev.ble_type)
     parent = reg.get(dev.link_with) if (reg and dev.link_with) else None
     return {
@@ -460,6 +464,15 @@ async def api_ble_command(request: web.Request) -> web.Response:
     if value is None:
         return web.json_response(
             {"error": f"unusable value for {entity.key}"}, status=400)
+
+    # The cleaning reminder never leaves the add-on: no parent, no frame.
+    if handle_local_command(dev, entity.key, value):
+        ble.mark_dirty()
+        publisher = request.app.get("ha_publisher")
+        if publisher is not None:
+            await publisher.publish_ble_state(dev)
+        hub.record_command(ble_id, "ble", f"{entity.key}={value} (local)")
+        return web.json_response({"ok": True, "delivered": "local", "entity": entity.key})
 
     parent = reg.get(dev.link_with) if dev.link_with else None
     if parent is None:

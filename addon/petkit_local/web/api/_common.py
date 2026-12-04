@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Any
 
 from aiohttp import web
@@ -138,7 +139,24 @@ async def _pets_by_id(request: web.Request) -> dict[int, dict[str, Any]]:
     pets = await pet_registry.all()
     for pet in pets:
         pet["faces"] = await _face_summaries(pet_registry, pet["id"])
+        pet["avatar_url"] = _avatar_url(pet_registry, pet["id"])
     return {p["id"]: p for p in pets}
+
+
+def _avatar_url(pet_registry: Any, pet_id: int) -> str | None:
+    """The pet's profile picture route, or None without one.
+
+    `?v=` is the file's mtime, so a replaced picture is a new URL and no
+    client keeps showing the old one from its cache.
+    """
+    path = pet_registry.avatar_path(pet_id)
+    if path is None:
+        return None
+    try:
+        version = int(os.path.getmtime(path))
+    except OSError:
+        return None
+    return f"api/pets/{pet_id}/avatar?v={version}"
 
 
 def _pet_fields(pets: dict[int, dict[str, Any]], pet_id: Any) -> dict[str, Any]:
@@ -154,7 +172,9 @@ def _pet_fields(pets: dict[int, dict[str, Any]], pet_id: Any) -> dict[str, Any]:
     faces = pet.get("faces") or []
     return {
         "pet_name": pet.get("name"),
-        "pet_photo_url": faces[0]["url"] if faces else None,
+        # The profile picture when there is one; the first reference photo is
+        # only the fallback it always was.
+        "pet_photo_url": pet.get("avatar_url") or (faces[0]["url"] if faces else None),
     }
 
 

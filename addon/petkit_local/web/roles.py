@@ -76,6 +76,8 @@ USER_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/api/devices/{id}/feed-stats"), ("GET", "/api/devices/{id}/feed-history.csv"),
     ("GET", "/api/devices/{id}/litter-stats"),
     ("GET", "/api/devices/{id}/talk"),
+    # watching the camera, as a dashboard camera card would
+    ("GET", "/api/devices/{id}/live/{path}"),
     ("GET", "/api/devices/{id}/sounds"), ("POST", "/api/devices/{id}/sounds/{sound_id}/play"),
     ("GET", "/api/ble"), ("POST", "/api/ble/{id}/command"),
     # history and its media
@@ -84,8 +86,10 @@ USER_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/api/media/thumb/{path}"), ("GET", "/api/media/{path}"),
     # pets: everything but deleting one and reaching out to PetKit
     ("GET", "/api/pets"), ("POST", "/api/pets"), ("GET", "/api/pets/unbound"),
-    ("GET", "/api/pets/overview"),
+    ("GET", "/api/pets/overview"), ("GET", "/api/pets/{id}/history"),
     ("GET", "/api/pets/{id}"), ("POST", "/api/pets/{id}"),
+    ("GET", "/api/pets/{id}/avatar"), ("PUT", "/api/pets/{id}/avatar"),
+    ("DELETE", "/api/pets/{id}/avatar"),
     ("GET", "/api/pets/{id}/faces"), ("POST", "/api/pets/{id}/faces"),
     ("DELETE", "/api/pets/{id}/faces/{face_id}"),
     ("GET", "/api/pets/{id}/faces/{face_id}/photo"),

@@ -171,6 +171,7 @@ const STRINGS = {
     'health.noVisit': 'No litter box visit for over 24 hours',
     'health.frequent': v =>
       `Unusually frequent visits: ${v.n} in 24 hours (usually ~${v.usual} a day)`,
+    'health.softStool': n => `Soft stool on recent visits (${n} in 7 days), unusual for her`,
     'page.timeline.details': 'Show technical details',
     'page.timeline.moreSteps': n => (n === 1 ? 'Show 1 more step' : `Show ${n} more steps`),
     'page.timeline.visit': 'Toilet visit',
@@ -408,6 +409,8 @@ const STRINGS = {
     'health.noVisit': 'Seit über 24 Stunden nicht auf dem Klo',
     'health.frequent': v =>
       `Ungewöhnlich oft auf dem Klo: ${v.n}× in 24 Std. (sonst ~${v.usual}× am Tag)`,
+    'health.softStool': n =>
+      `Weicher Kot bei den letzten Besuchen (${n}× in 7 Tagen), sonst selten`,
     'page.timeline.details': 'Technische Details',
     'page.timeline.moreSteps': n => (n === 1 ? '1 weiterer Schritt' : `${n} weitere Schritte`),
     'page.timeline.visit': 'Toilettengang',

@@ -163,6 +163,7 @@ function healthNotes(p) {
       key: 'frequent_visits',
       text: t('health.frequent', { n: h.visits_24h, usual: num(h.visits_per_day, 1) }),
     });
+  if (a.soft_stool) out.push({ key: 'soft_stool', text: t('health.softStool', h.soft_stools_7d) });
   return out;
 }
 

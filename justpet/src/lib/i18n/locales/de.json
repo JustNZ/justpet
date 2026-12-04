@@ -1,0 +1,524 @@
+{
+  "common": {
+    "run": "Ausführen",
+    "failed": "Fehlgeschlagen",
+    "triggered": "{{name}} ausgelöst",
+    "decrease": "{{name}} verringern",
+    "increase": "{{name}} erhöhen",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "navigation": {
+    "tabs": {
+      "home": "Zuhause",
+      "devices": "Geräte",
+      "settings": "Einstellungen",
+      "timeline": "Verlauf",
+      "care": "Pflege"
+    }
+  },
+  "auth": {
+    "tagline": "Deine PetKit-Geräte, lokal über Home Assistant.",
+    "serverLabel": "Home Assistant",
+    "serverPlaceholder": "https://homeassistant.local:8123",
+    "serverHint": "Dieselbe Adresse wie in der Home-Assistant-App.",
+    "tokenLabel": "Long-Lived Access Token",
+    "tokenHint": "In Home Assistant: Profil → Sicherheit → Langlebige Zugangstoken.",
+    "signIn": "Mit Home Assistant anmelden",
+    "signInToken": "Mit Token verbinden",
+    "useToken": "Stattdessen einen Token verwenden",
+    "useOAuth": "Doch normal anmelden",
+    "failedTitle": "Anmeldung fehlgeschlagen",
+    "errors": {
+      "missingClientId": "extra.haClientId fehlt in app.json.",
+      "enterUrl": "Bitte die Adresse von Home Assistant eingeben.",
+      "invalidUrl": "„{{url}}“ ist keine gültige Adresse.",
+      "unreachable": "Home Assistant ist nicht erreichbar ({{reason}}).",
+      "rejected": "Anmeldung abgelehnt ({{status}}).",
+      "stateMismatch": "Die Antwort passt nicht zur Anfrage.",
+      "noCode": "Home Assistant hat keinen Code geliefert.",
+      "enterToken": "Bitte einen Token eingeben.",
+      "tokenRejected": "Der Token wurde abgelehnt.",
+      "unexpected": "Unerwartete Antwort von Home Assistant ({{status}}).",
+      "expired": "Sitzung abgelaufen.",
+      "notSignedIn": "Nicht angemeldet."
+    }
+  },
+  "connection": {
+    "expiredTitle": "Anmeldung abgelaufen",
+    "expiredBody": "Home Assistant hat die Sitzung nicht mehr angenommen.",
+    "relogin": "Neu anmelden",
+    "offlineTitle": "Keine Verbindung zu Home Assistant",
+    "offlineBody": "Es wird automatisch erneut versucht.",
+    "status": {
+      "connected": "Verbunden",
+      "connecting": "Verbinde …",
+      "disconnected": "Getrennt",
+      "auth_failed": "Anmeldung abgelaufen"
+    }
+  },
+  "home": {
+    "morning": "Guten Morgen",
+    "day": "Hallo",
+    "evening": "Guten Abend",
+    "subtitle": "So geht es deinen Tieren.",
+    "pets": "Tiere",
+    "devices": "Geräte",
+    "emptyTitle": "Keine PetKit-Geräte gefunden",
+    "emptyBody": "Home Assistant kennt noch keine Geräte von petkit-local. Läuft das Add-on, und ist MQTT eingerichtet?",
+    "noVisit": "noch kein Besuch",
+    "today": "Heute"
+  },
+  "kinds": {
+    "pet": "Haustier",
+    "litter": "Katzenklo",
+    "feeder": "Futterautomat",
+    "fountain": "Trinkbrunnen",
+    "purifier": "Luftreiniger",
+    "other": "Gerät"
+  },
+  "kindsPlural": {
+    "pet": "Tiere",
+    "litter": "Katzenklos",
+    "feeder": "Futterautomaten",
+    "fountain": "Trinkbrunnen",
+    "purifier": "Luftreiniger",
+    "other": "Weitere Geräte"
+  },
+  "device": {
+    "notFound": "Gerät nicht gefunden",
+    "actions": "Aktionen",
+    "status": "Status",
+    "controls": "Steuerung",
+    "settings": "Einstellungen ({{n}})",
+    "diagnostics": "Diagnose ({{n}})"
+  },
+  "pet": {
+    "notFound": "Tier nicht gefunden",
+    "lastVisit": "Zuletzt auf dem Klo {{when}}",
+    "today": "Heute",
+    "weight": "Gewicht",
+    "change": "Veränderung",
+    "overview": "Überblick",
+    "flagBody": "Verglichen mit dem eigenen Verlauf von {{name}}.",
+    "flags": {
+      "weight_loss": "Gewichtsverlust",
+      "no_visit": "Seit 24 h nicht auf dem Klo",
+      "frequent_visits": "Auffällig häufig auf dem Klo",
+      "soft_stool": "Auffällig oft weicher Kot"
+    },
+    "tiles": {
+      "visits_today": "Klo-Besuche heute",
+      "visits_24h": "Besuche (24 h)",
+      "usual_visits": "Üblich pro Tag",
+      "weight_7d": "Gewicht (typisch, 7 Tage)",
+      "weight_change": "Gewichtsveränderung",
+      "last_visit_weight": "Gewicht beim letzten Besuch",
+      "last_visit_duration": "Dauer des letzten Besuchs",
+      "last_device_used": "Zuletzt benutzt",
+      "urine_clumps_today": "Urinklumpen heute",
+      "soft_stools_7d": "Weicher Kot (7 Tage)",
+      "hard_stools_7d": "Fester Kot (7 Tage)"
+    },
+    "showTimeline": "Verlauf anzeigen",
+    "avatar": {
+      "title": "Profilbild von {{name}}",
+      "note": "Nur fürs Profil – die Erkennungsfotos der Geräte bleiben unverändert.",
+      "camera": "Foto aufnehmen",
+      "library": "Aus Mediathek wählen",
+      "remove": "Profilbild entfernen",
+      "cancel": "Abbrechen",
+      "saved": "Profilbild gespeichert",
+      "permission": "Ohne Zugriff kann JustPet kein Bild auswählen."
+    },
+    "vetReport": "Tierarzt-Bericht",
+    "history": "Verlauf",
+    "days": "{{n}} Tage",
+    "chartWeight": "Gewicht",
+    "chartWeightEmpty": "Noch zu wenige Wiegungen für einen Verlauf.",
+    "chartWeightChange": "{{pct}} % in {{n}} Tagen (Tagesmedian, Ausreißer zählen nicht).",
+    "chartVisits": "Klobesuche pro Tag",
+    "perDay": "Ø {{n}} / Tag",
+    "chartStool": "Kot & Urin",
+    "chartStoolCaption": "Aus der Bildanalyse der Katzentoilette – nur Tage mit analysierten Besuchen.",
+    "legendFirm": "Fester Kot",
+    "legendSoft": "Weicher Kot",
+    "legendUrine": "Urinklumpen",
+    "chartFood": "Futter pro Tag",
+    "gramsPerDay": "Ø {{n}} g / Tag",
+    "historyMissing": "Der Verlauf braucht die neue Version des petkit-local Add-ons. Sobald sie installiert ist, erscheinen hier Gewicht, Klobesuche, Kotbefunde und Futter."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "homeAssistant": "Home Assistant",
+    "server": "Server",
+    "status": "Status",
+    "login": "Anmeldung",
+    "loginToken": "Token",
+    "loginOAuth": "Home-Assistant-Login",
+    "devices": "PetKit-Geräte",
+    "appearance": "Darstellung",
+    "darkMode": "Dunkles Design",
+    "logout": "Abmelden",
+    "colour": "Farbthema",
+    "themes": {
+      "panel": "Petrol",
+      "moon": "Indigo",
+      "grass": "Grün"
+    }
+  },
+  "format": {
+    "justNow": "gerade eben",
+    "minutesAgo": "vor {{n}} Min.",
+    "hoursAgo": "vor {{n}} Std.",
+    "yesterday": "gestern",
+    "daysAgo": "vor {{n}} Tagen",
+    "inMinutes": "in {{n}} Min.",
+    "inHours": "in {{n}} Std.",
+    "tomorrow": "morgen",
+    "inDays": "in {{n}} Tagen",
+    "unavailable": "nicht verfügbar",
+    "on": "An",
+    "off": "Aus",
+    "binary": {
+      "problem": [
+        "Problem",
+        "OK"
+      ],
+      "connectivity": [
+        "Verbunden",
+        "Getrennt"
+      ],
+      "door": [
+        "Offen",
+        "Geschlossen"
+      ],
+      "occupancy": [
+        "Belegt",
+        "Frei"
+      ],
+      "presence": [
+        "Anwesend",
+        "Abwesend"
+      ],
+      "running": [
+        "Läuft",
+        "Aus"
+      ],
+      "moving": [
+        "In Bewegung",
+        "Ruhig"
+      ],
+      "battery": [
+        "Niedrig",
+        "Normal"
+      ]
+    }
+  },
+  "summary": {
+    "offline": "Offline – keine Verbindung zum Gerät",
+    "ready": "Bereit",
+    "days": "{{n}} Tage",
+    "feeder": {
+      "empty": "Leer",
+      "low": "Wenig",
+      "full": "Gefüllt",
+      "feeding": "Füttert gerade …",
+      "eating": "Wird gerade gefressen",
+      "nextMeal": "Nächste Mahlzeit um {{time}}",
+      "nextMealAmount": "Nächste Mahlzeit um {{time}} · {{amount}} g",
+      "lastFeed": "Zuletzt gefüttert {{when}}",
+      "hopper": "Futter",
+      "today": "Heute ausgegeben",
+      "desiccant": "Trockenmittel"
+    },
+    "litter": {
+      "occupied": "Eine Katze ist gerade drin",
+      "wasteFull": "Abfallbehälter ist voll",
+      "lastClean": "Gereinigt {{when}}",
+      "litter": "Streu",
+      "waste": "Abfall",
+      "uses": "Benutzt",
+      "full": "Voll",
+      "ok": "OK",
+      "status": {
+        "cleaning": "Reinigt gerade …",
+        "dumping": "Entleert Streu …",
+        "odor removal": "Entfernt Gerüche …",
+        "resetting": "Setzt zurück …",
+        "leveling": "Ebnet Streu …",
+        "calibrating": "Kalibriert …",
+        "maintenance": "Wartungsmodus",
+        "light cycle": "Licht an"
+      },
+      "visitsToday": "Heute benutzt"
+    },
+    "fountain": {
+      "off": "Ausgeschaltet",
+      "waterLow": "Bitte Wasser nachfüllen",
+      "drinking": "Wird gerade getrunken",
+      "running": "Wasser fließt",
+      "lastDrink": "Zuletzt getrunken {{when}}",
+      "drinks": "Heute getrunken",
+      "filter": "Filter",
+      "battery": "Akku",
+      "smartIdle": "Smart-Modus · pumpt, wenn eine Katze kommt",
+      "idle": "Pumpe ruht",
+      "cleanDue": "Reinigung fällig"
+    }
+  },
+  "actions": {
+    "feed": "Füttern",
+    "feedHopper": "Behälter {{n}}",
+    "resetDesiccant": "Trockenmittel getauscht",
+    "clean": "Reinigen",
+    "level": "Streu ebnen",
+    "deodorize": "Desodorieren",
+    "dump": "Streu leeren",
+    "start": "Starten",
+    "pause": "Pausieren",
+    "resetFilter": "Filter getauscht",
+    "done": "{{name}} gestartet",
+    "more": "Alle Werte",
+    "controls": "Steuerung",
+    "refill": "Nachfüllen",
+    "waterChange": "Wasserwechsel",
+    "flush": "Spülen",
+    "replaced": "Getauscht",
+    "cleaned": "Gereinigt"
+  },
+  "timeline": {
+    "title": "Verlauf",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "allPets": "Alle",
+    "weekdays": [
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa"
+    ],
+    "months": [
+      "Jan.",
+      "Feb.",
+      "März",
+      "Apr.",
+      "Mai",
+      "Juni",
+      "Juli",
+      "Aug.",
+      "Sep.",
+      "Okt.",
+      "Nov.",
+      "Dez."
+    ],
+    "visitBy": "{{name}} war auf dem Klo",
+    "visitUnknown": "Unbekannte Katze auf dem Klo",
+    "petSeen": "{{name}} gesehen",
+    "kinds": {
+      "visit": "Klobesuch",
+      "toilet_visit": "Klobesuch",
+      "cleaning": "Reinigung",
+      "pet": "Katze gesehen",
+      "feeding": "Fütterung",
+      "drinking": "Getrunken",
+      "error": "Störung",
+      "motion": "Bewegung erkannt",
+      "system": "Systemereignis",
+      "other": "Ereignis"
+    },
+    "filters": {
+      "all": "Alle",
+      "toileting": "Klo",
+      "pet": "Gesehen",
+      "feeding": "Futter",
+      "drinking": "Trinken",
+      "cleaning": "Reinigung",
+      "health_alert": "Gesundheit",
+      "fault": "Störungen"
+    },
+    "emptyTitle": "Nichts los an diesem Tag",
+    "emptyBody": "Für diesen Tag und diese Auswahl gibt es keine Ereignisse.",
+    "unavailableTitle": "Verlauf nicht erreichbar",
+    "unavailableBody": "Das petkit-local Add-on konnte über Home Assistant (Ingress) nicht erreicht werden. Läuft es, und ist es in der Seitenleiste sichtbar?",
+    "forbidden": "Dein Home-Assistant-Benutzer darf den Verlauf nicht öffnen.",
+    "retry": "Erneut versuchen",
+    "softStool": "Weicher Kot",
+    "stool": "Kot ×{{n}}",
+    "urine": "Urin ×{{n}}",
+    "highlights": "Highlights des Tages",
+    "sum": {
+      "toileting": "Klobesuche",
+      "feeding": "Fütterungen",
+      "drinking": "Trinken",
+      "cleaning": "Reinigungen",
+      "issues": "Auffällig"
+    }
+  },
+  "event": {
+    "notFound": "Ereignis nicht gefunden",
+    "cuts": {
+      "highlight": "Clip",
+      "playback": "Aufnahme",
+      "preview": "Zeitraffer"
+    },
+    "pending": "Video wird noch zusammengesetzt …",
+    "fullPending": "Die vollständige Aufnahme wird noch zusammengesetzt.",
+    "pictures": "Bilder",
+    "snapshot": "Schnappschuss",
+    "waste": "Ausscheidung",
+    "health": "Gesundheit",
+    "whoWasIt": "Wer war das?",
+    "noneOfMine": "Keine meiner Katzen",
+    "assigned": "Gespeichert",
+    "manualNote": "Von dir festgelegt – die automatische Erkennung ändert das nicht mehr.",
+    "time": "Zeit",
+    "device": "Gerät",
+    "duration": "Dauer",
+    "weight": "Gewicht",
+    "steps": "Ablauf",
+    "showDetail": "{{n}} technische Schritte zeigen",
+    "hideDetail": "Technische Schritte ausblenden",
+    "healthTitle": "Gesundheitsanalyse der Toilette",
+    "health_ph": "Urin-pH",
+    "healthNone": "Keine Gesundheitsanalyse in dieser Meldung (ph_reason {{reason}}).",
+    "showRaw": "Debug-Info ({{n}} Meldungen)",
+    "hideRaw": "Debug-Info ausblenden",
+    "findSoft": "{{n}}× weicher Kot",
+    "findHard": "{{n}}× fester Kot",
+    "findUrine": "{{n}}× Urin",
+    "findNothing": "Nichts erkannt",
+    "phDefault": "Mit normaler Streu meldet die T5 immer 7,0 – das ist vermutlich kein echter Messwert. Aussagekräftig ist er nur mit PetKits pH-Indikator-Streu.",
+    "phZone": {
+      "acidic": "Eher sauer – unter dem üblichen Bereich von 6 bis 7.",
+      "usual": "Im üblichen Bereich für Katzen (6 bis 7).",
+      "alkaline": "Eher basisch – über dem üblichen Bereich von 6 bis 7."
+    }
+  },
+  "care": {
+    "title": "Pflege",
+    "attention": "{{n}} × Aufmerksamkeit nötig",
+    "allGood": "Alles in Ordnung",
+    "allGoodBody": "Filter, Trockenmittel, Duftspender und Wasserstand sind im grünen Bereich.",
+    "now": "Jetzt erledigen",
+    "devices": "Alle Geräte",
+    "decimal": ",",
+    "water": "Wasserstand",
+    "waterOk": "OK",
+    "waterLow": "Nachfüllen",
+    "waterHint": "Der Tank ist fast leer – frisches Wasser einfüllen.",
+    "filter": "Filter",
+    "filterHint": "Filter tauschen und danach hier bestätigen, damit der Zähler neu startet.",
+    "battery": "Akku",
+    "batteryHint": "Bald aufladen.",
+    "food": "Futtervorrat",
+    "foodHint": "Futter nachfüllen.",
+    "desiccant": "Trockenmittel",
+    "desiccantHint": "Trockenmittel tauschen (alle 30 Tage) und hier bestätigen.",
+    "waste": "Abfallbehälter",
+    "wasteHint": "Abfallbehälter leeren.",
+    "n50": "Geruchsneutralisierer (N50)",
+    "n50Hint": "N50 tauschen (alle 30 Tage) und hier bestätigen.",
+    "n60": "Duftspray (N60)",
+    "n60Hint": "N60 tauschen (alle 45 Tage) und hier bestätigen.",
+    "litter": "Streu im Behälter",
+    "confirmTitle": "{{what}} getauscht?",
+    "confirmBody": "Der Zähler für {{device}} startet dann neu.",
+    "clean": "Reinigung",
+    "notRecorded": "Noch nicht erfasst",
+    "dueNow": "Jetzt fällig",
+    "cleanHint": "Brunnen zerlegen, Pumpe, Schale und Tank reinigen und hier bestätigen.",
+    "cleanFirst": "Wann wurde er zuletzt gereinigt? Nach der nächsten Reinigung hier bestätigen – ab dann erinnert JustPet dich.",
+    "desiccantFirst": "Dieser Futterautomat meldet sein Trockenmittel nicht. Nach dem nächsten Tausch hier bestätigen – ab dann zählt JustPet 30 Tage herunter."
+  },
+  "report": {
+    "title": "Gesundheitsbericht {{name}}",
+    "period": "{{from}} – {{to}} ({{n}} Tage)",
+    "weightTypical": "Gewicht (typisch)",
+    "weightChange": "Gewichtsveränderung",
+    "visitsPerDay": "Klobesuche pro Tag",
+    "softStools": "Weicher Kot / analysierte Besuche",
+    "urineClumps": "Urinklumpen",
+    "foodPerDay": "Futter pro Tag",
+    "signs": "Auffälligkeiten",
+    "colDate": "Datum",
+    "colVisits": "Besuche",
+    "colWeight": "Gewicht",
+    "colSoft": "Weich",
+    "colFirm": "Fest",
+    "colUrine": "Urin",
+    "colFood": "Futter",
+    "foot": "Erstellt mit JustPet aus den lokalen Daten von petkit-local. Gewicht: Tagesmedian der Wiegungen. Kot und Urin: Bildanalyse der Katzentoilette, „–“ = an diesem Tag nicht analysiert."
+  },
+  "feeder": {
+    "today": "Heute",
+    "portions": "{{n}} Port. ≈ {{g}} g",
+    "status": {
+      "served": "ausgegeben",
+      "upcoming": "geplant",
+      "missed": "verpasst",
+      "manual": "manuell",
+      "past": "erledigt"
+    },
+    "noMeals": "Heute sind keine Mahlzeiten geplant.",
+    "pausedToday": "Der Futterplan ist pausiert.",
+    "planActive": "Futterplan aktiv",
+    "editPlan": "Futterplan bearbeiten",
+    "chart": "Futter pro Tag",
+    "planned": "Plan: {{n}} g / Tag",
+    "estimated": "Geschätzt aus Portionen – dieser Futterautomat wiegt nicht."
+  },
+  "plan": {
+    "title": "Futterplan",
+    "titleOf": "Futterplan {{name}}",
+    "meals": "Mahlzeiten",
+    "group": "Plan {{n}}",
+    "weekdays": [
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa"
+    ],
+    "mealOn": "Wird ausgegeben",
+    "mealOff": "Ausgeschaltet – bleibt im Plan",
+    "remove": "Mahlzeit löschen",
+    "addMeal": "+ Mahlzeit hinzufügen",
+    "addFirst": "Ersten Plan anlegen",
+    "save": "Speichern",
+    "saved": "Futterplan gespeichert",
+    "unavailable": "Für dieses Gerät gibt es keinen Futterplan.",
+    "note": "Der Futterautomat holt den neuen Plan beim nächsten Kontakt ab, meist innerhalb einer Minute."
+  },
+  "fountain": {
+    "drinking": "Trinken",
+    "chart": "Trinkvorgänge pro Tag",
+    "caption": "Aus dem Trink-Log des Brunnens, über Home Assistants Verlauf."
+  },
+  "litter": {
+    "cleaningsToday": "Reinigungen heute ({{n}})",
+    "weightChart": "Streu im Behälter",
+    "weightCaption": "Gewicht der Streu laut Waage der Toilette, letzte 30 Tage."
+  },
+  "live": {
+    "open": "Live-Kamera ansehen",
+    "unavailable": "Die Live-Kamera ist gerade nicht erreichbar. Läuft der Kamera-Patch, und ist das Add-on aktuell?"
+  },
+  "today": {
+    "litter": "Klo",
+    "food": "Futter g",
+    "water": "Trinken",
+    "waterAll": "Wasser (alle Katzen)",
+    "noVisitYet": "{{name}} war heute noch nicht auf dem Klo.",
+    "softStool": "{{name}} hatte zuletzt auffällig oft weichen Kot.",
+    "weightDown": "{{name}}s Gewicht ist um {{pct}} % gesunken.",
+    "weightUp": "{{name}}s Gewicht ist um {{pct}} % gestiegen.",
+    "lessFood": "Für {{name}} wurden heute erst {{g}} g von {{plan}} g ausgegeben.",
+    "lessWater": "Heute erst {{n}}× getrunken – sonst etwa {{avg}}× am Tag."
+  }
+}

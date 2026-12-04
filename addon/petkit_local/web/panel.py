@@ -65,7 +65,7 @@ from petkit_local.web.api.logs import (
 from petkit_local.web.api.media import api_media_file, api_media_thumb
 from petkit_local.web.api.patchers import api_patcher_apply, api_patcher_status
 from petkit_local.web.api.pets import (
-    api_pet_detail, api_pet_face_detail, api_pet_face_photo, api_pet_faces,
+    api_pet_avatar, api_pet_detail, api_pet_face_detail, api_pet_face_photo, api_pet_faces,
     api_pets_import, api_pets_list_create, api_pets_unbound,
 )
 from petkit_local.web.api.backup import api_backup_download, api_backup_restore
@@ -75,7 +75,8 @@ from petkit_local.web.api.schedules import (
 )
 from petkit_local.web.api.feed_stats import api_feed_history_csv, api_feed_stats
 from petkit_local.web.api.litter_stats import api_litter_stats
-from petkit_local.web.api.pet_overview import api_pets_overview
+from petkit_local.web.api.live import api_live
+from petkit_local.web.api.pet_overview import api_pet_history, api_pets_overview
 from petkit_local.web.api.home import api_home
 from petkit_local.web.api.settings import api_blocked, api_info, api_retention, api_settings
 from petkit_local.web.api.sounds import (
@@ -241,6 +242,7 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     app.router.add_post("/api/devices/{id}/logs", api_device_log_settings)
     # Two-way talk: browser mic -> device speaker (needs the `talk` patcher).
     app.router.add_get("/api/devices/{id}/talk", api_talk)
+    app.router.add_get("/api/devices/{id}/live/{path:.*}", api_live)
 
     # --- custom sounds (camera feeders) ---
     app.router.add_get("/api/devices/{id}/sounds", api_sounds_list)
@@ -302,10 +304,14 @@ def create_panel_app(registry: DeviceRegistry, ble_registry: BLERegistry | None,
     # dynamic one and every request lands in api_pet_detail with id="unbound".
     app.router.add_get("/api/pets/unbound", api_pets_unbound)
     app.router.add_get("/api/pets/overview", api_pets_overview)
+    app.router.add_get("/api/pets/{id}/history", api_pet_history)
     app.router.add_post("/api/pets/import", api_pets_import)
     app.router.add_get("/api/pets/{id}", api_pet_detail)
     app.router.add_post("/api/pets/{id}", api_pet_detail)
     app.router.add_delete("/api/pets/{id}", api_pet_detail)
+    app.router.add_get("/api/pets/{id}/avatar", api_pet_avatar)
+    app.router.add_put("/api/pets/{id}/avatar", api_pet_avatar)
+    app.router.add_delete("/api/pets/{id}/avatar", api_pet_avatar)
     app.router.add_get("/api/pets/{id}/faces", api_pet_faces)
     app.router.add_post("/api/pets/{id}/faces", api_pet_faces)
     app.router.add_delete("/api/pets/{id}/faces/{face_id}", api_pet_face_detail)

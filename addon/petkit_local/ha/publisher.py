@@ -37,6 +37,7 @@ from petkit_local.ha.command_router import CommandRouter
 from petkit_local.ha.entities.ble import get_ble_entities
 from petkit_local.ha.entities.pet import PET_SENSORS
 from petkit_local.ha.discovery import EntityDef, build_discovery_payload, discovery_topic
+from petkit_local.devices.ble.care import apply_fountain_care
 from petkit_local.devices.state_parsers import apply_consumable_state
 from petkit_local.ha.commands import local_defaults
 from petkit_local.utils.jsonio import read_bytes
@@ -523,6 +524,10 @@ class HAPublisher:
                 "weightLoss": health.alerts["weight_loss"],
                 "noVisit": health.alerts["no_visit"],
                 "frequentVisits": health.alerts["frequent_visits"],
+                "urineClumpsToday": health.urine_clumps_today,
+                "softStools7d": health.soft_stools_7d,
+                "hardStools7d": health.hard_stools_7d,
+                "softStool": health.alerts["soft_stool"],
             }
         }
         topic = f"petkit-local/pet/{pet['id']}/state"
@@ -579,6 +584,9 @@ class HAPublisher:
         """Publish a BLE accessory's state document (retained)."""
         if not self._client or not self._connected:
             return
+        # The cleaning countdown moves with the calendar, not with the
+        # fountain's next frame, so it is refreshed on every publish.
+        apply_fountain_care(ble_dev)
         topic = f"petkit-local/{ble_dev.petkit_id}/state"
         await self._emit(topic, json.dumps(ble_dev.state or {}), retain=True)
 

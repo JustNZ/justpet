@@ -32,7 +32,7 @@ from petkit_local.devices.registry import DeviceRegistry
 from petkit_local.events import pet_health
 from petkit_local.events.visits import litter_visits, pet_summary
 from petkit_local.ha.state import entity_state
-from petkit_local.ha.categories import get_entities_for_device
+from petkit_local.ha.categories import get_entities_for_device, get_excluded_entities
 from petkit_local.ha.command_router import CommandRouter
 from petkit_local.ha.entities.ble import get_ble_entities
 from petkit_local.ha.entities.pet import PET_SENSORS
@@ -298,6 +298,12 @@ class HAPublisher:
                 state_topic=state_topic,
             )
             await self._emit(topic, json.dumps(payload), retain=True)
+
+        # Retract what this model must not publish but an older version may
+        # have announced: an empty retained config is how HA deletes an entity.
+        for entity in get_excluded_entities(device):
+            await self._emit(discovery_topic(entity, device.petkit_id, self._prefix),
+                             "", retain=True)
 
         log.info("Published %d discovery configs for %s (id=%d)", len(entities), device.device_type, device.petkit_id)
 

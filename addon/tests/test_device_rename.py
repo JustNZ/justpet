@@ -109,11 +109,13 @@ async def test_ha_discovery_carries_the_owner_s_name_and_keeps_entity_ids():
     pub._connected = True
 
     await pub.publish_discovery(dev)
+    # An empty payload is a retraction of an excluded entity, not a config.
     before = {json.loads(p)["unique_id"] for t, p, _ in pub._client.published
-              if t.endswith("/config")}
+              if t.endswith("/config") and p}
     dev.set_label("Futter Küche")
     pub._client.published.clear()
     await pub.publish_discovery(dev)
-    configs = [json.loads(p) for t, p, _ in pub._client.published if t.endswith("/config")]
+    configs = [json.loads(p) for t, p, _ in pub._client.published
+               if t.endswith("/config") and p]
     assert {c["device"]["name"] for c in configs} == {"Futter Küche"}
     assert {c["unique_id"] for c in configs} == before

@@ -47,6 +47,10 @@ RUNTIME_DERIVED = {
 #: Each entry must name its evidence. Adding one without evidence defeats the
 #: whole test.
 UNSEEDED_BY_DESIGN = {
+    # D3/D4: settings their firmware parses (`codes.ESP32_FEEDER_SETTINGS`,
+    # the `_pk_WAN_parse_item_*` tables of D4 1.267 and D3 1.462). Neither
+    # model reports its settings, so there is no current value to seed from.
+    "soundEnable", "disturbMode", "surplusControl", "surplus",
     # `feedSound` is seeded for camera feeders but not for non-camera ones
     # (d3, feeder, feedermini, d4, d4s) where the hardware is unconfirmed.
     "feedSound",
@@ -198,7 +202,7 @@ PASSTHROUGH_UNVERIFIED = {
     # this key stays what it always was: the other fountains' cloud-model name
     # for a counter nobody here has seen on the wire.
     "filterLeftDays", "lackWarning", "heatRealTemp", "drinkTime",
-    "desiccantLeftDays", "batteryPower",
+    "desiccantLeftDays",
     # `bowl`, `feeding` and `eating` graduated to PASSTHROUGH_ATTESTED once a
     # real D4SH sent all three. `food` and `weight` did not, and they are the
     # interesting half: the same two reports carry `food1`/`food2` and no
@@ -253,7 +257,7 @@ _SHARED_HELPERS = (
     state_parsers._extract_camel, state_parsers._extract_litter_nested,
     state_parsers._extract_consumable_days, state_parsers._extract_shared,
     state_parsers._extract_presence_flags, state_parsers._extract_error_flags,
-    state_parsers._extract_fountain_w7h,
+    state_parsers._extract_fountain_w7h, state_parsers._extract_feeder_esp32,
     state_parsers._extract_wifi_rssi, state_parsers._extract_work_mode,
     state_parsers._parse_content_field, state_parsers.normalize_property_params,
 )

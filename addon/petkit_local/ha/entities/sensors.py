@@ -600,3 +600,42 @@ DEVICE_INFO_SENSORS = [
               value_path="device.firmware", icon="mdi:chip",
               entity_category="diagnostic"),
 ]
+
+# --- D3 / D4 (the ESP32 feeders) ---------------------------------------------
+# Fields of these two state builders and nothing else; meanings and grades are
+# in `codes.ESP32_NO_NEXT_MEAL` and the derivation in
+# `state_parsers._extract_feeder_esp32`.
+
+#: Power, both models. Volts, converted from the reported millivolts.
+FEEDER_ESP32_POWER_SENSORS = [
+    EntityDef(component="sensor", key="adapter_voltage", name="Adapter Voltage",
+              value_path="state.adapterVoltage", unit="V", device_class="voltage",
+              entity_category="diagnostic"),
+    EntityDef(component="sensor", key="battery_voltage", name="Battery Voltage",
+              value_path="state.batteryVoltage", unit="V", device_class="voltage",
+              entity_category="diagnostic"),
+    EntityDef(component="binary_sensor", key="on_battery", name="Running on Battery",
+              value_path="state.onBattery", icon="mdi:power-plug-off"),
+]
+
+#: The D4 scheduler's own view of the plan, from its `other` string. The add-on
+#: computes a next meal too (`plan.nextMeal`); this is what the DEVICE will
+#: actually fire on, so the two disagreeing is the alarm.
+FEEDER_D4_SCHEDULER_SENSORS = [
+    EntityDef(component="sensor", key="device_next_meal", name="Next Meal (Device)",
+              value_path="state.deviceNextMeal", device_class="timestamp",
+              icon="mdi:clock-check-outline"),
+    EntityDef(component="binary_sensor", key="device_plan_loaded", name="Plan Loaded",
+              value_path="state.devicePlanValid", icon="mdi:calendar-check",
+              entity_category="diagnostic"),
+]
+
+#: The D3's own sensors.
+FEEDER_D3_SENSORS = [
+    EntityDef(component="binary_sensor", key="charging", name="Charging",
+              value_path="state.charging", device_class="battery_charging"),
+    EntityDef(component="binary_sensor", key="pet_at_bowl", name="Pet at Bowl",
+              value_path="state.petAtBowl", device_class="occupancy", icon="mdi:cat"),
+    EntityDef(component="binary_sensor", key="food_blocked", name="Food Outlet Blocked",
+              value_path="state.foodBlocked", device_class="problem"),
+]

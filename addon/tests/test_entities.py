@@ -70,7 +70,7 @@ EXPECTED_ENTITY_COUNTS = {
     # meal missed, last missed meal, last schedule fetch, and the pause switch).
     # +5 more in 2.1.7: Last Seen, Firmware, Food Remaining, Food Lasts Until,
     # Planned per Day; d3/d4/d4h +1 Manual Feed Amount.
-    "feeder": 36, "feedermini": 36, "d3": 37, "d4": 37, "d4s": 36,
+    "feeder": 36, "feedermini": 36, "d3": 45, "d4": 40, "d4s": 36,
     # 2026-08-12: replaced `enable_feed_video` button with individual switches
     # (feed_picture, eat_video, voice_prompt, voice_disturb_mode, disturb_mode)
     # and added selected_sound number + play_sound button. Net +6.

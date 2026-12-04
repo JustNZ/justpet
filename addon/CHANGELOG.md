@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.7.0 — 2026-12-04
+
+The Fresh Element 3 (D3) and Fresh Element Solo (D4) now show everything
+their firmware reports, and their controls match what the firmware understands.
+
+### New
+
+- **Power status:** adapter voltage, battery voltage, "Running on Battery"
+  and "Battery Installed" now have values on both feeders, so you can see a
+  power cut.
+- **Next Meal (Device)** on the D4: the time the feeder itself will dispense
+  next. If it differs from "Next Meal", the feeder has not taken the plan.
+- **D3:** "Charging", "Pet at Bowl" and "Food Outlet Blocked".
+- **New controls:** Volume and Sound on both feeders; System Sound and Do Not
+  Disturb on the D3; "Call Pet" button on both.
+- **D3: Skip Meal When Bowl Full** with a gram threshold. A planned meal is
+  skipped while the bowl still holds at least that much food.
+- Faults in the Error sensor now have readable names (for example "Food outlet
+  blocked", "Device tipped over").
+
+### Fixed
+
+- **"Food Replenished" on the D4** now sends the command the feeder actually
+  understands.
+- **Controls these feeders ignore are gone:** the old "Surplus Level"
+  selection on both, "Food Bowl Level" on both, the scale sensors on the D4
+  (it has no scale), and "Shortage Alarm", "Feed Sound" and "Food Replenished"
+  on the D3. Home Assistant removes them by itself after the update.
+- The desiccant countdown is unchanged; pressing "Reset Desiccant" no longer
+  sends an unknown command to these feeders.
+
+The new sound and bowl-full controls show "unknown" until you set them once,
+because these feeders do not report their settings.
+
 ## 2.6.1 — 2026-12-04
 
 Feeding plans on the Fresh Element 3 (D3) and Fresh Element Solo (D4) work again.

@@ -120,6 +120,11 @@ LITTER_N60 = frozenset({"t5", "t6", "t7"})
 LITTER_T6_PLUS = frozenset({"t6", "t7"})
 #: Feeders with a camera; the eat/move/pet detection topics are theirs alone.
 FEEDER_CAMERA = frozenset({"d4h", "d4sh"})
+#: The ESP32 feeders: D3 (Fresh Element Infinity) and D4 (Fresh Element Solo).
+#: HTTP only, `pk_` firmware family. Everything marked "D4 1.267" / "D3 1.462"
+#: below was read from PetKit's own images, fetched with `dev_ota_check` signed
+#: as the device (digests a9a2978d... and 23026c88...).
+FEEDER_ESP32 = frozenset({"d3", "d4"})
 
 # --- grades ----------------------------------------------------------------
 
@@ -1064,6 +1069,75 @@ FEED_SCHEDULE_ESP32_SHAPE = frozenset({"d3", "d4"})
 STATE_REPORT_LOCAL_CLOCK = frozenset({"d3", "d4"})
 
 
+#: What an ESP32 feeder's state report carries beyond the shared feeder keys,
+#: from the two state builders (D4 1.267 `FUN_4014fa14`, D3 1.462
+#: `FUN_40133eec`) and the collector feeding the D4's (`FUN_40143d50`).
+#:
+#: A field is sent only when it CHANGED since the last report, or in a full
+#: one -- `ubat` and `feeding` are the two sent every time. So an absent key
+#: means "unchanged", never "zero", and nothing here may default one.
+#:
+#: CONFIRMED (D4 collector and the driver task's own debug line
+#: `->pow=%d,dc_mv:%d,bat_mv:%d`):
+#:   `DCV`  mains adapter voltage, mV
+#:   `batV` battery voltage, mV (444 with the compartment empty)
+#:   `ubat` 1 while running ON battery (the power-detect pin, the same test
+#:          that makes the scheduler skip its UTC cross-check)
+#: INFERRED (D3 only, from the key names and the hardware):
+#:   `charge` 1 while the battery charges
+#:   `prox`   proximity sensors, non-zero while a pet is at the bowl (3 seen
+#:            while `eating` was 1)
+#:   `block`  food outlet jam
+#:
+#: `other` (D4): `valid:%d,snxt:%d,cntd:%d` is the scheduler's own view --
+#: `valid` whether it holds a usable plan, `cntd` seconds to the next planned
+#: meal (999999 when there is none). CONFIRMED: `cntd` is `FUN_4015fcf0`, the
+#: countdown `_pk_schmg` fires on, and it pointed one hour late for exactly as
+#: long as the clock bug in `STATE_REPORT_LOCAL_CLOCK` lasted.
+ESP32_NO_NEXT_MEAL = 999999
+
+#: A battery reading below this (mV) is an empty compartment, not a flat
+#: battery: the D4 reads 444 with none fitted, a D3 4246 with its own.
+#: INFERRED threshold.
+ESP32_BATTERY_PRESENT_MV = 2000
+
+#: Settings each ESP32 feeder's firmware has a parser for
+#: (`_pk_WAN_parse_item_*`, applied from `dev_device_info` and from a
+#: `property.set`). A key outside its set is ignored by that model -- which is
+#: why `foodWarn` and `feedSound` do nothing on a D3, and `surplus*` nothing
+#: on a D4. CONFIRMED by the parser tables of both images.
+#:
+#: D3 `surplus` is GRAMS: a scheduled meal is skipped while the bowl holds at
+#: least that much and `surplusControl` (0/1) is on (D3 `FUN_4011aafc`, skip
+#: reason 16). PetKit's default is 50. Not the D4SH's 0/30/60/80 encoding.
+#:
+#: D4 `factor` is parsed as `wei_per_loop`, weight per motor turn; PetKit
+#: serves 10.
+ESP32_FEEDER_SETTINGS: dict[str, frozenset[str]] = {
+    "d4": frozenset({
+        "manualLock", "foodWarn", "foodWarnRange", "lightMode", "lightRange",
+        "volume", "soundEnable", "feedSound", "factor", "language",
+    }),
+    "d3": frozenset({
+        "manualLock", "lightMode", "lightRange", "volume", "soundEnable",
+        "systemSoundEnable", "selectedSound", "surplusControl", "surplus",
+        "disturbMode", "disturbRange", "language",
+    }),
+}
+
+#: Heartbeat service names (`type`) an ESP32 feeder dispatches, D4 1.267
+#: `FUN_4014e7ac` / `FUN_401521cc`. `call_pet` reads no parameters (its log
+#: line prints a constant 0). Food-added is `added` with `{"added": n}` -- the
+#: compiler folded the string into the tail of "netif already added" -- and
+#: the D3 has no handler for it. CONFIRMED.
+ESP32_FEEDER_SERVICES: dict[str, frozenset[str]] = {
+    "d4": frozenset({"feed_realtime", "call_pet", "feed_realtime_cancel",
+                     "play_sound", "added"}),
+    "d3": frozenset({"feed_realtime", "call_pet", "feed_realtime_cancel",
+                     "play_sound"}),
+}
+
+
 def feed_amount_unit(device_type: str) -> str:
     """What a stored meal amount (`a1`/`a2`) counts on this model."""
     enc = FEED_SCHEDULE_AMOUNT_ENCODING.get((device_type or "").lower())
@@ -1345,8 +1419,48 @@ FEEDER_CAMERA_ERROR_FLAGS: dict[str, str] = {
     "serial": "Serial communication fault",
 }
 
+#: D4 `err{}` bits. The eight keys and their order are the D4 1.267 state
+#: builder's (`FUN_4014fa14`); the labels are INFERRED from the names, the same
+#: abbreviations the D4SH table above uses for its first seven.
+FEEDER_D4_ERROR_FLAGS: dict[str, str] = {
+    "DC": "DC power fault",
+    "sys": "System fault",
+    "rtc_c": "Clock fault",
+    "moto": "Motor fault",
+    "grat": "Food level sensor fault",
+    "blk_f": "Food outlet blocked",
+    "blk_d": "Dispensing blocked",
+    "ir": "Infrared sensor fault",
+}
+
+#: D3 `err{}` bits, the 18 keys of the D3 1.462 state builder (`FUN_40133eec`).
+#: Labels INFERRED from the names; the hardware behind them (scale, two
+#: proximity sensors, hall switches, a battery) is the D3's.
+FEEDER_D3_ERROR_FLAGS: dict[str, str] = {
+    "DC": "DC power fault",
+    "bat": "Battery fault",
+    "mcu": "Controller fault",
+    "moto": "Motor fault",
+    "falldown": "Device tipped over",
+    "foodIR": "Food sensor fault",
+    "hallP": "Position sensor fault",
+    "scale": "Scale fault",
+    "rtc_1": "Clock fault",
+    "rtc_2": "Clock fault",
+    "grat": "Food level sensor fault",
+    "proxL": "Left proximity sensor fault",
+    "proxR": "Right proximity sensor fault",
+    "powc": "Power control fault",
+    "temp": "Temperature fault",
+    "scaleD": "Scale drift",
+    "hallB": "Bowl sensor fault",
+    "bowl": "Bowl missing",
+}
+
 ERROR_FLAGS: tuple[tuple[frozenset[str], dict[str, str]], ...] = (
     (FEEDER_CAMERA, FEEDER_CAMERA_ERROR_FLAGS),
+    (frozenset({"d4"}), FEEDER_D4_ERROR_FLAGS),
+    (frozenset({"d3"}), FEEDER_D3_ERROR_FLAGS),
     (FOUNTAIN_NEXT_GEN, FOUNTAIN_W7H_ERROR_FLAGS),
 )
 

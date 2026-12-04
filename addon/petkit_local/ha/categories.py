@@ -25,7 +25,7 @@ from petkit_local.devices import feed_plan
 from petkit_local.devices.base import Device
 from petkit_local.ha.discovery import EntityDef
 from petkit_local.ha.entities.buttons import (
-    FEEDER_BUTTONS, FEEDER_CAMERA_BUTTONS, FEEDER_DUAL_BUTTONS,
+    FEEDER_BUTTONS, FEEDER_CAMERA_BUTTONS, FEEDER_DUAL_BUTTONS, FEEDER_ESP32_BUTTONS,
     FOUNTAIN_BUTTONS, FOUNTAIN_W7H_BUTTONS,
     LITTER_BUTTONS, LITTER_CAMERA_BUTTONS, LITTER_T5_BUTTONS,
     LITTER_T5_DISPLAY_SCHEDULE, LITTER_T6_BUTTONS,
@@ -35,7 +35,8 @@ from petkit_local.ha.entities.events import (
     FEEDER_EVENTS, FOUNTAIN_W7H_EVENTS, LITTER_EVENTS,
 )
 from petkit_local.ha.entities.numbers import (
-    FEEDER_CAMERA_NUMBERS, FEEDER_DUAL_NUMBERS, FEEDER_MANUAL_GRAMS,
+    FEEDER_CAMERA_NUMBERS, FEEDER_D3_NUMBERS, FEEDER_DUAL_NUMBERS, FEEDER_ESP32_NUMBERS,
+    FEEDER_MANUAL_GRAMS,
     FEEDER_MANUAL_PORTIONS, FEEDER_NUMBERS, FEEDER_PLAN_NUMBERS,
     FOUNTAIN_NUMBERS, FOUNTAIN_W7H_NUMBERS,
     LITTER_CAMERA_NUMBERS, LITTER_NUMBERS,
@@ -46,7 +47,8 @@ from petkit_local.ha.entities.selects import (
 from petkit_local.ha.entities.sensors import (
     FEEDER_BINARY_SENSORS, FEEDER_DUAL_HOPPER_SENSORS, FEEDER_NEXT_GEN_HALL_SENSORS,
     DEVICE_INFO_SENSORS, FEEDER_NEXT_GEN_SENSORS, FEEDER_PLAN_SENSORS, FEEDER_SINGLE_HOPPER_SENSORS,
-    FEEDER_SENSORS,
+    FEEDER_SENSORS, FEEDER_D3_SENSORS, FEEDER_D4_SCHEDULER_SENSORS,
+    FEEDER_ESP32_POWER_SENSORS,
     FOUNTAIN_BINARY_SENSORS, FOUNTAIN_SENSORS,
     FOUNTAIN_W7H_BINARY_SENSORS, FOUNTAIN_W7H_HALL_SENSORS, FOUNTAIN_W7H_SENSORS,
     LITTER_BINARY_SENSORS, LITTER_CAMERA_HALL_SENSORS, LITTER_CAMERA_SENSORS,
@@ -56,7 +58,8 @@ from petkit_local.ha.entities.sensors import (
 )
 from petkit_local.ha.entities.switches import (
     CAPABILITY_SWITCHES,
-    FEEDER_CAMERA_SWITCHES, FEEDER_PLAN_SWITCHES, FEEDER_SWITCHES,
+    FEEDER_CAMERA_SWITCHES, FEEDER_D3_SWITCHES, FEEDER_ESP32_SOUND_SWITCHES,
+    FEEDER_PLAN_SWITCHES, FEEDER_SWITCHES,
     FOUNTAIN_SWITCHES, FOUNTAIN_W7H_CAMERA_SWITCHES, FOUNTAIN_W7H_SWITCHES,
     LITTER_CAMERA_SWITCHES, LITTER_SWITCHES,
     PURIFIER_SWITCHES,
@@ -247,8 +250,17 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
             # `food`, not the D4SH's `food1`. See FEEDER_SINGLE_HOPPER_SENSORS.
             ("d4h", (*FEEDER_NEXT_GEN_SENSORS, *FEEDER_SINGLE_HOPPER_SENSORS,
                      *FEEDER_NEXT_GEN_HALL_SENSORS, *FEEDER_MANUAL_PORTIONS)),
-            ("d4", FEEDER_MANUAL_PORTIONS),
-            ("d3", FEEDER_MANUAL_GRAMS),
+            # The ESP32 feeders: what their own firmware reports and parses
+            # (`codes.FEEDER_ESP32` and the tables after it).
+            # `volume` ahead of the manual amount: the D4H publishes both,
+            # in that order, and the two must not disagree on it.
+            ("d4", (*FEEDER_ESP32_NUMBERS, *FEEDER_MANUAL_PORTIONS,
+                    *FEEDER_ESP32_POWER_SENSORS, *FEEDER_D4_SCHEDULER_SENSORS,
+                    *FEEDER_ESP32_SOUND_SWITCHES, *FEEDER_ESP32_BUTTONS)),
+            ("d3", (*FEEDER_MANUAL_GRAMS, *FEEDER_ESP32_POWER_SENSORS,
+                    *FEEDER_D3_SENSORS, *FEEDER_ESP32_SOUND_SWITCHES,
+                    *FEEDER_D3_SWITCHES, *FEEDER_ESP32_NUMBERS, *FEEDER_D3_NUMBERS,
+                    *FEEDER_ESP32_BUTTONS)),
             ("d4sh", (*FEEDER_NEXT_GEN_SENSORS, *FEEDER_DUAL_HOPPER_SENSORS,
                       *FEEDER_NEXT_GEN_HALL_SENSORS,
                       *FEEDER_DUAL_BUTTONS, *FEEDER_DUAL_NUMBERS)),
@@ -265,6 +277,23 @@ CATEGORY_SPECS: dict[str, CategorySpec] = {
         # percentage. `battery_installed` reads `batteryPower`, where the device
         # sends `batV`/`ubat`.
         model_excludes=(
+            # Read against both firmwares (`codes.ESP32_FEEDER_SETTINGS`,
+            # `codes.ESP32_FEEDER_SERVICES` and the two state builders):
+            # - `surplus_level` writes the D4SH's 0/30/60/80; the D4 has no
+            #   surplus at all and the D3 reads on/off plus GRAMS, which its
+            #   own two controls above write;
+            # - no top-level `bowl` in either report; the D4 has no scale, so
+            #   no `weight`, no `eating` and no eaten amount either;
+            # - the D3 has no parser for `foodWarn` or `feedSound` and no
+            #   handler for food-added.
+            ("d4", frozenset({
+                "surplus_level", "food_bowl_pct", "food_in_bowl",
+                "amount_eaten", "eating",
+            })),
+            ("d3", frozenset({
+                "surplus_level", "food_bowl_pct", "food_warn", "feed_sound",
+                "food_replenished",
+            })),
             ("d4sh", frozenset({
                 "food_low", "food_in_bowl", "food_bowl_pct", "battery_installed",
             })),
@@ -422,6 +451,27 @@ def get_entities_for_device(device: Device) -> list[EntityDef]:
                 value_path="plan.profile", icon="mdi:format-list-bulleted",
                 options=names, option_values=names))
     return entities
+
+
+def get_excluded_entities(device: Device) -> list[EntityDef]:
+    """The family entities this model must NOT publish (`model_excludes`).
+
+    Returned so the publisher can retract them: an entity announced by an
+    older version stays in Home Assistant until its config is cleared, reading
+    unknown forever -- the very state excluding it was meant to end.
+    """
+    spec = spec_for_device(device)
+    if spec is None:
+        return []
+    codename = device.device_type.lower()
+    excluded: set[str] = set()
+    for model, keys in spec.model_excludes:
+        if model == codename:
+            excluded |= set(keys)
+    published = {e.key for e in spec.entities_for(has_camera=device.is_camera,
+                                                  device_type=device.device_type)}
+    return [e for e in (*spec.entities, *spec.camera_entities)
+            if e.key in excluded and e.key not in published]
 
 
 def get_setting_fields(device: Device) -> set[str]:

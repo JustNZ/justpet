@@ -135,3 +135,20 @@ FEEDER_MANUAL_PORTIONS = [
               value_path="local.manualFeedAmount", unit="portions",
               icon="mdi:silverware-fork-knife", min_value=0.1, max_value=25.5, step=0.1),
 ]
+
+#: Both ESP32 feeders parse `volume`. Same 0-9 bound as the camera models'
+#: control, for the reason given on `LITTER_CAMERA_NUMBERS`.
+FEEDER_ESP32_NUMBERS = [
+    EntityDef(component="number", key="volume", name="Volume",
+              value_path="settings.volume", icon="mdi:volume-high",
+              min_value=0, max_value=9, step=1),
+]
+
+#: The D3's bowl-full threshold in grams (`codes.ESP32_FEEDER_SETTINGS`).
+#: PetKit defaults to 50; the bounds are a sane range for a cat bowl, not a
+#: firmware limit (the field is a plain int).
+FEEDER_D3_NUMBERS = [
+    EntityDef(component="number", key="bowl_full_threshold", name="Bowl Full Threshold",
+              value_path="settings.surplus", unit="g", icon="mdi:bowl-mix",
+              min_value=5, max_value=200, step=5),
+]

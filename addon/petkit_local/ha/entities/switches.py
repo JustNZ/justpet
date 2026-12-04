@@ -321,3 +321,22 @@ PURIFIER_SWITCHES = [
     EntityDef(component="switch", key="sound", name="Sound",
               value_path="settings.sound", icon="mdi:volume-high"),
 ]
+
+#: Settings the ESP32 feeders parse (`codes.ESP32_FEEDER_SETTINGS`). None is
+#: seeded: the devices do not report their settings, so these read unknown
+#: until set here, and a seeded value would be PUSHED over the owner's.
+FEEDER_ESP32_SOUND_SWITCHES = [
+    EntityDef(component="switch", key="sound_enable", name="Sound",
+              value_path="settings.soundEnable", icon="mdi:volume-high"),
+]
+
+FEEDER_D3_SWITCHES = [
+    EntityDef(component="switch", key="system_sound", name="System Sound",
+              value_path="settings.systemSoundEnable", icon="mdi:bell-ring"),
+    EntityDef(component="switch", key="do_not_disturb", name="Do Not Disturb",
+              value_path="settings.disturbMode", icon="mdi:minus-circle"),
+    # GRAMS threshold below, on/off here: a scheduled meal is skipped while the
+    # bowl still holds at least `surplus` g (D3 1.462 `FUN_4011aafc`).
+    EntityDef(component="switch", key="skip_when_bowl_full", name="Skip Meal When Bowl Full",
+              value_path="settings.surplusControl", icon="mdi:bowl-mix"),
+]

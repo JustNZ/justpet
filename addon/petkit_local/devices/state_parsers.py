@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -158,6 +159,52 @@ def _extract_feeder_next_gen(body: dict[str, Any], state: dict[str, Any],
         return
     _extract_camel(body, list(FEEDER_NEXT_GEN_FIELDS), state)
     _extract_sensor_block(body, state, FEEDER_HALLS)
+
+
+#: `valid:1,snxt:0,cntd:108` inside an ESP32 feeder's `other` string.
+_SCHEDULER_IN_OTHER = re.compile(r"\b(valid|cntd)[:=](-?\d+)")
+
+
+def _extract_feeder_esp32(body: dict[str, Any], state: dict[str, Any],
+                          device_type: str = "", now: float | None = None) -> None:
+    """Power, presence and the scheduler's own view from a D3/D4 report.
+
+    ONE helper for both transports (see `_extract_fountain_w7h`), gated on
+    `codes.FEEDER_ESP32`. Every key is copied only when the report carries
+    it: these firmwares send a field only when it changed, so an absent key
+    is "unchanged", never zero (`codes.ESP32_NO_NEXT_MEAL` has the detail).
+    """
+    if device_type.lower() not in codes.FEEDER_ESP32:
+        return
+    adapter_mv = to_float(body.get("DCV"), None)
+    if adapter_mv is not None:
+        state["adapterVoltage"] = round(adapter_mv / 1000, 2)
+    battery_mv = to_float(body.get("batV"), None)
+    if battery_mv is not None:
+        state["batteryVoltage"] = round(battery_mv / 1000, 2)
+        state["batteryPower"] = int(battery_mv >= codes.ESP32_BATTERY_PRESENT_MV)
+    if "ubat" in body:
+        state["onBattery"] = 1 if body["ubat"] else 0
+    if "charge" in body:
+        state["charging"] = 1 if body["charge"] else 0
+    if "block" in body:
+        state["foodBlocked"] = 1 if body["block"] else 0
+    if "prox" in body:
+        state["petAtBowl"] = 1 if body["prox"] else 0
+
+    other = body.get("other")
+    if isinstance(other, str):
+        found = dict(_SCHEDULER_IN_OTHER.findall(other))
+        if "valid" in found:
+            state["devicePlanValid"] = int(found["valid"] != "0")
+        if "cntd" in found:
+            cntd = int(found["cntd"])
+            if 0 <= cntd < codes.ESP32_NO_NEXT_MEAL:
+                when = (time.time() if now is None else now) + cntd
+                state["deviceNextMeal"] = datetime.fromtimestamp(
+                    when, timezone.utc).isoformat()
+            else:
+                state["deviceNextMeal"] = None
 
 
 def _extract_presence_flags(body: dict[str, Any], state: dict[str, Any]) -> None:
@@ -487,6 +534,7 @@ def _parse_feeder(body: dict[str, Any], device_type: str = "") -> dict[str, Any]
     # a key left solely to the list above would reach a next-gen feeder over
     # HTTP and vanish on the transport it actually reports state on.
     _extract_feeder_next_gen(body, state, device_type)
+    _extract_feeder_esp32(body, state, device_type)
     # The `err{}` fault block, on both transports. Parse it on one only and the
     # Error sensor reads whatever the last transport to arrive had to say --
     # exactly the asymmetry this module's docstring calls the standard bug.
@@ -626,6 +674,7 @@ def normalize_property_params(device_type: str, params: dict[str, Any]) -> dict[
 
     _extract_fountain_w7h(params, flat, device_type)
     _extract_feeder_next_gen(params, flat, device_type)
+    _extract_feeder_esp32(params, flat, device_type)
     if device_type.lower() in LITTER_CAMERA_MODELS:
         _extract_sensor_block(params, flat, LITTER_CAMERA_HALLS)
 

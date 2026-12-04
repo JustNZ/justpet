@@ -25,6 +25,19 @@ the feed-completion report. Remove the temporary daily meal after the test.
 If the amount or behavior is wrong, revert this branch rather than increasing
 the requested quantity to compensate.
 
+## Release 2.7.0
+
+D3/D4 read against their own firmware (D4 1.267, D3 1.462, fetched from
+PetKit's `dev_ota_check`). New state: adapter and battery voltage, on-battery,
+battery present, the D4 scheduler's own next meal (`cntd`) and plan flag, and
+on the D3 charging, pet-at-bowl and outlet-blocked. Named `err{}` bits for
+both. New settings the firmwares parse: volume, sound, and on the D3 system
+sound, do-not-disturb and the bowl-full skip (`surplusControl` 0/1 plus
+`surplus` in grams). `call_pet` for both; the D4's food-added is its own
+`added` service. Controls neither firmware parses are excluded per model and
+retracted from HA. The tables are in `codes.py` after
+`STATE_REPORT_LOCAL_CLOCK`.
+
 ## Release 2.6.1
 
 D3/D4 scheduled meals. The `dev_state_report` reply's `time` is now the
@@ -73,8 +86,8 @@ Raw telemetry and existing Home Assistant entity identities are preserved.
 
 ## Packaging
 
-The fork's add-on version is `2.6.1`, published as
-`ghcr.io/justnz/petkit-local:2.6.1` by the existing multi-architecture release
+The fork's add-on version is `2.7.0`, published as
+`ghcr.io/justnz/petkit-local:2.7.0` by the existing multi-architecture release
 workflow. Its repository URL is `https://github.com/JustNZ/petkit-local`.
 Only install after the release build has succeeded and the image is publicly
 pullable. No running Home Assistant installation is changed by publishing it.

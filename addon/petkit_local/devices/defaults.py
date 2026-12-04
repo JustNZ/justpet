@@ -136,13 +136,18 @@ def default_settings(device: Device) -> dict[str, Any]:
             "surplusControl": 0, "surplusStandard": 2,
             "numLimit": 5,
         }
-        if device.device_type.lower() == "d4":
-            # The D4 divides a scheduled meal's `a` by this before dispensing
-            # (localkit: "device-side calibration factor"); PetKit's cloud
-            # serves 10 (ningjx/petkit-feeder's captured D4 device info), which
-            # is why `a` counts tenths of a portion. Without it the owner's two
-            # D4s reached a meal's time (`snxt`) and dispensed nothing, while a
-            # `feed_realtime` -- which does not read it -- worked (2026-12-01).
+        codename = device.device_type.lower()
+        if codename in codes.ESP32_FEEDER_SETTINGS:
+            # Only what this firmware parses (`codes.ESP32_FEEDER_SETTINGS`):
+            # the rest was ballast it ignored. `surplusControl` is NOT carried
+            # over for the D3 -- there it is on/off beside a gram threshold the
+            # owner chose, and a seeded 0 would switch theirs off.
+            parsed = codes.ESP32_FEEDER_SETTINGS[codename]
+            base = {k: v for k, v in base.items()
+                    if k in parsed and k != "surplusControl"}
+        if codename == "d4":
+            # `wei_per_loop` in the D4 firmware (weight per motor turn), which
+            # PetKit's cloud serves as 10 (`dev_device_info`, 2026-12-04).
             base["factor"] = 10
         if device.is_camera:
             base.update({

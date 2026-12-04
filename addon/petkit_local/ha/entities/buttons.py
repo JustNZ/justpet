@@ -153,3 +153,9 @@ FOUNTAIN_W7H_BUTTONS = [
     EntityDef(component="button", key="power_off", name="Power Off", icon="mdi:power-off"),
     EntityDef(component="button", key="power_on", name="Power On", icon="mdi:power-on"),
 ]
+
+#: `call_pet`, a heartbeat service both ESP32 feeders dispatch
+#: (`codes.ESP32_FEEDER_SERVICES`). It plays the feeder's call sound.
+FEEDER_ESP32_BUTTONS = [
+    EntityDef(component="button", key="call_pet", name="Call Pet", icon="mdi:bullhorn"),
+]

@@ -443,16 +443,41 @@ def _feed_hopper(device: Device, which: int) -> Command:
     return _feed(device, n1, 0) if which == 1 else _feed(device, 0, n2)
 
 
+def _reset_desiccant(device: Device) -> Command | None:
+    """The desiccant countdown is ours (`CONSUMABLE_BUTTONS` records it); the
+    property write is kept for the models it may reach. An ESP32 feeder has no
+    desiccant field in either firmware, so it is sent nothing."""
+    if device.device_type.lower() in codes.FEEDER_ESP32:
+        return None
+    return (PROPERTY_SET_SUFFIX, make_mqtt_property_set({"desiccantTime": 0}))
+
+
+def _food_replenished(device: Device) -> Command | None:
+    """Tell the feeder its hopper was refilled.
+
+    A D4 dispatches this as its own heartbeat service `added` reading
+    `{"added": n}` (`codes.ESP32_FEEDER_SERVICES`); the `food` property write
+    the other models get is no setting it parses. A D3 has no handler at all,
+    and its button is not published.
+    """
+    codename = device.device_type.lower()
+    if codename in codes.FEEDER_ESP32:
+        if "added" not in codes.ESP32_FEEDER_SERVICES.get(codename, ()):
+            return None
+        return ("added", _envelope("thing.service.added", {"added": 1}))
+    return (PROPERTY_SET_SUFFIX, make_mqtt_property_set({"food": 1}))
+
+
 FEEDER_ACTIONS = {
     "feed": _feed_both,
     "feed_hopper_1": lambda device: _feed_hopper(device, 1),
     "feed_hopper_2": lambda device: _feed_hopper(device, 2),
     "cancel_manual_feed": _cancel_feed,
     # HTTP endpoints in the cloud API; delivered as property.set locally (best-effort)
-    "reset_desiccant": lambda device: (
-        PROPERTY_SET_SUFFIX, make_mqtt_property_set({"desiccantTime": 0})),
-    "food_replenished": lambda device: (
-        PROPERTY_SET_SUFFIX, make_mqtt_property_set({"food": 1})),
+    "reset_desiccant": _reset_desiccant,
+    "food_replenished": _food_replenished,
+    "call_pet": lambda device: (
+        "call_pet", _envelope("thing.service.call_pet", {})),
     "play_sound": lambda device: (
         "play_sound",
         _envelope("thing.service.play_sound", {

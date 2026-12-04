@@ -349,17 +349,14 @@
     "softStool": "Soft stool",
     "stool": "Stool ×{{n}}",
     "urine": "Urine ×{{n}}",
-    "highlights": "Highlights of the day",
-    "sum": {
-      "toileting": "Litter visits",
-      "feeding": "Feedings",
-      "drinking": "Drinks",
-      "cleaning": "Cleanings",
-      "issues": "Notable"
-    },
     "emptyToday": "Nothing has happened yet today",
     "emptyFiltered": "Nothing for this selection on this day – try another filter.",
-    "pickDay": "Pick a day"
+    "pickDay": "Pick a day",
+    "filter": "Filter",
+    "filterPet": "Cat",
+    "filterKind": "Kind",
+    "filterDone": "Done",
+    "events": "{{n}} events"
   },
   "event": {
     "notFound": "Event not found",

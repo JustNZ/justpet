@@ -125,15 +125,17 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
-      {/* Owns the portal host that dialogs, sheets, menus and toasts render
-          into. Overlays mount into it, so it has to be above every screen. */}
-      <PanelUIProvider>
-        <HAProvider>
-          <AddonProvider>
+      {/* The data providers sit OUTSIDE PanelUI's: its portal (sheets,
+          dialogs, toasts) renders at the provider, so anything inside an
+          overlay -- a pet's avatar in the filter sheet -- would otherwise be
+          cut off from HA and the add-on. */}
+      <HAProvider>
+        <AddonProvider>
+          <PanelUIProvider>
             <ThemedNavigation />
-          </AddonProvider>
-        </HAProvider>
-      </PanelUIProvider>
+          </PanelUIProvider>
+        </AddonProvider>
+      </HAProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
   );

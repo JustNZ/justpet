@@ -349,17 +349,14 @@
     "softStool": "Weicher Kot",
     "stool": "Kot ×{{n}}",
     "urine": "Urin ×{{n}}",
-    "highlights": "Highlights des Tages",
-    "sum": {
-      "toileting": "Klobesuche",
-      "feeding": "Fütterungen",
-      "drinking": "Trinken",
-      "cleaning": "Reinigungen",
-      "issues": "Auffällig"
-    },
     "emptyToday": "Heute ist noch nichts passiert",
     "emptyFiltered": "Für diese Auswahl gibt es an diesem Tag nichts – probier einen anderen Filter.",
-    "pickDay": "Tag wählen"
+    "pickDay": "Tag wählen",
+    "filter": "Filter",
+    "filterPet": "Katze",
+    "filterKind": "Art",
+    "filterDone": "Fertig",
+    "events": "{{n}} Ereignisse"
   },
   "event": {
     "notFound": "Ereignis nicht gefunden",

@@ -7,51 +7,26 @@
  * minute while the screen is open.
  */
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Alert, Button, Text } from 'panelui-native';
+import { Alert, Button } from 'panelui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useCSSVariable } from 'uniwind';
+import { View } from 'react-native';
 import { useAddon } from '../../addon/store';
 import type { FilterKey, TimelineDay } from '../../addon/types';
-import { PetAvatar } from '../../components/pet-avatar';
 import { Screen } from '../../components/screen';
-import { dayLabel, isoDay, shiftDay } from '../../components/timeline/present';
+import { isoDay, shiftDay } from '../../components/timeline/present';
 import { EmptyNote, TimelineSkeleton } from '../../components/placeholders';
 import { DayCalendar, DayStrip } from '../../components/timeline/day-picker';
-import { DaySummary, Highlights } from '../../components/timeline/day-summary';
+import { Highlights } from '../../components/timeline/day-summary';
+import { FilterBar } from '../../components/timeline/filter-sheet';
 import { SessionCard } from '../../components/timeline/session-card';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-worklets';
 
-const FILTERS: FilterKey[] = ['all', 'toileting', 'pet', 'feeding', 'drinking', 'cleaning', 'health_alert', 'fault'];
-
-function Pill({ label, active, onPress, count }: { label: string; active: boolean; onPress: () => void; count?: number }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      className={`flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 ${
-        active ? 'border-primary bg-primary' : 'border-border bg-card'
-      }`}
-    >
-      <Text size="sm" weight="medium" className={active ? 'text-primary-foreground' : 'text-foreground'}>
-        {label}
-      </Text>
-      {count !== undefined ? (
-        <Text size="xs" className={active ? 'text-primary-foreground/70' : 'text-muted-foreground'}>
-          {count}
-        </Text>
-      ) : null}
-    </Pressable>
-  );
-}
-
 export default function Timeline() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ pet?: string }>();
-  const { status, error, pets, loadDay, retry } = useAddon();
+  const { status, error, loadDay, retry } = useAddon();
   const [day, setDay] = useState(isoDay(new Date()));
   const [filter, setFilter] = useState<FilterKey>('all');
   const [petId, setPetId] = useState<number | null>(params.pet ? Number(params.pet) : null);
@@ -129,50 +104,7 @@ export default function Timeline() {
         </Alert>
       ) : null}
 
-      {pets.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-1">
-          <Pressable onPress={() => setPetId(null)} className="items-center gap-1" accessibilityRole="button">
-            <View
-              className={`h-12 w-12 items-center justify-center rounded-full border-2 ${
-                petId === null ? 'border-primary' : 'border-transparent'
-              } bg-secondary`}
-            >
-              <Text size="xs" weight="semibold">
-                {t('timeline.allPets')}
-              </Text>
-            </View>
-          </Pressable>
-          {pets.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => setPetId(petId === p.id ? null : p.id)}
-              className="items-center gap-1"
-              accessibilityRole="button"
-              accessibilityLabel={p.name}
-              accessibilityState={{ selected: petId === p.id }}
-            >
-              <View className={`rounded-full border-2 ${petId === p.id ? 'border-primary' : 'border-transparent'}`}>
-                <PetAvatar petId={p.id} size={44} ring={false} />
-              </View>
-              <Text size="xs" muted={petId !== p.id} numberOfLines={1}>
-                {p.name}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-1">
-        {FILTERS.filter((f) => f === 'all' || f === filter || (data?.counts?.[f] ?? 0) > 0).map((f) => (
-          <Pill
-            key={f}
-            label={t(`timeline.filters.${f}`)}
-            count={data?.counts?.[f]}
-            active={filter === f}
-            onPress={() => setFilter(f)}
-          />
-        ))}
-      </ScrollView>
+      <FilterBar petId={petId} filter={filter} day={data} onPet={setPetId} onFilter={setFilter} />
 
       {loadError ? (
         <Alert variant="destructive">
@@ -194,8 +126,7 @@ export default function Timeline() {
         // A fling left or right moves a day, like turning a page.
         <GestureDetector gesture={swipe}>
           <View className="gap-4">
-            {filter === 'all' ? <DaySummary day={data} /> : null}
-            {filter === 'all' ? <Highlights day={data} /> : null}
+            {filter === 'all' && petId === null ? <Highlights day={data} /> : null}
             <View>
               {sessions.map((s, i) => (
                 <SessionCard key={s.id} s={s} last={i === sessions.length - 1} />

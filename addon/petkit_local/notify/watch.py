@@ -206,7 +206,7 @@ class Notifier:
 
     def _message(self, token: str, entry: dict[str, Any], alert: Alert) -> dict[str, Any]:
         names = entry.get("names") or {}
-        title = names.get(alert.ident) or self._names.get(alert.ident) or "JustPet"
+        title = names.get(alert.ident) or self._names.get(alert.ident) or "JustPet Home"
         return {
             "to": token,
             "title": title,
@@ -233,7 +233,7 @@ class Notifier:
         entry = self.tokens.get(token) or {}
         result = await self._send([{
             "to": token,
-            "title": "JustPet",
+            "title": "JustPet Home",
             "body": messages.test_body(entry.get("lang", "en")),
             "sound": "default",
             "data": {"test": True},

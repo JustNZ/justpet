@@ -22,6 +22,7 @@ import { AddonProvider } from '../addon/store';
 import { HAProvider, useHA } from '../ha/store';
 import { NotificationTaps, PushProvider } from '../notifications/push';
 import { restoreTheme } from '../lib/theme-pref';
+import { WidgetSync } from '../widgets/sync';
 
 /**
  * React Navigation paints its own theme background over every screen and
@@ -73,6 +74,7 @@ function ThemedNavigation() {
     <ThemeProvider value={navigationTheme}>
       <AppStack />
       <NotificationTaps />
+      <WidgetSync />
       {/* Not style="auto": that reads the OS appearance, which is left
           unspecified for the named themes. */}
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />

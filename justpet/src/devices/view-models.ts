@@ -70,6 +70,10 @@ export interface FeederView {
   nextMealAmount: number | null;
   dispensedToday: number | null;
   eatenToday: number | null;
+  /** The food outlet is jammed. */
+  blocked: boolean;
+  /** A planned meal was not dispensed. */
+  mealMissed: boolean;
   error: string | null;
 }
 
@@ -113,6 +117,8 @@ export function feederView(device: PkDevice, states: StateMap): FeederView {
     nextMealAmount: r.num('next_meal_amount'),
     dispensedToday: r.num('total_dispensed'),
     eatenToday: r.num('amount_eaten'),
+    blocked: r.on('food_blocked'),
+    mealMissed: r.on('meal_missed'),
     error: errorText(r.str('error')),
   };
 }
@@ -127,6 +133,15 @@ export interface LitterView {
   /** The drum is moving: anything but idle. */
   working: boolean;
   status: string | null;
+  /** The deodorizer is spraying right now (camera boxes only). */
+  spraying: boolean;
+  /** The waste drawer is in; null where the box does not say. */
+  binPresent: boolean | null;
+  /**
+   * When the box will clean on its own after the last visit (epoch ms), while
+   * that is still ahead: auto clean on, the visit not yet cleaned up after.
+   */
+  cleansAt: number | null;
   usedTimes: number | null;
   lastClean: number | null;
   lastVisit: number | null;
@@ -144,6 +159,17 @@ export function litterView(device: PkDevice, states: StateMap): LitterView {
     occupied: r.on('pet_occupied'),
     working: status !== null && status !== 'idle',
     status,
+    spraying: r.on('deodorization_running'),
+    binPresent: r.str('waste_bin_present') === null ? null : r.on('waste_bin_present'),
+    cleansAt: (() => {
+      const visit = r.time('last_visit');
+      const clean = r.time('last_clean');
+      const delay = r.num('cleaning_delay');
+      if (!r.on('auto_work') || visit === null || delay === null) return null;
+      if (clean !== null && clean >= visit) return null;
+      const at = visit + delay * 1000;
+      return at > Date.now() ? at : null;
+    })(),
     usedTimes: r.num('used_times'),
     lastClean: r.time('last_clean'),
     lastVisit: r.time('last_visit'),
@@ -166,6 +192,10 @@ export interface FountainView {
   lastDrink: number | null;
   mode: string | null;
   powered: boolean | null;
+  /** The pump reports a breakdown. */
+  fault: boolean;
+  /** The filter is used up, or the cleaning countdown has run out. */
+  careDue: boolean;
 }
 
 /** CTW3 keys are prefixed; the W5 family uses `w5_`, Wi-Fi fountains unprefixed. */
@@ -185,6 +215,12 @@ export function fountainView(device: PkDevice, states: StateMap): FountainView {
     lastDrink: r.time(pick(`${p}last_drink`, 'last_drink')),
     mode: r.str(`${p}mode`),
     powered: r.has(`${p}power`) ? r.on(`${p}power`) : null,
+    fault: r.on(`${p}breakdown`),
+    careDue: (() => {
+      const filter = r.num(pick(`${p}filter`, 'filter_percent'));
+      const clean = r.num(`${p}clean_days`);
+      return (filter !== null && filter <= 0) || (clean !== null && clean <= 0);
+    })(),
   };
 }
 

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "JustPet",
+    "name": "JustPet Home",
     "slug": "justpet",
     "version": "0.1.0",
     "orientation": "default",
@@ -14,7 +14,7 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
-        "NSLocalNetworkUsageDescription": "JustPet verbindet sich mit deinem Home Assistant im lokalen Netzwerk.",
+        "NSLocalNetworkUsageDescription": "JustPet Home verbindet sich mit deinem Home Assistant im lokalen Netzwerk.",
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleLocalizations": [
           "en",
@@ -41,8 +41,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "JustPet lets you choose a profile picture for your pets.",
-          "cameraPermission": "JustPet lets you take a profile picture of your pets."
+          "photosPermission": "JustPet Home lets you choose a profile picture for your pets.",
+          "cameraPermission": "JustPet Home lets you take a profile picture of your pets."
         }
       ],
       "expo-video",
@@ -66,7 +66,28 @@
         {
           "color": "#0f9488"
         }
-      ]
+      ],
+      [
+        "expo-widgets",
+        {
+          "frequentUpdates": false,
+          "widgets": [
+            {
+              "name": "JustPetToday",
+              "displayName": "JustPet Home",
+              "description": "Today per cat: litter visits, food and the box's state.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

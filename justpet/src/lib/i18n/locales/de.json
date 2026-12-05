@@ -129,7 +129,7 @@
       "remove": "Profilbild entfernen",
       "cancel": "Abbrechen",
       "saved": "Profilbild gespeichert",
-      "permission": "Ohne Zugriff kann JustPet kein Bild auswählen."
+      "permission": "Ohne Zugriff kann JustPet Home kein Bild auswählen."
     },
     "vetReport": "Tierarzt-Bericht",
     "history": "Verlauf",
@@ -176,7 +176,7 @@
       "faultHint": "Gerätefehler, offline, Futter blockiert, Mahlzeit ausgefallen",
       "care": "Pflege fällig",
       "careHint": "Nachfüllen, Filter, Trockenmittel, Behälter leeren, Reinigung",
-      "denied": "Benachrichtigungen sind für JustPet in den iOS-Einstellungen ausgeschaltet.",
+      "denied": "Benachrichtigungen sind für JustPet Home in den iOS-Einstellungen ausgeschaltet.",
       "openSettings": "Einstellungen öffnen",
       "failed": "Anmeldung fehlgeschlagen: {{error}}",
       "unavailable": "Auf diesem Gerät nicht verfügbar.",
@@ -253,6 +253,7 @@
     },
     "litter": {
       "occupied": "Eine Katze ist gerade drin",
+      "cleansIn": "Reinigt in ca. {{n}} Min.",
       "wasteFull": "Abfallbehälter ist voll",
       "lastClean": "Gereinigt {{when}}",
       "litter": "Streu",
@@ -297,6 +298,7 @@
     "start": "Starten",
     "pause": "Pausieren",
     "resetFilter": "Filter getauscht",
+    "started": "Gestartet",
     "done": "{{name}} gestartet",
     "more": "Alle Werte",
     "controls": "Steuerung",
@@ -453,8 +455,8 @@
     "notRecorded": "Noch nicht erfasst",
     "dueNow": "Jetzt fällig",
     "cleanHint": "Brunnen zerlegen, Pumpe, Schale und Tank reinigen und hier bestätigen.",
-    "cleanFirst": "Wann wurde er zuletzt gereinigt? Nach der nächsten Reinigung hier bestätigen – ab dann erinnert JustPet dich.",
-    "desiccantFirst": "Dieser Futterautomat meldet sein Trockenmittel nicht. Nach dem nächsten Tausch hier bestätigen – ab dann zählt JustPet 30 Tage herunter."
+    "cleanFirst": "Wann wurde er zuletzt gereinigt? Nach der nächsten Reinigung hier bestätigen – ab dann erinnert JustPet Home dich.",
+    "desiccantFirst": "Dieser Futterautomat meldet sein Trockenmittel nicht. Nach dem nächsten Tausch hier bestätigen – ab dann zählt JustPet Home 30 Tage herunter."
   },
   "report": {
     "title": "Gesundheitsbericht {{name}}",
@@ -473,7 +475,7 @@
     "colFirm": "Fest",
     "colUrine": "Urin",
     "colFood": "Futter",
-    "foot": "Erstellt mit JustPet aus den lokalen Daten von petkit-local. Gewicht: Tagesmedian der Wiegungen. Kot und Urin: Bildanalyse der Katzentoilette, „–“ = an diesem Tag nicht analysiert."
+    "foot": "Erstellt mit JustPet Home aus den lokalen Daten von petkit-local. Gewicht: Tagesmedian der Wiegungen. Kot und Urin: Bildanalyse der Katzentoilette, „–“ = an diesem Tag nicht analysiert."
   },
   "feeder": {
     "today": "Heute",
@@ -528,6 +530,7 @@
     "weightCaption": "Gewicht der Streu laut Waage der Toilette, letzte 30 Tage."
   },
   "live": {
+    "close": "Schließen",
     "open": "Live-Kamera ansehen",
     "unavailable": "Die Live-Kamera ist gerade nicht erreichbar. Läuft der Kamera-Patch, und ist das Add-on aktuell?"
   },
@@ -544,5 +547,18 @@
     "waterAllCats": "alle Katzen zusammen",
     "waterUsual": "alle Katzen · sonst ~{{n}}× am Tag",
     "drinks": "getrunken"
+  },
+  "widgets": {
+    "title": "Heute",
+    "visits": "Klo",
+    "food": "Futter",
+    "drinks": "getrunken",
+    "empty": "Öffne die App einmal, dann erscheint hier dein Tag.",
+    "cleansAuto": "Automatische Reinigung",
+    "litterDone": "Reinigung fertig",
+    "feeding": "Mahlzeit wird serviert",
+    "feederDone": "Mahlzeit serviert",
+    "untilClean": "bis zum Start",
+    "runningFor": "läuft seit"
   }
 }

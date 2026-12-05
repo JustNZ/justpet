@@ -129,7 +129,7 @@
       "remove": "Remove picture",
       "cancel": "Cancel",
       "saved": "Profile picture saved",
-      "permission": "JustPet needs access to choose a picture."
+      "permission": "JustPet Home needs access to choose a picture."
     },
     "vetReport": "Vet report",
     "history": "History",
@@ -176,7 +176,7 @@
       "faultHint": "Device errors, offline, food blocked, meal missed",
       "care": "Care due",
       "careHint": "Refills, filters, desiccant, emptying, cleaning",
-      "denied": "Notifications for JustPet are turned off in iOS Settings.",
+      "denied": "Notifications for JustPet Home are turned off in iOS Settings.",
       "openSettings": "Open Settings",
       "failed": "Registration failed: {{error}}",
       "unavailable": "Not available on this device.",
@@ -253,6 +253,7 @@
     },
     "litter": {
       "occupied": "A cat is inside",
+      "cleansIn": "Cleans in about {{n}} min",
       "wasteFull": "Waste bin is full",
       "lastClean": "Cleaned {{when}}",
       "litter": "Litter",
@@ -297,6 +298,7 @@
     "start": "Start",
     "pause": "Pause",
     "resetFilter": "Filter replaced",
+    "started": "Started",
     "done": "{{name}} started",
     "more": "All values",
     "controls": "Controls",
@@ -453,8 +455,8 @@
     "notRecorded": "Not recorded yet",
     "dueNow": "Due now",
     "cleanHint": "Take the fountain apart, clean pump, tray and tank, then confirm here.",
-    "cleanFirst": "When was it last cleaned? Confirm here after the next clean – from then on JustPet reminds you.",
-    "desiccantFirst": "This feeder does not report its desiccant. Confirm here after the next replacement – from then on JustPet counts down 30 days."
+    "cleanFirst": "When was it last cleaned? Confirm here after the next clean – from then on JustPet Home reminds you.",
+    "desiccantFirst": "This feeder does not report its desiccant. Confirm here after the next replacement – from then on JustPet Home counts down 30 days."
   },
   "report": {
     "title": "Health report {{name}}",
@@ -473,7 +475,7 @@
     "colFirm": "Firm",
     "colUrine": "Urine",
     "colFood": "Food",
-    "foot": "Created with JustPet from petkit-local's local data. Weight: daily median of weighings. Stool and urine: the litter box's image analysis, \"–\" = not analysed that day."
+    "foot": "Created with JustPet Home from petkit-local's local data. Weight: daily median of weighings. Stool and urine: the litter box's image analysis, \"–\" = not analysed that day."
   },
   "feeder": {
     "today": "Today",
@@ -528,6 +530,7 @@
     "weightCaption": "Litter weight from the box's scale, last 30 days."
   },
   "live": {
+    "close": "Close",
     "open": "Watch live camera",
     "unavailable": "The live camera is not reachable right now. Is the camera patch applied and the add-on up to date?"
   },
@@ -544,5 +547,18 @@
     "waterAllCats": "all cats together",
     "waterUsual": "all cats · usually ~{{n}}× a day",
     "drinks": "drinks"
+  },
+  "widgets": {
+    "title": "Today",
+    "visits": "Litter",
+    "food": "Food",
+    "drinks": "drinks",
+    "empty": "Open the app once and your day shows up here.",
+    "cleansAuto": "Automatic clean",
+    "litterDone": "Cleaning finished",
+    "feeding": "Serving a meal",
+    "feederDone": "Meal served",
+    "untilClean": "until it starts",
+    "runningFor": "running for"
   }
 }

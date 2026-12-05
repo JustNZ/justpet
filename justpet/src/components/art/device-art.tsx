@@ -25,7 +25,11 @@ export function DeviceArt({ device, size = 220 }: { device: PkDevice; size?: num
           hoppers={v.hoppers}
           bowlPct={v.bowlPct}
           feeding={v.feeding}
+          eating={v.eating}
           foodLow={v.foodLow}
+          blocked={v.blocked}
+          mealMissed={v.mealMissed}
+          error={v.error !== null}
           offline={offline}
         />
       );
@@ -35,10 +39,16 @@ export function DeviceArt({ device, size = 220 }: { device: PkDevice; size?: num
       return (
         <LitterArt
           size={size}
-          litterPct={v.litterPct}
-          working={v.working}
+          // A T5 whose sandPercent never left 0 is not measuring it (its weight
+          // is real): an unknown level, not an empty drum.
+          litterPct={v.litterPct === 0 && v.litterGrams ? null : v.litterPct}
+          waiting={v.cleansAt !== null}
+          mode={v.working ? v.status : null}
+          spraying={v.spraying}
           occupied={v.occupied}
           wasteFull={v.wasteFull}
+          binPresent={v.binPresent}
+          error={v.error !== null}
           offline={offline}
         />
       );
@@ -52,6 +62,8 @@ export function DeviceArt({ device, size = 220 }: { device: PkDevice; size?: num
           running={v.running}
           drinking={v.drinking}
           waterLow={v.waterLow}
+          fault={v.fault}
+          careDue={v.careDue}
           offline={offline}
         />
       );

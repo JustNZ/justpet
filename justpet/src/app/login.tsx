@@ -43,10 +43,10 @@ export default function Login() {
           <Image
             source={require('../../assets/brand/icon.png')}
             style={{ width: 96, height: 96, borderRadius: 22 }}
-            accessibilityLabel="JustPet"
+            accessibilityLabel="JustPet Home"
           />
           <Text size="3xl" weight="bold">
-            JustPet
+            JustPet Home
           </Text>
           <Text muted className="text-center">
             {t('auth.tagline')}

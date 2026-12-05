@@ -113,7 +113,7 @@ async def test_an_alert_is_pushed_once_when_it_comes_on():
         assert await n.tick() == []
         (msg,) = out.all
         assert msg["to"] == TOKEN and msg["body"] == "Abfallbehälter voll – bitte leeren."
-        assert msg["title"] not in ("", "JustPet")  # the add-on's own name for it
+        assert msg["title"] not in ("", "JustPet Home")  # the add-on's own name for it
         assert msg["data"] == {"ident": "petkit_7", "rule": "waste_bin", "category": CARE}
 
 

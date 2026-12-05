@@ -199,7 +199,7 @@ export default function Settings() {
         {t('settings.logout')}
       </Button>
       <Text size="xs" muted className="text-center">
-        JustPet {Constants.expoConfig?.version}
+        {Constants.expoConfig?.name} {Constants.expoConfig?.version}
       </Text>
     </Screen>
   );

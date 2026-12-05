@@ -5,18 +5,19 @@
  * controls, history -- is a tap away on the device page.
  */
 import { router } from 'expo-router';
-import { Button, Card, Text } from 'panelui-native';
+import { Card, Text } from 'panelui-native';
 import { Pressable, View } from 'react-native';
 import { useSummary } from '../devices/summary';
 import type { PkDevice } from '../ha/petkit';
 import { useAction } from '../hooks/use-action';
 import { shortName } from '../lib/names';
+import { ActionButton } from './action-button';
 import { DeviceArt } from './art/device-art';
 import { TONE_TEXT } from './stat-tiles';
 
 export function DeviceTile({ device }: { device: PkDevice }) {
   const s = useSummary(device);
-  const { busy, run } = useAction();
+  const { busy, done, run } = useAction();
   const name = shortName(device);
 
   return (
@@ -36,15 +37,16 @@ export function DeviceTile({ device }: { device: PkDevice }) {
         </Text>
         <View className="flex-1" />
         {s.primary ? (
-          <Button
+          <ActionButton
+            action={s.primary}
+            busy={busy}
+            done={done}
+            onRun={run}
+            stretch
             size="sm"
-            className="mt-2 w-full rounded-full"
-            loading={busy === s.primary.key}
+            className="mt-2 rounded-full"
             disabled={s.online === false}
-            onPress={() => s.primary && run(s.primary)}
-          >
-            {s.primary.label}
-          </Button>
+          />
         ) : null}
       </Card>
     </Pressable>

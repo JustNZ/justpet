@@ -253,6 +253,7 @@
     },
     "litter": {
       "occupied": "Eine Katze ist gerade drin",
+      "cleansIn": "Reinigt in ca. {{n}} Min.",
       "wasteFull": "Abfallbehälter ist voll",
       "lastClean": "Gereinigt {{when}}",
       "litter": "Streu",
@@ -297,6 +298,7 @@
     "start": "Starten",
     "pause": "Pausieren",
     "resetFilter": "Filter getauscht",
+    "started": "Gestartet",
     "done": "{{name}} gestartet",
     "more": "Alle Werte",
     "controls": "Steuerung",

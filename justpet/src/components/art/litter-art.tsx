@@ -33,10 +33,10 @@ import {
   LucideLightbulb,
   LucideRefreshCw,
   LucideSprayCan,
+  LucideTimer,
   LucideTrash2,
   LucideTriangleAlert,
   LucideWrench,
-  type LucideIcon,
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { View } from 'react-native';
@@ -54,6 +54,7 @@ import Svg, {
   Stop,
   type GProps,
 } from 'react-native-svg';
+import { ArtBadge, BADGE_COLORS, type Badge } from './badge';
 import { useAnimate, useArtPalette, useLoop, type ArtPalette } from './palette';
 
 const AnimatedG = Animated.createAnimatedComponent(G as ComponentType<GProps & { matrix?: number[] }>);
@@ -150,18 +151,6 @@ const GREY: Partial<ArtPalette> = {
   steelShade: '#7D858C',
 };
 
-type Badge = { icon: LucideIcon; color: string };
-
-const BADGE_COLORS = {
-  problem: '#E5484D',
-  warn: '#E8A317',
-  busy: '#14A38B',
-  water: '#2F86BC',
-  light: '#D99A1E',
-  service: '#64748B',
-  offline: '#6B7280',
-};
-
 function badgeOf(s: {
   offline: boolean;
   error: boolean;
@@ -171,6 +160,7 @@ function badgeOf(s: {
   motion: Motion;
   mist: boolean;
   lit: boolean;
+  waiting: boolean;
 }): Badge | null {
   if (s.offline) return { icon: LucideCloudOff, color: BADGE_COLORS.offline };
   if (s.error) return { icon: LucideTriangleAlert, color: BADGE_COLORS.problem };
@@ -180,6 +170,7 @@ function badgeOf(s: {
   if (s.mist) return { icon: LucideSprayCan, color: BADGE_COLORS.water };
   if (s.lit) return { icon: LucideLightbulb, color: BADGE_COLORS.light };
   if (s.motion !== 'still') return { icon: LucideRefreshCw, color: BADGE_COLORS.busy };
+  if (s.waiting) return { icon: LucideTimer, color: BADGE_COLORS.busy };
   return null;
 }
 
@@ -214,6 +205,7 @@ export function LitterArt({
   wasteFull = false,
   binPresent = null,
   error = false,
+  waiting = false,
   offline = false,
 }: {
   size?: number;
@@ -226,6 +218,8 @@ export function LitterArt({
   /** False when the waste bin is out; null when the box does not say. */
   binPresent?: boolean | null;
   error?: boolean;
+  /** A visit is done and the box will clean itself shortly (auto clean). */
+  waiting?: boolean;
   offline?: boolean;
 }) {
   const palette = useArtPalette();
@@ -244,6 +238,7 @@ export function LitterArt({
     motion,
     mist,
     lit,
+    waiting: live && waiting && !occupied,
   });
 
   const drumT = useLoop(useAnimate(motion !== 'still'), PERIOD[motion]);
@@ -282,11 +277,6 @@ export function LitterArt({
       : motion !== 'still' || mist || lit || binPresent === false || mode === 'maintenance'
         ? c.ledWarn
         : c.led;
-
-  // The badge sits in the free top-right corner; on a list row's thumbnail it
-  // would be too small to read, and the row says the state in words.
-  const badgeSize = Math.min(Math.max(size * 0.2, 22), 44);
-  const showBadge = badge !== null && size >= 80;
 
   return (
     <View style={{ width: size, height: size }}>
@@ -445,25 +435,7 @@ export function LitterArt({
         )}
       </Svg>
 
-      {showBadge ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: size * (216 / 240) - badgeSize / 2,
-            top: size * (22 / 240) - badgeSize / 2,
-            width: badgeSize,
-            height: badgeSize,
-            borderRadius: badgeSize / 2,
-            backgroundColor: badge.color,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 2,
-            borderColor: 'rgba(255,255,255,0.9)',
-          }}
-        >
-          <badge.icon size={badgeSize * 0.55} color="#FFFFFF" strokeWidth={2.4} />
-        </View>
-      ) : null}
+      <ArtBadge badge={badge} size={size} />
     </View>
   );
 }

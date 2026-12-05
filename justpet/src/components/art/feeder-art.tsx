@@ -8,10 +8,25 @@
  * The hopper windows show how much food is left (coarse: the devices only
  * report empty / has food / low), the steel bowl shows what is in it, and
  * while the feeder dispenses, kibble falls from the chute into the bowl.
+ *
+ * A badge in the top corner names the state (feeding, a cat eating, food low,
+ * a meal missed, a jam, an error, offline); a jam rings the chute in red, low
+ * food outlines the hopper in amber, and an offline feeder goes grey.
  */
+import {
+  LucideCalendarX,
+  LucideCat,
+  LucideCloudOff,
+  LucideOctagonAlert,
+  LucidePackageOpen,
+  LucideTriangleAlert,
+  LucideUtensils,
+} from 'lucide-react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { FeederShape } from '../../devices/view-models';
+import { ArtBadge, BADGE_COLORS, type Badge } from './badge';
 import { useAnimate, useArtPalette, useLoop, type ArtPalette } from './palette';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -60,7 +75,26 @@ const LAYOUTS: Record<FeederShape, Layout> = {
   },
 };
 
-function Hopper({ win, pct, c, id }: { win: Window; pct: number | null; c: ArtPalette; id: string }) {
+function badgeOf(s: {
+  offline: boolean;
+  error: boolean;
+  blocked: boolean;
+  mealMissed: boolean;
+  foodLow: boolean;
+  feeding: boolean;
+  eating: boolean;
+}): Badge | null {
+  if (s.offline) return { icon: LucideCloudOff, color: BADGE_COLORS.offline };
+  if (s.error) return { icon: LucideTriangleAlert, color: BADGE_COLORS.problem };
+  if (s.blocked) return { icon: LucideOctagonAlert, color: BADGE_COLORS.problem };
+  if (s.mealMissed) return { icon: LucideCalendarX, color: BADGE_COLORS.warn };
+  if (s.foodLow) return { icon: LucidePackageOpen, color: BADGE_COLORS.warn };
+  if (s.feeding) return { icon: LucideUtensils, color: BADGE_COLORS.busy };
+  if (s.eating) return { icon: LucideCat, color: BADGE_COLORS.cat };
+  return null;
+}
+
+function Hopper({ win, pct, c, id, warn }: { win: Window; pct: number | null; c: ArtPalette; id: string; warn: boolean }) {
   const level = pct ?? 55;
   const top = win.y + win.h * (1 - level / 100);
   // A few darker kibbles scattered over the fill, so it reads as food.
@@ -89,7 +123,16 @@ function Hopper({ win, pct, c, id }: { win: Window; pct: number | null; c: ArtPa
           <Circle key={i} cx={x} cy={y} r={2.2} fill={c.kibbleDark} opacity={0.8} />
         ))}
       </G>
-      <Rect x={win.x} y={win.y} width={win.w} height={win.h} rx={12} fill="none" stroke={c.glassEdge} strokeWidth={1.2} />
+      <Rect
+        x={win.x}
+        y={win.y}
+        width={win.w}
+        height={win.h}
+        rx={12}
+        fill="none"
+        stroke={warn ? c.ledWarn : c.glassEdge}
+        strokeWidth={warn ? 2.4 : 1.2}
+      />
       <Path
         d={`M ${win.x + 8} ${win.y + 8} v ${Math.min(24, win.h - 16)}`}
         stroke="#FFFFFF"
@@ -122,7 +165,11 @@ export function FeederArt({
   hoppers = [null],
   bowlPct = null,
   feeding = false,
+  eating = false,
   foodLow = false,
+  blocked = false,
+  mealMissed = false,
+  error = false,
   offline = false,
 }: {
   size?: number;
@@ -130,19 +177,36 @@ export function FeederArt({
   hoppers?: (number | null)[];
   bowlPct?: number | null;
   feeding?: boolean;
+  eating?: boolean;
   foodLow?: boolean;
+  /** The food outlet is jammed. */
+  blocked?: boolean;
+  /** A planned meal was not dispensed. */
+  mealMissed?: boolean;
+  error?: boolean;
   offline?: boolean;
 }) {
   const c = useArtPalette();
+  const live = !offline;
+  const badge = badgeOf({
+    offline,
+    error: live && error,
+    blocked: live && blocked,
+    mealMissed: live && mealMissed,
+    foodLow: live && foodLow,
+    feeding: live && feeding,
+    eating: live && eating,
+  });
   const L = LAYOUTS[shape];
   const dispensing = useAnimate(feeding && !offline);
   const t = useLoop(dispensing, 900);
   const bowl = bowlPct ?? 30;
   const mound = 2 + (bowl / 100) * 9;
-  const led = offline ? c.steelShade : foodLow ? c.ledWarn : c.led;
+  const led = offline ? c.steelShade : error || blocked ? c.ledError : foodLow || mealMissed ? c.ledWarn : c.led;
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 240 240">
+    <View style={{ width: size, height: size }}>
+    <Svg width={size} height={size} viewBox="0 0 240 240" opacity={live ? 1 : 0.55}>
       <Defs>
         <LinearGradient id="steelBowl" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={c.steel} />
@@ -170,7 +234,14 @@ export function FeederArt({
       <Rect x={L.lid.x + 10} y={L.lid.y + 5} width={L.lid.w * 0.35} height={3} rx={1.5} fill="#FFFFFF" opacity={0.35} />
 
       {L.windows.map((w, i) => (
-        <Hopper key={i} win={w} pct={hoppers[i] ?? hoppers[0] ?? null} c={c} id={`hopper${i}`} />
+        <Hopper
+          key={i}
+          win={w}
+          pct={hoppers[i] ?? hoppers[0] ?? null}
+          c={c}
+          id={`hopper${i}`}
+          warn={live && (foodLow || (hoppers[i] ?? hoppers[0]) === 0)}
+        />
       ))}
 
       {L.panel ? (
@@ -184,6 +255,9 @@ export function FeederArt({
       )}
 
       {/* chute */}
+      {live && blocked ? (
+        <Rect x={L.chuteX - 18} y={L.chuteY - 5} width={36} height={22} rx={9} fill="none" stroke={c.ledError} strokeWidth={3} />
+      ) : null}
       <Rect x={L.chuteX - 13} y={L.chuteY} width={26} height={12} rx={5} fill={c.dark} opacity={0.75} />
 
       {dispensing ? (
@@ -206,5 +280,7 @@ export function FeederArt({
         </G>
       ) : null}
     </Svg>
+    <ArtBadge badge={badge} size={size} />
+    </View>
   );
 }

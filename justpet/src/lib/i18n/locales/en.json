@@ -253,6 +253,7 @@
     },
     "litter": {
       "occupied": "A cat is inside",
+      "cleansIn": "Cleans in about {{n}} min",
       "wasteFull": "Waste bin is full",
       "lastClean": "Cleaned {{when}}",
       "litter": "Litter",
@@ -297,6 +298,7 @@
     "start": "Start",
     "pause": "Pause",
     "resetFilter": "Filter replaced",
+    "started": "Started",
     "done": "{{name}} started",
     "more": "All values",
     "controls": "Controls",

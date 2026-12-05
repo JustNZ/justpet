@@ -8,9 +8,17 @@
  * runs, the spout wells up and rings spread across the pool; while a cat is
  * drinking, ripples answer at the front edge. Water low drops the level and
  * turns the status light amber.
+ *
+ * A badge in the top corner names the state (a pump fault, water low, filter
+ * or cleaning due, a cat drinking, offline); a fault rings the pool in red,
+ * low water outlines the level window in amber, and an offline fountain goes
+ * grey.
  */
+import { LucideCat, LucideCloudOff, LucideDroplet, LucideFilter, LucideTriangleAlert } from 'lucide-react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { ArtBadge, BADGE_COLORS, type Badge } from './badge';
 import { useAnimate, useArtPalette, useLoop } from './palette';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -75,12 +83,23 @@ function Dome({ t, color }: { t: SharedValue<number>; color: string }) {
   return <AnimatedEllipse animatedProps={props} cx={SPOUT.cx} fill={color} />;
 }
 
+function badgeOf(s: { offline: boolean; fault: boolean; waterLow: boolean; careDue: boolean; drinking: boolean }): Badge | null {
+  if (s.offline) return { icon: LucideCloudOff, color: BADGE_COLORS.offline };
+  if (s.fault) return { icon: LucideTriangleAlert, color: BADGE_COLORS.problem };
+  if (s.waterLow) return { icon: LucideDroplet, color: BADGE_COLORS.warn };
+  if (s.careDue) return { icon: LucideFilter, color: BADGE_COLORS.warn };
+  if (s.drinking) return { icon: LucideCat, color: BADGE_COLORS.cat };
+  return null;
+}
+
 export function FountainArt({
   size = 220,
   waterPct = 72,
   running = false,
   drinking = false,
   waterLow = false,
+  fault = false,
+  careDue = false,
   offline = false,
 }: {
   size?: number;
@@ -88,19 +107,32 @@ export function FountainArt({
   running?: boolean;
   drinking?: boolean;
   waterLow?: boolean;
+  /** The pump reports a breakdown. */
+  fault?: boolean;
+  /** The filter is used up or the fountain is due for cleaning. */
+  careDue?: boolean;
   offline?: boolean;
 }) {
   const c = useArtPalette();
+  const live = !offline;
+  const badge = badgeOf({
+    offline,
+    fault: live && fault,
+    waterLow: live && waterLow,
+    careDue: live && careDue,
+    drinking: live && drinking,
+  });
   const idle = useAnimate(!offline);
   const pump = useAnimate(running && !offline);
   const drink = useAnimate(drinking && !offline);
   const phase = useLoop(idle, pump ? 2800 : 5600);
   const rings = useLoop(pump, 2200);
   const sips = useLoop(drink, 1300);
-  const led = offline ? c.steelShade : waterLow ? c.ledWarn : c.led;
+  const led = offline ? c.steelShade : fault ? c.ledError : waterLow || careDue ? c.ledWarn : c.led;
 
   return (
-    <Svg width={size} height={size} viewBox="0 0 240 240">
+    <View style={{ width: size, height: size }}>
+    <Svg width={size} height={size} viewBox="0 0 240 240" opacity={live ? 1 : 0.55}>
       <Defs>
         <ClipPath id="win">
           <Rect x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} rx={12} />
@@ -135,6 +167,9 @@ export function FountainArt({
       {/* steel tray and its pool */}
       <Rect x={52} y={56} width={136} height={48} rx={36} ry={21} fill="url(#tray)" />
       <Rect x={POOL.x} y={POOL.y} width={POOL.w} height={POOL.h} rx={30} ry={16} fill="url(#pool)" opacity={offline ? 0.5 : 1} />
+      {live && fault ? (
+        <Rect x={POOL.x - 5} y={POOL.y - 5} width={POOL.w + 10} height={POOL.h + 10} rx={34} ry={20} fill="none" stroke={c.ledError} strokeWidth={3.5} />
+      ) : null}
       <G clipPath="url(#poolClip)">
         {/* a still sheen, so the pool reads as water even when the pump is off */}
         <Ellipse cx={96} cy={70} rx={22} ry={3} fill="#FFFFFF" opacity={0.22} />
@@ -168,11 +203,22 @@ export function FountainArt({
         <Wave phase={phase} level={waterPct} amplitude={pump ? 2 : 1.2} offset={0.35} fill={c.waterDeep} />
         <Wave phase={phase} level={waterPct - 3} amplitude={pump ? 1.6 : 1} offset={0} fill={c.water} />
       </G>
-      <Rect x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} rx={12} fill="none" stroke={c.glassEdge} strokeWidth={1.2} />
+      <Rect
+        x={WIN.x}
+        y={WIN.y}
+        width={WIN.w}
+        height={WIN.h}
+        rx={12}
+        fill="none"
+        stroke={live && waterLow ? c.ledWarn : c.glassEdge}
+        strokeWidth={live && waterLow ? 2.4 : 1.2}
+      />
       <Path d={`M ${WIN.x + 9} ${WIN.y + 8} v 18`} stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={2.4} strokeLinecap="round" />
 
       {/* status light */}
       <Circle cx={120} cy={188} r={3.2} fill={led} />
     </Svg>
+    <ArtBadge badge={badge} size={size} />
+    </View>
   );
 }

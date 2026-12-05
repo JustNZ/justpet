@@ -59,7 +59,7 @@ function Bar({ pct, urgency }: { pct: number; urgency: Urgency }) {
 
 function CareRow({ item, showDevice }: { item: CareItem; showDevice: boolean }) {
   const { t } = useTranslation();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ toastOnSuccess: true });
   const color = useCSSVariable(TONE[item.urgency]) as string | undefined;
   const Icon = ICONS[item.kind];
   const reset = item.reset;

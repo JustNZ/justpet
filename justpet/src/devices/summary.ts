@@ -3,6 +3,7 @@
  * the one action an owner reaches for most, and a few secondary ones.
  * Shared by the Home card and the device page so they never disagree.
  */
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PkDevice } from '../ha/petkit';
 import { deviceIdOf, useAddon } from '../addon/store';
@@ -47,7 +48,17 @@ export function clock(ms: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** Re-renders every half minute, for lines that count down ("cleans in 4 min"). */
+function useTick(ms = 30_000) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+}
+
 export function useSummary(device: PkDevice): Summary {
+  useTick();
   const { t } = useTranslation();
   const { states } = useHA();
   const { visitsToday, status: addonStatus } = useAddon();
@@ -116,6 +127,7 @@ export function useSummary(device: PkDevice): Summary {
     if (v.error) headline = v.error;
     else if (v.working) headline = t(`summary.litter.status.${v.status}`, { defaultValue: v.status ?? '' });
     else if (v.occupied) headline = t('summary.litter.occupied');
+    else if (v.cleansAt) headline = t('summary.litter.cleansIn', { n: Math.max(1, Math.ceil((v.cleansAt - Date.now()) / 60_000)) });
     else if (v.wasteFull) headline = t('summary.litter.wasteFull');
     else if (v.lastClean) headline = t('summary.litter.lastClean', { when: relativeTime(v.lastClean) });
     else headline = t('summary.ready');

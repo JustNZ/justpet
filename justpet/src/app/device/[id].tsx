@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Badge, Button, EmptyState, Text } from 'panelui-native';
+import { Badge, EmptyState, Text } from 'panelui-native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
@@ -14,6 +14,7 @@ import { StatTiles, TONE_TEXT } from '../../components/stat-tiles';
 import { useSummary } from '../../devices/summary';
 import type { PkDevice } from '../../ha/petkit';
 import { useDevice } from '../../ha/store';
+import { ActionButton } from '../../components/action-button';
 import { useAction } from '../../hooks/use-action';
 
 export default function DeviceScreen() {
@@ -43,7 +44,7 @@ export default function DeviceScreen() {
 function DeviceBody({ device }: { device: PkDevice }) {
   const { t } = useTranslation();
   const s = useSummary(device);
-  const { busy, run } = useAction();
+  const { busy, done, run } = useAction();
   const [top, bottom] = useCSSVariable(['--color-secondary', '--color-background']) as string[];
 
   // Everything the hero, tiles and buttons already show is left out below.
@@ -79,31 +80,32 @@ function DeviceBody({ device }: { device: PkDevice }) {
       <StatTiles stats={s.stats} />
 
       {s.primary ? (
-        <Button
+        <ActionButton
+          action={s.primary}
+          busy={busy}
+          done={done}
+          onRun={run}
           size="lg"
           className="rounded-full"
-          loading={busy === s.primary.key}
           disabled={s.online === false}
-          onPress={() => s.primary && run(s.primary)}
-        >
-          {s.primary.label}
-        </Button>
+        />
       ) : null}
 
       {s.secondary.length ? (
         <View className="flex-row flex-wrap gap-2">
           {s.secondary.map((a) => (
-            <Button
+            <ActionButton
               key={a.key}
+              action={a}
+              busy={busy}
+              done={done}
+              onRun={run}
+              fill
               size="sm"
               variant="outline"
-              className="flex-1 rounded-full"
-              loading={busy === a.key}
+              className="rounded-full"
               disabled={s.online === false}
-              onPress={() => run(a)}
-            >
-              {a.label}
-            </Button>
+            />
           ))}
         </View>
       ) : null}

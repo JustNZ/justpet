@@ -66,6 +66,26 @@
         {
           "color": "#0f9488"
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "frequentUpdates": false,
+          "widgets": [
+            {
+              "name": "JustPetToday",
+              "displayName": "JustPet Home",
+              "description": "Today per cat: litter visits, food and the box's state.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular"
+                ]
+              }
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

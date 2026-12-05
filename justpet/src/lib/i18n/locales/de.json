@@ -547,5 +547,16 @@
     "waterAllCats": "alle Katzen zusammen",
     "waterUsual": "alle Katzen · sonst ~{{n}}× am Tag",
     "drinks": "getrunken"
+  },
+  "widgets": {
+    "title": "Heute",
+    "visits": "Klo",
+    "food": "Futter",
+    "drinks": "getrunken",
+    "empty": "Öffne die App einmal, dann erscheint hier dein Tag.",
+    "cleansAuto": "Reinigt gleich automatisch",
+    "litterDone": "Reinigung fertig",
+    "feeding": "Mahlzeit wird serviert",
+    "feederDone": "Mahlzeit serviert"
   }
 }

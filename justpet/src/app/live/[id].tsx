@@ -3,12 +3,13 @@
  * through the add-on and HA Ingress (`api/devices/{id}/live/...`), so it plays
  * wherever HA is reachable -- not only on the home network.
  */
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { LucideX } from 'lucide-react-native';
 import { Text } from 'panelui-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAddon } from '../../addon/store';
 
 export default function Live() {
@@ -30,7 +31,24 @@ export default function Live() {
 
   return (
     <View className="flex-1 items-center justify-center bg-black">
-      <Stack.Screen options={{ title: name ? `${name} · Live` : 'Live' }} />
+      {/* A full-screen modal cannot be swiped away and, as the first screen of
+          its own stack, gets no back button: the way out has to be drawn. */}
+      <Stack.Screen
+        options={{
+          title: name ? `${name} · Live` : 'Live',
+          headerLeft: () => (
+            <Pressable
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              accessibilityRole="button"
+              accessibilityLabel={t('live.close')}
+              hitSlop={12}
+              className="h-9 w-9 items-center justify-center rounded-full bg-black/40"
+            >
+              <LucideX size={20} color="#FFFFFF" />
+            </Pressable>
+          ),
+        }}
+      />
       {src && !failed ? (
         <VideoView
           player={player}

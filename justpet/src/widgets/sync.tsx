@@ -22,11 +22,12 @@ import { after, type LiveActivity } from 'expo-widgets';
 import { petIdOf, useAddon } from '../addon/store';
 import type { PetOverview } from '../addon/types';
 import { useSummary } from '../devices/summary';
-import { feederView, isOnline, litterView } from '../devices/view-models';
+import { feederShape, feederView, isOnline, litterView } from '../devices/view-models';
 import type { PkDevice } from '../ha/petkit';
 import { useHA } from '../ha/store';
 import { petColor } from '../lib/names';
 import { deviceRun, type DeviceRunProps } from './device-run';
+import { artImageFor, artImageUri, installArtImages } from './images';
 import { todayWidget, type TodayWidgetProps, type WidgetTone } from './today-widget';
 
 const IOS = Platform.OS === 'ios';
@@ -168,7 +169,7 @@ function phaseOf(
   device: PkDevice,
   states: ReturnType<typeof useHA>['states'],
   t: TFunction,
-): Omit<DeviceRunProps, 'since' | 'done'> & { since?: number } | null {
+): Omit<DeviceRunProps, 'since' | 'done' | 'image'> & { since?: number } | null {
   if (isOnline(device, states) === false) return null;
   if (device.kind === 'litter') {
     const v = litterView(device, states);
@@ -204,6 +205,12 @@ function RunActivities() {
   const { devices, states } = useHA();
   const runs = useRef(new Map<string, Run>());
   const cleared = useRef(false);
+  const [images, setImages] = useState(false);
+
+  // The device pictures, into the App Group where the extension can read them.
+  useEffect(() => {
+    void installArtImages().then(() => setImages(true));
+  }, []);
 
   // Whatever a previous run of the app left behind cannot be matched to a
   // device any more (an instance carries no props back): end it.
@@ -219,7 +226,11 @@ function RunActivities() {
 
   const phases = devices
     .filter((d) => d.kind === 'litter' || d.kind === 'feeder')
-    .map((d) => ({ id: d.id, phase: phaseOf(d, states, t) }));
+    .map((d) => {
+      const phase = phaseOf(d, states, t);
+      const art = artImageFor(d.kind === 'feeder' ? 'feeder' : 'litter', feederShape(d.model));
+      return { id: d.id, phase: phase && { ...phase, image: (images && artImageUri(art)) || '' } };
+    });
   const key = JSON.stringify(phases);
 
   useEffect(() => {
@@ -227,7 +238,8 @@ function RunActivities() {
     for (const { id, phase } of JSON.parse(key) as typeof phases) {
       const run = runs.current.get(id);
       if (phase) {
-        const changed = !run || run.props.line !== phase.line || run.props.until !== phase.until;
+        const changed =
+          !run || run.props.line !== phase.line || run.props.until !== phase.until || run.props.image !== phase.image;
         if (!changed) continue;
         const props: DeviceRunProps = {
           ...phase,

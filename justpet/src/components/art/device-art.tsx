@@ -36,9 +36,12 @@ export function DeviceArt({ device, size = 220 }: { device: PkDevice; size?: num
         <LitterArt
           size={size}
           litterPct={v.litterPct}
-          working={v.working}
+          mode={v.working ? v.status : null}
+          spraying={v.spraying}
           occupied={v.occupied}
           wasteFull={v.wasteFull}
+          binPresent={v.binPresent}
+          error={v.error !== null}
           offline={offline}
         />
       );

@@ -56,8 +56,9 @@ const LIGHT: ArtPalette = {
   waterFoam: '#E6F6FC',
   kibble: '#C99258',
   kibbleDark: '#9E6C3A',
-  litter: '#E3D9C6',
-  litterDark: '#C7B89D',
+  // Grey clay litter, as in the owner's T5 -- not the beige of a product shot.
+  litter: '#97948F',
+  litterDark: '#6E6B66',
   led: '#4FD1A1',
   ledWarn: '#F5A524',
   ledError: '#F31260',
@@ -79,8 +80,8 @@ const DARK: ArtPalette = {
   water: '#5FB4DC',
   waterDeep: '#2F86BC',
   waterFoam: '#CDEBF7',
-  litter: '#CFC4AF',
-  litterDark: '#AFA085',
+  litter: '#8A8782',
+  litterDark: '#65625D',
   shadow: 'rgba(0,0,0,0.35)',
   cat: '#2B2E33',
 };

@@ -127,6 +127,10 @@ export interface LitterView {
   /** The drum is moving: anything but idle. */
   working: boolean;
   status: string | null;
+  /** The deodorizer is spraying right now (camera boxes only). */
+  spraying: boolean;
+  /** The waste drawer is in; null where the box does not say. */
+  binPresent: boolean | null;
   usedTimes: number | null;
   lastClean: number | null;
   lastVisit: number | null;
@@ -144,6 +148,8 @@ export function litterView(device: PkDevice, states: StateMap): LitterView {
     occupied: r.on('pet_occupied'),
     working: status !== null && status !== 'idle',
     status,
+    spraying: r.on('deodorization_running'),
+    binPresent: r.str('waste_bin_present') === null ? null : r.on('waste_bin_present'),
     usedTimes: r.num('used_times'),
     lastClean: r.time('last_clean'),
     lastVisit: r.time('last_visit'),

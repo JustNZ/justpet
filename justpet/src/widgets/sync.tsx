@@ -179,6 +179,7 @@ function phaseOf(
         kind: 'litter',
         name: device.name,
         line: t(`summary.litter.status.${v.status}`, { defaultValue: v.status ?? '' }),
+        caption: t('widgets.runningFor'),
         until: null,
       };
     }
@@ -187,13 +188,14 @@ function phaseOf(
         kind: 'litter',
         name: device.name,
         line: t('widgets.cleansAuto'),
+        caption: t('widgets.untilClean'),
         until: v.cleansAt,
         since: v.lastVisit ?? undefined,
       };
     return null;
   }
   if (device.kind === 'feeder' && feederView(device, states).feeding)
-    return { kind: 'feeder', name: device.name, line: t('widgets.feeding'), until: null };
+    return { kind: 'feeder', name: device.name, line: t('widgets.feeding'), caption: t('widgets.runningFor'), until: null };
   return null;
 }
 

@@ -554,9 +554,11 @@
     "food": "Food",
     "drinks": "drinks",
     "empty": "Open the app once and your day shows up here.",
-    "cleansAuto": "Cleans automatically soon",
+    "cleansAuto": "Automatic clean",
     "litterDone": "Cleaning finished",
     "feeding": "Serving a meal",
-    "feederDone": "Meal served"
+    "feederDone": "Meal served",
+    "untilClean": "until it starts",
+    "runningFor": "running for"
   }
 }

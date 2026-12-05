@@ -554,9 +554,11 @@
     "food": "Futter",
     "drinks": "getrunken",
     "empty": "Öffne die App einmal, dann erscheint hier dein Tag.",
-    "cleansAuto": "Reinigt gleich automatisch",
+    "cleansAuto": "Automatische Reinigung",
     "litterDone": "Reinigung fertig",
     "feeding": "Mahlzeit wird serviert",
-    "feederDone": "Mahlzeit serviert"
+    "feederDone": "Mahlzeit serviert",
+    "untilClean": "bis zum Start",
+    "runningFor": "läuft seit"
   }
 }

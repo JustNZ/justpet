@@ -169,7 +169,7 @@ function phaseOf(
   device: PkDevice,
   states: ReturnType<typeof useHA>['states'],
   t: TFunction,
-): Omit<DeviceRunProps, 'since' | 'done' | 'image'> & { since?: number } | null {
+): Omit<DeviceRunProps, 'since' | 'done' | 'image' | 'imageSmall'> & { since?: number } | null {
   if (isOnline(device, states) === false) return null;
   if (device.kind === 'litter') {
     const v = litterView(device, states);
@@ -229,7 +229,11 @@ function RunActivities() {
     .map((d) => {
       const phase = phaseOf(d, states, t);
       const art = artImageFor(d.kind === 'feeder' ? 'feeder' : 'litter', feederShape(d.model));
-      return { id: d.id, phase: phase && { ...phase, image: (images && artImageUri(art)) || '' } };
+      return { id: d.id, phase: phase && {
+          ...phase,
+          image: (images && artImageUri(art)) || '',
+          imageSmall: (images && artImageUri(art, true)) || '',
+        } };
     });
   const key = JSON.stringify(phases);
 

@@ -51,6 +51,8 @@ export interface DeviceRunProps {
   done: boolean;
   /** The device's picture in the App Group (file URI); '' before it is installed. */
   image: string;
+  /** The same picture at 72 px, for the compact island. */
+  imageSmall: string;
 }
 
 const DeviceRun = (props: DeviceRunProps, env: LiveActivityEnvironment) => {
@@ -84,6 +86,17 @@ const DeviceRun = (props: DeviceRunProps, env: LiveActivityEnvironment) => {
       color={props.done ? '#34C759' : accent}
     />
   );
+  // The compact island needs its own small file: a large one renders there
+  // as a grey placeholder.
+  const small = (size: number) =>
+    props.imageSmall ? (
+      <Image
+        uiImage={props.imageSmall}
+        modifiers={[renderingMode('original'), resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: size, height: size })]}
+      />
+    ) : (
+      glyph
+    );
   const clock = (size: number, width: number, color: string) => (
     <Text
       timerInterval={range}
@@ -135,10 +148,9 @@ const DeviceRun = (props: DeviceRunProps, env: LiveActivityEnvironment) => {
         {bar}
       </VStack>
     ),
-    // At this size a picture is a grey blob: a plain symbol, as Apple's own timers do.
-    compactLeading: glyph,
+    compactLeading: small(24),
     compactTrailing: props.done ? <Image systemName="checkmark" size={13} color="#34C759" /> : clock(14, 40, accent),
-    minimal: glyph,
+    minimal: small(22),
     // The island is narrow at the top (the camera sits between leading and
     // trailing), so the words go in the full-width bottom row.
     expandedLeading: <HStack modifiers={[padding({ leading: 4, top: 2 })]}>{device(52)}</HStack>,

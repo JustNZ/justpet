@@ -13,7 +13,7 @@ import { File } from 'expo-file-system';
 import { widgetsDirectory } from 'expo-widgets';
 import type { FeederShape } from '../devices/view-models';
 
-const VERSION = 1;
+const VERSION = 2;
 
 const SOURCES = {
   litter: require('../../assets/widgets/litter.png'),

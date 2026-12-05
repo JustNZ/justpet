@@ -43,7 +43,16 @@ export interface Session {
   expiresAt?: number;
 }
 
-export class AuthError extends Error {}
+export class AuthError extends Error {
+  /**
+   * True when trying again later may succeed: HA was unreachable or answered
+   * with a server error. Only HA refusing the refresh token itself (400/401)
+   * ends a session -- a phone waking up without network must not.
+   */
+  constructor(message: string, readonly transient = false) {
+    super(message);
+  }
+}
 
 export function clientId(): string {
   const id = Constants.expoConfig?.extra?.haClientId;
@@ -87,12 +96,19 @@ async function tokenRequest(baseUrl: string, form: Record<string, string>): Prom
       body,
     });
   } catch (e) {
-    throw new AuthError(t('unreachable', { reason: String(e) }));
+    throw new AuthError(t('unreachable', { reason: String(e) }), true);
   }
   if (!res.ok) {
-    throw new AuthError(t('rejected', { status: res.status }));
+    // 400 `invalid_grant` is HA saying the refresh token is gone (revoked, or
+    // unused for 90 days). Anything else -- a 5xx, a proxy's 502, Nabu Casa
+    // waking up -- is HA not answering properly right now.
+    throw new AuthError(t('rejected', { status: res.status }), res.status !== 400 && res.status !== 401);
   }
-  return (await res.json()) as TokenResponse;
+  try {
+    return (await res.json()) as TokenResponse;
+  } catch (e) {
+    throw new AuthError(t('unreachable', { reason: String(e) }), true);
+  }
 }
 
 function randomState(): string {
@@ -158,10 +174,17 @@ export function isExpired(session: Session): boolean {
   return session.expiresAt !== undefined && Date.now() > session.expiresAt - EXPIRY_MARGIN_MS;
 }
 
-/** A session whose access token is good for at least another minute. */
-export async function ensureFresh(session: Session): Promise<Session> {
-  if (!isExpired(session)) return session;
-  if (!session.refreshToken) throw new AuthError(t('expired'));
+/**
+ * A session whose access token is good for at least another minute. `force`
+ * refreshes even a token that looks valid -- HA just refused it, so the
+ * phone's clock or the stored expiry is not to be trusted.
+ */
+export async function ensureFresh(session: Session, force = false): Promise<Session> {
+  if (!force && !isExpired(session)) return session;
+  if (!session.refreshToken) {
+    if (force && session.expiresAt === undefined) return session; // long-lived: nothing to refresh
+    throw new AuthError(t('expired'));
+  }
   const tok = await tokenRequest(session.baseUrl, {
     grant_type: 'refresh_token',
     refresh_token: session.refreshToken,

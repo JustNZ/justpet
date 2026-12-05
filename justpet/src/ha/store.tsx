@@ -75,11 +75,18 @@ export function HAProvider({ children }: { children: ReactNode }) {
     sessionRef.current = session ?? null;
   }, [session]);
 
-  const getToken = useCallback(async () => {
+  // One refresh at a time: a reconnect and a foreground kick can ask at once.
+  const refreshing = useRef<Promise<Session> | null>(null);
+  const getToken = useCallback(async (force = false) => {
     const cur = sessionRef.current;
     if (!cur) throw new AuthError(i18n.t('auth.errors.notSignedIn'));
-    const fresh = await ensureFresh(cur);
-    if (fresh !== cur) {
+    if (!refreshing.current) {
+      refreshing.current = ensureFresh(cur, force).finally(() => {
+        refreshing.current = null;
+      });
+    }
+    const fresh = await refreshing.current;
+    if (fresh !== sessionRef.current) {
       sessionRef.current = fresh;
       setSession(fresh);
     }

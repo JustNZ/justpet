@@ -22,8 +22,12 @@ export class HAError extends Error {
 
 export interface ConnectionOptions {
   baseUrl: string;
-  /** Called before every (re)authentication; may refresh the token. */
-  getToken: () => Promise<string>;
+  /**
+   * Called before every (re)authentication; may refresh the token. `force`
+   * refreshes even a token that looks valid (HA just refused it). An error
+   * with `transient: true` means "try again later", anything else "signed out".
+   */
+  getToken: (force?: boolean) => Promise<string>;
   onStatus: (status: ConnectionStatus) => void;
 }
 
@@ -38,6 +42,8 @@ export class HAConnection {
   private backoff = 1000;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private readyWaiters: (() => void)[] = [];
+  /** HA refused the last token: refresh before the next attempt, once. */
+  private forceRefresh = false;
   status: ConnectionStatus = 'connecting';
 
   constructor(private opts: ConnectionOptions) {}
@@ -103,7 +109,7 @@ export class HAConnection {
       if (this.closed || this.status === 'auth_failed') return;
       this.setStatus('disconnected');
       this.timer = setTimeout(() => this.open(), this.backoff);
-      this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF_MS);
+      this.backoff = Math.min(Math.max(this.backoff * 2, 1000), MAX_BACKOFF_MS);
     };
     ws.onerror = () => {
       // onclose follows and does the work.
@@ -114,10 +120,14 @@ export class HAConnection {
     switch (msg.type) {
       case 'auth_required': {
         let token: string;
+        const force = this.forceRefresh;
         try {
-          token = await this.opts.getToken();
-        } catch {
-          this.setStatus('auth_failed');
+          token = await this.opts.getToken(force);
+        } catch (e) {
+          // No network yet after waking, HA restarting, Nabu Casa slow: keep
+          // the session and let onclose retry with backoff. Only a refresh
+          // token HA itself refuses means the user has to sign in again.
+          if (!(e as { transient?: boolean }).transient) this.setStatus('auth_failed');
           ws.close();
           return;
         }
@@ -125,12 +135,21 @@ export class HAConnection {
         return;
       }
       case 'auth_ok':
+        this.forceRefresh = false;
         this.backoff = 1000;
         this.resubscribe();
         this.setStatus('connected');
         return;
       case 'auth_invalid':
-        this.setStatus('auth_failed');
+        // An access token that looked valid but was not (stored expiry off,
+        // HA restored from a backup): refresh once and retry before giving up.
+        if (!this.forceRefresh) {
+          this.forceRefresh = true;
+          this.backoff = 0;
+        } else {
+          this.forceRefresh = false;
+          this.setStatus('auth_failed');
+        }
         ws.close();
         return;
       case 'result': {
